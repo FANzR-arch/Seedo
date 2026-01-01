@@ -10,14 +10,13 @@ class Tracker {
     }
 
     async start() {
-        console.log('Tracker started (Robust Mode)...');
+        console.log('✓ Tracker started');
         this.interval = setInterval(() => {
             try {
-                // 使用 -ExecutionPolicy Bypass 确保脚本可以运行
-                // 使用 windowsHide: true 隐藏 PowerShell 的黑色窗口
                 const output = execSync(`powershell -ExecutionPolicy Bypass -File "${this.scriptPath}"`, {
                     encoding: 'utf-8',
-                    windowsHide: true
+                    windowsHide: true,
+                    timeout: 3000
                 });
 
                 if (!output || output.trim() === '') return;
@@ -34,7 +33,7 @@ class Tracker {
                         this.currentActivity.processName !== processName ||
                         this.currentActivity.title !== title) {
 
-                        // 1. 如果有旧活动，先结算
+                        // 1. 如果有旧活动,先结算
                         if (this.currentActivity) {
                             this.finishCurrentActivity(now);
                         }
@@ -46,16 +45,16 @@ class Tracker {
                             startTime: now,
                             lastCheck: now
                         };
-                        console.log('[FOCUS]', processName, '-', title);
+                        console.log('[FOCUS]', processName);
                     } else {
-                        // 3. 活动没变，更新最后活跃时间
+                        // 3. 活动没变,更新最后活跃时间
                         this.currentActivity.lastCheck = now;
                     }
                 }
             } catch (err) {
-                // 静默处理单次采集失败（例如锁屏状态或窗口切换瞬间）
+                // 静默处理单次采集失败
             }
-        }, 5000); // 5秒轮询一次
+        }, 5000);
     }
 
     finishCurrentActivity(endTime) {
@@ -65,7 +64,7 @@ class Tracker {
         const end = new Date(endTime);
         const duration = Math.round((end - start) / 1000);
 
-        if (duration >= 5) { // 记录时长大于 5 秒的活动
+        if (duration >= 5) {
             db.logActivity({
                 ...this.currentActivity,
                 endTime,

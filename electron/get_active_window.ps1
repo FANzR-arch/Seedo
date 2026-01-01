@@ -16,22 +16,23 @@ try {
     $hwnd = [Win32]::GetForegroundWindow()
     if ($hwnd -ne [IntPtr]::Zero) {
         $title = New-Object System.Text.StringBuilder 256
-        [Win32]::GetWindowText($hwnd, $title, 256)
+        [void][Win32]::GetWindowText($hwnd, $title, 256)  # 抑制返回值
         
         $processId = 0
-        [Win32]::GetWindowThreadProcessId($hwnd, [ref]$processId)
+        [void][Win32]::GetWindowThreadProcessId($hwnd, [ref]$processId)  # 抑制返回值
         
         if ($processId -ne 0) {
             $process = Get-Process -Id $processId -ErrorAction SilentlyContinue
             if ($process) {
                 $result = @{
-                    Title = $title.ToString()
+                    Title       = $title.ToString()
                     ProcessName = $process.ProcessName
                 }
                 $result | ConvertTo-Json
             }
         }
     }
-} catch {
+}
+catch {
     # 静默处理异常
 }

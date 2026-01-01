@@ -38,7 +38,7 @@ function createWindow() {
 
 function createTray() {
     try {
-        const iconPath = path.join(__dirname, '../public/icon.svg');
+        const iconPath = path.join(__dirname, '../public/icon.png');
         tray = new Tray(iconPath);
         const contextMenu = Menu.buildFromTemplate([
             { label: '打开 Seedo', click: () => mainWindow.show() },
