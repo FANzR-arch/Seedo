@@ -11,15 +11,15 @@
 3. **极简复盘**：晚上花 1 分钟，看清一天的时间流向。
 
 ## 🛠️ 技术架构
-- **系统层**：Electron (v39+)
-- **追踪引擎**：`active-win` (基于系统窗口轮询)
-- **存储中心**：SQLite (better-sqlite3)
-- **用户界面**：React + Vite (玻璃拟态暗黑风格)
+- **系统层**：Electron (v33+)
+- **追踪引擎**：PowerShell Native Script (零依赖，纯原生)
+- **存储中心**：JSON (Low-Code Friendly, 直接读写文本)
+- **用户界面**：React + Vite (工业风 Cyberpunk Dashboard)
 
 ## 📁 目录蓝图
 - `/electron`: 主进程大脑，负责监控、窗口与持久化。
 - `/src`: 渲染进程皮肤，提供仪表盘与设置界面。
-- `/data`: **[核心数据]** 存放的所有本地 SQLite 记录文件。
+- `/data`: **[核心数据]** 存放所有的本地 JSON 记录文件。
 - `/docs`: 开发过程中的 PRD、Spec 与变更记录。
 
 ## 🚀 开发者上手

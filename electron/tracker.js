@@ -1,3 +1,8 @@
+/*
+[INPUT]  ：Windows API (via PowerShell)
+[OUTPUT] ：Clean Activity Data
+[POS]    ：核心监控引擎，负责定时轮询与数据清洗
+*/
 const { execSync } = require('child_process');
 const path = require('path');
 const db = require('./db');

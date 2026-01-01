@@ -1,3 +1,9 @@
+<#
+.SYNOPSIS
+[INPUT]  ：Windows User32 API
+[OUTPUT] ：Clean JSON { ProcessName, Title }
+[POS]    ：数据采集探针，由 tracker.js 调用
+#>
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;

@@ -3,9 +3,9 @@
 ## 1. 技术栈选择
 - **框架**: Electron (考虑到跨平台潜力及成熟的 Node.js 系统 API 访问)。
 - **前端**: React + Vite (快速开发，生态丰富)。
-- **样式**: Vanilla CSS (极简设计，高性能)。
-- **数据库**: SQLite (通过 `better-sqlite3`，本地持久化首选)。
-- **底层通信**: `node-ffi-rs` 或 `powershell` 调用 (由于用户要求低占用，我们优先使用 Node.js 直接调用 Windows API)。
+- **样式**: Vanilla CSS (Cyberpunk 工业风设计)。
+- **数据库**: JSON (lowdb/纯文本，零依赖，易于备份和查看)。
+- **底层通信**: PowerShell 脚本直接调用 Windows API (无需编译原生模块，兼容性最好)。
 
 ## 2. 模块划分
 - **Main Process (后台监控)**:
