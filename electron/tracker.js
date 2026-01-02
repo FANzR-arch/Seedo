@@ -58,6 +58,10 @@ class Tracker {
                 if (result && result.ProcessName) {
                     const processName = result.ProcessName;
                     const title = result.Title || '无标题';
+                    const procPath = result.Path || '';
+
+                    // Trigger non-blocking icon check
+                    this.checkIcon(processName, procPath);
 
                     // 检查活动是否发生了变化
                     if (!this.currentActivity ||
@@ -73,7 +77,7 @@ class Tracker {
                         this.currentActivity = {
                             processName,
                             title,
-                            path: result.Path || '', // Capture path
+                            path: procPath, // Capture path
                             startTime: now,
                             lastCheck: now
                         };
@@ -105,6 +109,38 @@ class Tracker {
             console.log(`[LOGGED] ${this.currentActivity.processName} for ${duration}s`);
         }
         this.currentActivity = null;
+    }
+
+    checkIcon(processName, processPath) {
+        if (!processName || !processPath) return;
+        if (!processPath.toLowerCase().endsWith('.exe')) return;
+
+        // Ensure cache directory exists
+        const fs = require('fs');
+        const CACHE_DIR = path.join(__dirname, '../public/icons/cache');
+        if (!fs.existsSync(CACHE_DIR)) {
+            fs.mkdirSync(CACHE_DIR, { recursive: true });
+        }
+
+        const iconPath = path.join(CACHE_DIR, `${processName}.png`);
+
+        // If not cached, extract it
+        if (!fs.existsSync(iconPath)) {
+            const { spawn } = require('child_process');
+            const iconScript = path.join(__dirname, 'get_icon.ps1');
+
+            console.log(`[ICON] Extracting for ${processName}...`);
+            spawn('powershell', [
+                '-ExecutionPolicy', 'Bypass',
+                '-File', iconScript,
+                '-ProcessPath', processPath,
+                '-OutputPath', iconPath
+            ], {
+                detached: true,
+                stdio: 'ignore',
+                windowsHide: true
+            }).unref();
+        }
     }
 
     stop() {

@@ -21,14 +21,32 @@ const AppIcon = memo(({ processName, category }) => {
         if (iconSrc || !processName) return;
 
         const timer = setTimeout(() => {
-            const localUrl = `/icons/${processName}.png`;
-            const img = new Image();
-            img.src = localUrl;
+            // Strategy: Try Cache (Auto-Extracted) -> Manual Icon -> Fallback
+            const cacheUrl = `/icons/cache/${processName}.png`;
+            const manualUrl = `/icons/${processName}.png`; // Legacy/Manual override
 
-            img.onload = () => {
-                setIconSrc(localUrl);
-                globalIconCache.set(processName, localUrl);
+            const tryLoad = (url, onSuccess, onError) => {
+                const img = new Image();
+                img.src = url;
+                img.onload = onSuccess;
+                img.onerror = onError;
             };
+
+            tryLoad(cacheUrl,
+                () => { // Cache Hit
+                    setIconSrc(cacheUrl);
+                    globalIconCache.set(processName, cacheUrl);
+                },
+                () => { // Cache Miss -> Try Manual
+                    tryLoad(manualUrl,
+                        () => {
+                            setIconSrc(manualUrl);
+                            globalIconCache.set(processName, manualUrl);
+                        },
+                        () => { /* No icon found, keep null */ }
+                    );
+                }
+            );
         }, 50); // 延迟加载，避免阻塞主渲染
 
         return () => clearTimeout(timer);

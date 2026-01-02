@@ -3,20 +3,20 @@
 ## 1. 核心改进方案
 
 ### 1.1 系统图标自动提取 (Icon Extractor)
-- **方案**: 利用 PowerShell 的 `[System.Drawing.Icon]::ExtractAssociatedIcon` 方法。
-- **流程**:
-    1. Tracker 捕捉到新进程路径。
-    2. 主进程调用 PowerShell 提取图标句柄并保存为临时 PNG（`/userData/icons_cache/`）。
-    3. 渲染进程通过相对路径或 Base64 加载该图标。
-    4. **优化**: 建立文件路径到图标 ID 的映射缓存，避免重复提取。
+- **技术**: PowerShell `[System.Drawing.Icon]::ExtractAssociatedIcon` + `SaveToBitmap`.
+- **缓存结构**:
+    - 目录: `/public/icons/cache/` (注意：Electron 生产环境需存到 `userData`, 此处为开发环境).
+    - 映射: 维护 `category_map.json` 或直接利用文件名 `processName.png`。
+- **生命周期**: 
+    - `Tracker` 发现新进程 -> 检查 `cache` 目录是否存在对应 PNG -> 不存在则 `Spawn` 提取脚本 -> 提取完成通知前端刷新。
 
-### 1.2 数据导出与 XLSX 支持
-- **库选型**: 
-    - `exceljs` (支持流式写入，适合大数据导出)。
-    - `csv-writer` (原生支持，内存占用极低)。
-- **逻辑**: 在主进程中执行，不阻塞 UI 渲染。导出时将 JSON 数据按“开始/结束”时间点拆分为行格式。
-
-### 1.3 恢复活动检测与弹窗 (Life Logger)
+### 1.2 精确网站追踪 (Web Tracking)
+- **技术**: PowerShell `System.Windows.Automation`.
+- **逻辑**:
+    1. 识别 `ProcessName` 为 `chrome`, `msedge`.
+    2. 调用 `AutomationElement.FromHandle`.
+    3. 查找 `ControlType.Edit` (地址栏) 获取 URL。
+- **性能熔断**: 若单次获取耗时 > 500ms，标记该窗口 1 分钟内不再尝试。
 - **触发器**: `tracker.js` 监测到 `$idleSeconds` 从 > 300 骤降为 < 5。
 - **UI 实现**: 
     - 采用 Electron 的 `transparent` 窗口 或 主窗口 Portal。

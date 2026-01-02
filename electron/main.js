@@ -15,7 +15,7 @@ function createWindow() {
     mainWindow = new BrowserWindow({
         width: 1000,
         height: 700,
-        show: false, // Start hidden for Ghost Mode
+        show: true, // Show window on launch
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
             nodeIntegration: false,
