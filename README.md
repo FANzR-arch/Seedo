@@ -44,4 +44,4 @@
 ## 📜 决策记录 (Decision Records)
 - 采用 **活跃窗口判定法**：多屏状态下仅记录最前方活跃的单一窗口。
 - 引入 **离座自动挂起**：3 分钟无交互自动停止计时（媒体模式除外）。
-- 引入 **Mock Data Generator**：曾用于生成测试数据，现已移除，保留注入脚本 `seed_data.js`。
+- 引入 **Mock Data Generator**：保留用于生成开发测试数据 (`electron/mock_data_generator.js`)。
