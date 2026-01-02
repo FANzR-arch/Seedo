@@ -12,12 +12,38 @@ class Tracker {
         this.interval = null;
         this.currentActivity = null;
         this.scriptPath = path.join(__dirname, 'get_active_window.ps1');
+        this.idleScriptPath = path.join(__dirname, 'get_idle_time.ps1');
     }
 
     async start() {
         console.log('✓ Tracker started');
         this.interval = setInterval(() => {
             try {
+                // 1. Check Idle Time First
+                let isIdle = false;
+                try {
+                    const idleSeconds = execSync(`powershell -ExecutionPolicy Bypass -File "${this.idleScriptPath}"`, {
+                        encoding: 'utf-8',
+                        windowsHide: true,
+                        timeout: 1000
+                    });
+                    // 如果空闲超过 180秒 (3分钟)，则判定为 Idle
+                    if (parseInt(idleSeconds.trim()) > 180) {
+                        isIdle = true;
+                    }
+                } catch (e) {
+                    // Ignore idle check failure
+                }
+
+                if (isIdle) {
+                    if (this.currentActivity) {
+                        console.log('[IDLE DETECTED] Pausing tracking...');
+                        this.finishCurrentActivity(new Date().toISOString());
+                    }
+                    return; // Skip window tracking
+                }
+
+                // 2. Normal Window Tracking
                 const output = execSync(`powershell -ExecutionPolicy Bypass -File "${this.scriptPath}"`, {
                     encoding: 'utf-8',
                     windowsHide: true,
@@ -47,6 +73,7 @@ class Tracker {
                         this.currentActivity = {
                             processName,
                             title,
+                            path: result.Path || '', // Capture path
                             startTime: now,
                             lastCheck: now
                         };

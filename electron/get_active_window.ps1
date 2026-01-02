@@ -30,9 +30,13 @@ try {
         if ($processId -ne 0) {
             $process = Get-Process -Id $processId -ErrorAction SilentlyContinue
             if ($process) {
+                $path = ""
+                try { $path = $process.MainModule.FileName } catch {}
+                
                 $result = @{
                     Title       = $title.ToString()
                     ProcessName = $process.ProcessName
+                    Path        = $path
                 }
                 $result | ConvertTo-Json
             }

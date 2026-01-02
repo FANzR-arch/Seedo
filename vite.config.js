@@ -1,3 +1,8 @@
+/*
+[INPUT]  ：Vite Plugin API
+[OUTPUT] ：Build Configuration for Electron + React
+[POS]    ：构建配置中心，定义开发服务器与打包规则
+*/
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 

@@ -77,8 +77,44 @@ app.on('window-all-closed', () => {
 // IPC 通信通道
 ipcMain.handle('get-today-stats', () => {
     const db = require('./db');
+    // db.getTodayStats() 现在返回 { stats: [], categories: {} }
+    // 我们需要把这个结构原样传给前端
+    const data = db.getTodayStats();
     return {
-        stats: db.getTodayStats(),
+        stats: data.stats,
+        categories: data.categories,
+        hourly: data.hourly,
         total: db.getTodayTotalDuration()
     };
 });
+
+ipcMain.handle('set-category', (event, processName, category) => {
+    const db = require('./db');
+    db.setCategory(processName, category);
+    return true;
+});
+
+// Range Stats
+ipcMain.handle('get-stats-by-range', (event, range) => {
+    const db = require('./db');
+    return db.getStatsByRange(range);
+});
+
+// Get App Icon
+ipcMain.handle('get-app-icon', async (event, appPath) => {
+    if (!appPath) return null;
+    try {
+        const icon = await app.getFileIcon(appPath);
+        return icon.toDataURL(); // Base64
+    } catch (e) {
+        return null; // Fallback
+    }
+});
+
+// Window Controls
+ipcMain.on('window-minimize', () => BrowserWindow.getFocusedWindow()?.minimize());
+ipcMain.on('window-maximize', () => {
+    const win = BrowserWindow.getFocusedWindow();
+    if (win) win.isMaximized() ? win.unmaximize() : win.maximize();
+});
+ipcMain.on('window-close', () => BrowserWindow.getFocusedWindow()?.hide()); // Minimize to tray instead of verify quit
