@@ -1,7 +1,8 @@
 /*
-[INPUT]  ：Electron API, vite.config.js, preload.js
-[OUTPUT] ：应用主窗口, 系统托盘, IPC 通信通道
-[POS]    ：Electron 主进程入口，负责应用生命周期与窗口管理
+[INPUT]  ：Electron API, vite.config.js, preload.js, settings.js
+[OUTPUT] ：应用主窗口, 系统托盘, 跨进程 IPC 通道
+[POS]    ：Electron 主进程入口，整体生命周期管理者
+[DECISION]：采用 Frameless 透明窗口配合自定义 TitleBar 实现 Neubrutalism 强冲击视觉；使用 settings.js 独立处理配置逻辑以解耦业务数据。
 */
 const { app, BrowserWindow, ipcMain, Tray, Menu } = require('electron');
 const path = require('path');
@@ -15,6 +16,8 @@ function createWindow() {
     mainWindow = new BrowserWindow({
         width: 1000,
         height: 700,
+        minWidth: 800,
+        minHeight: 600,
         show: true, // Show window on launch
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
@@ -29,7 +32,27 @@ function createWindow() {
         ? 'http://localhost:3000'
         : `file://${path.join(__dirname, '../dist/index.html')}`;
 
-    mainWindow.loadURL(url);
+    mainWindow.loadURL(url).catch(err => {
+        console.error('Failed to load URL:', err);
+        if (isDev) {
+            console.error('Make sure Vite dev server is running on port 3000');
+        } else {
+            console.error('Make sure the app is built. Run: npm run build');
+        }
+    });
+
+    // 开发模式下打开开发者工具
+    if (isDev) {
+        mainWindow.webContents.openDevTools();
+    }
+
+    // 监听页面加载失败
+    mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription, validatedURL) => {
+        console.error('Page failed to load:', errorCode, errorDescription, validatedURL);
+        if (isDev && errorCode === -106) {
+            console.error('Connection refused. Is Vite dev server running?');
+        }
+    });
 
     mainWindow.on('closed', () => {
         mainWindow = null;
@@ -40,17 +63,25 @@ function createTray() {
     try {
         const iconPath = path.join(__dirname, '../public/icon.png');
         tray = new Tray(iconPath);
+        const showApp = () => {
+            if (mainWindow) {
+                if (mainWindow.isMinimized()) mainWindow.restore();
+                mainWindow.show();
+                mainWindow.focus();
+            } else {
+                createWindow();
+            }
+        };
+
         const contextMenu = Menu.buildFromTemplate([
-            { label: '打开 Seedo', click: () => mainWindow.show() },
+            { label: '打开 Seedo', click: showApp },
             { type: 'separator' },
             { label: '退出', click: () => app.quit() }
         ]);
         tray.setToolTip('Seedo - 时间种子');
         tray.setContextMenu(contextMenu);
 
-        tray.on('double-click', () => {
-            mainWindow.show();
-        });
+        tray.on('double-click', showApp);
     } catch (err) {
         console.error('Failed to create tray:', err);
     }
@@ -100,10 +131,37 @@ ipcMain.handle('save-categories', (e, data) => require('./db').saveCategories(da
 ipcMain.handle('get-offline-tags', () => require('./db').getOfflineTags());
 ipcMain.handle('save-offline-tags', (e, data) => require('./db').saveOfflineTags(data));
 
+// Settings Management
+ipcMain.handle('get-settings', () => require('./settings').getSettings());
+ipcMain.handle('save-settings', (e, settings) => require('./settings').saveSettings(settings));
+ipcMain.handle('set-auto-start', async (e, enable) => {
+    try {
+        app.setLoginItemSettings({
+            openAtLogin: enable,
+            path: process.execPath
+        });
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error.message };
+    }
+});
+
 // Range Stats
 ipcMain.handle('get-stats-by-range', (event, range) => {
     const db = require('./db');
     return db.getStatsByRange(range);
+});
+
+// Date Stats
+ipcMain.handle('get-stats-by-date', (event, dateStr) => {
+    const db = require('./db');
+    return db.getStatsByDate(dateStr);
+});
+
+// Heatmap Stats
+ipcMain.handle('get-heatmap-data', () => {
+    const db = require('./db');
+    return db.getHeatmapStats();
 });
 
 // Get App Icon

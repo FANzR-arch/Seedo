@@ -6,6 +6,7 @@
 export const translations = {
     en: {
         dashboard: 'Overview',
+        statistics: 'Statistics',
         settings: 'Settings',
         theme: 'Theme',
         language: 'Language',
@@ -54,10 +55,18 @@ export const translations = {
         offlineTags: 'Offline Tags',
         newTagPlaceholder: 'New Tag (e.g. Gym)',
         deleteConfirm: 'Are you sure you want to delete this?',
-        save: 'Save'
+        save: 'Save',
+        confirm: 'Confirm',
+        thisWeek: 'This Week',
+        lastWeek: 'Last Week',
+        day: 'Day',
+        week: 'Week',
+        month: 'Month',
+        year: 'Year'
     },
     zh: {
         dashboard: '概 览',
+        statistics: '统 计',
         settings: '设 置',
         theme: '主 题',
         language: '语 言',
@@ -108,6 +117,14 @@ export const translations = {
         addCategory: '新建分类',
         offlineTags: '离线标签',
         newTagPlaceholder: '新标签 (如: 健身)',
-        deleteConfirm: '确定要删除吗？'
+        deleteConfirm: '确定要删除吗？',
+        tagHint: '右键设置分类',
+        confirm: '确认',
+        thisWeek: '本周',
+        lastWeek: '上周',
+        day: '按天',
+        week: '按周',
+        month: '按月',
+        year: '按年'
     }
 };

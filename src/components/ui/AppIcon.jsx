@@ -1,76 +1,103 @@
 /*
-[INPUT]  ：processName (进程名), category (分类), colors (颜色映射对象)
-[OUTPUT] ：应用图标显示组件，支持图标图片或降级文字显示
-[POS]    ：UI 基础组件，被 Dashboard 等组件调用，提供统一的图标展示能力
-[DECISION]：采用三级降级策略（缓存图标 → 手动图标 → 文字首字母），使用全局缓存 Map 避免重复加载
+[INPUT]  ：processName, category, colors (分类颜色映射), categories (全部分类对象列表)
+[OUTPUT] ：应用图标组件（24x24 固定尺寸）
+[POS]    ：Dashboard、统计页的可视化列表元素
+[DECISION]：四级fallback: 0.自定义分类Logo 1.本地提取 2.网络图标库 3.首字母
 */
 import React, { useState, useEffect, memo } from 'react';
+import iconMap from '../../assets/icon_map.json';
 
-const globalIconCache = new Map();
+const AppIcon = memo(({ processName, category, colors, categories }) => {
+    const [iconSrc, setIconSrc] = useState(null);
+    const [useNetworkIcon, setUseNetworkIcon] = useState(false);
 
-const AppIcon = memo(({ processName, category, colors }) => {
-    const [iconSrc, setIconSrc] = useState(globalIconCache.get(processName) || null);
+    // Check for custom category icon
+    const customCategoryIcon = categories && categories.find(c => c.id === category)?.iconImage;
 
     useEffect(() => {
-        if (iconSrc || !processName) return;
+        const loadIcon = async () => {
+            if (!processName) return;
 
-        const timer = setTimeout(() => {
-            // Strategy: Try Cache (Auto-Extracted) -> Manual Icon -> Fallback
-            const cacheUrl = `/icons/cache/${processName}.png`;
-            const manualUrl = `/icons/${processName}.png`; // Legacy/Manual override
-
-            const tryLoad = (url, onSuccess, onError) => {
-                const img = new Image();
-                img.src = url;
-                img.onload = onSuccess;
-                img.onerror = onError;
-            };
-
-            tryLoad(cacheUrl,
-                () => { // Cache Hit
-                    setIconSrc(cacheUrl);
-                    globalIconCache.set(processName, cacheUrl);
-                },
-                () => { // Cache Miss -> Try Manual
-                    tryLoad(manualUrl,
-                        () => {
-                            setIconSrc(manualUrl);
-                            globalIconCache.set(processName, manualUrl);
-                        },
-                        () => { /* No icon found, keep null */ }
-                    );
+            // 1. 从 Electron API 获取本地图标 (Base64)
+            if (window.electronAPI && window.electronAPI.getAppIcon) {
+                try {
+                    const base64Icon = await window.electronAPI.getAppIcon(processName);
+                    if (base64Icon) {
+                        setIconSrc(base64Icon);
+                        setUseNetworkIcon(false);
+                        return;
+                    }
+                } catch (e) {
+                    console.warn('Local icon fetch failed:', e);
                 }
-            );
-        }, 50); // 延迟加载，避免阻塞主渲染
+            }
 
-        return () => clearTimeout(timer);
-    }, [processName, iconSrc]);
+            // 2. 查找网络图标库映射
+            const normalizedName = processName.toLowerCase().replace(/\.exe$/i, '');
+            if (iconMap[normalizedName]) {
+                setIconSrc(iconMap[normalizedName]);
+                setUseNetworkIcon(true);
+                return;
+            }
 
-    // Default colors if not provided
-    const COLORS = colors || {
-        Dev: '#a7f3d0', Work: '#fde68a', Entertainment: '#fbcfe8', Unclassified: '#94a3b8'
-    };
+            // 3. 最终回退：设为空
+            setIconSrc(null);
+            setUseNetworkIcon(false);
+        };
 
-    if (iconSrc) {
+        loadIcon();
+    }, [processName]);
+
+    // Render Logic
+
+    // Fallback 0: 如果没有 App 图标但有自定义分类图标，显示分类图标
+    if (customCategoryIcon && !iconSrc && !useNetworkIcon) {
         return (
-            <div className="app-icon-frame" style={{ width: 24, height: 24, flexShrink: 0 }}>
-                <img src={iconSrc} alt={processName} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            <div className="app-icon" style={{
+                width: 24, height: 24, flexShrink: 0,
+                background: 'transparent',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                overflow: 'hidden', border: '1px solid var(--border-color)',
+                borderRadius: '4px'
+            }}>
+                <img src={customCategoryIcon} alt={category} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
             </div>
         );
     }
 
+    // Normal: 显示 App 图标
+    if (iconSrc) {
+        return (
+            <div className="app-icon-frame" style={{ width: 24, height: 24, flexShrink: 0 }}>
+                <img
+                    src={iconSrc}
+                    alt={processName}
+                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                    onError={() => {
+                        if (useNetworkIcon) {
+                            setIconSrc(null);
+                            setUseNetworkIcon(false);
+                        }
+                    }}
+                />
+            </div>
+        );
+    }
+
+    // Fallback: 首字母
     return (
         <div className="app-icon-frame" style={{
             width: 24,
             height: 24,
             flexShrink: 0,
-            background: COLORS[category] || '#cbd5e1',
-            color: '#000', // Dark text for contrast
+            background: (colors && colors[category]) || '#cbd5e1',
+            color: '#000',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             fontSize: '12px',
-            fontWeight: 800
+            fontWeight: 800,
+            borderRadius: '4px'
         }}>
             {processName ? processName.substring(0, 1).toUpperCase() : '?'}
         </div>

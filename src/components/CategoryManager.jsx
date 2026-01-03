@@ -10,8 +10,20 @@ import { Plus, X, Check, Trash2, Edit2 } from 'lucide-react';
 const CategoryManager = ({ t, onUpdate }) => {
     const [categories, setCategories] = useState([]);
     const [isEditing, setIsEditing] = useState(null); // ID of category being edited
-    const [newCategory, setNewCategory] = useState({ name: '', color: '#a7f3d0' });
+    const [newCategory, setNewCategory] = useState({ name: '', color: '#a7f3d0', iconImage: null });
     const [showAdd, setShowAdd] = useState(false);
+
+    // Helper to read file as base64
+    const handleImageUpload = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onloadend = () => {
+                setNewCategory(prev => ({ ...prev, iconImage: reader.result }));
+            };
+            reader.readAsDataURL(file);
+        }
+    };
 
     useEffect(() => {
         loadCategories();
@@ -37,7 +49,7 @@ const CategoryManager = ({ t, onUpdate }) => {
         const id = newCategory.name.toLowerCase().replace(/\s+/g, '_');
         const newList = [...categories, { ...newCategory, id, icon: 'box' }];
         await handleSave(newList);
-        setNewCategory({ name: '', color: '#a7f3d0' });
+        setNewCategory({ name: '', color: '#a7f3d0', iconImage: null });
         setShowAdd(false);
     };
 
@@ -97,7 +109,21 @@ const CategoryManager = ({ t, onUpdate }) => {
                             ))}
                         </div>
                     </div>
-                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+                    <div style={{ marginTop: '16px' }}>
+                        <label style={{ display: 'block', fontWeight: 700, marginBottom: '8px' }}>Custom Logo (Optional)</label>
+                        <input 
+                            type="file" 
+                            accept="image/*" 
+                            onChange={handleImageUpload}
+                            style={{ display: 'block', width: '100%', fontSize: '0.9rem' }}
+                        />
+                        {newCategory.iconImage && (
+                            <div style={{ marginTop: '8px', border: '2px solid #000', borderRadius: '8px', width: '48px', height: '48px', overflow: 'hidden' }}>
+                                <img src={newCategory.iconImage} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            </div>
+                        )}
+                    </div>
+                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '16px' }}>
                         <button className="brutalist-btn" style={{ background: '#fff' }} onClick={() => setShowAdd(false)}>{t.cancel || 'Cancel'}</button>
                         <button className="brutalist-btn" onClick={addCategory}>{t.save || 'Save'}</button>
                     </div>

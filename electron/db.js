@@ -233,6 +233,69 @@ class JSONDb {
       .reduce((sum, act) => sum + act.duration, 0);
   }
 
+  getStatsByDate(dateStr) {
+    // 使用统计结果缓存
+    const cacheKey = `date_${dateStr}`;
+    const cacheTime = Date.now();
+    if (this.statsCache[cacheKey] && this.statsCacheTime[cacheKey] &&
+      (cacheTime - this.statsCacheTime[cacheKey] < this.STATS_CACHE_TTL)) {
+      return this.statsCache[cacheKey];
+    }
+
+    const db = this.getData();
+    const statsMap = {};
+    const categoryMap = {};
+    const hourlyStats = Array.from({ length: 24 }, (_, i) => ({
+      hour: i, Dev: 0, Work: 0, Entertainment: 0, Unclassified: 0
+    }));
+
+    // 遍历指定日期的记录
+    db.activities.forEach(act => {
+      if (act.startTime.startsWith(dateStr)) {
+        if (!statsMap[act.processName]) {
+          statsMap[act.processName] = {
+            duration: 0,
+            category: db.categories[act.processName] || 'Unclassified',
+            path: act.path
+          };
+        }
+        statsMap[act.processName].duration += act.duration;
+
+        const cat = db.categories[act.processName] || 'Unclassified';
+        if (!categoryMap[cat]) categoryMap[cat] = 0;
+        categoryMap[cat] += act.duration;
+
+        const hour = new Date(act.startTime).getHours();
+        if (hourlyStats[hour][cat] !== undefined) {
+          hourlyStats[hour][cat] += act.duration;
+        } else {
+          if (!hourlyStats[hour][cat]) hourlyStats[hour][cat] = 0;
+          hourlyStats[hour][cat] += act.duration;
+        }
+      }
+    });
+
+    const result = {
+      stats: Object.keys(statsMap)
+        .map(name => ({
+          process_name: name,
+          total_duration: statsMap[name].duration,
+          category: statsMap[name].category,
+          path: statsMap[name].path
+        }))
+        .sort((a, b) => b.total_duration - a.total_duration)
+        .slice(0, 15),
+      categories: categoryMap,
+      hourly: hourlyStats,
+      total: Object.values(categoryMap).reduce((a, b) => a + b, 0)
+    };
+
+    // 缓存结果
+    this.statsCache[cacheKey] = result;
+    this.statsCacheTime[cacheKey] = cacheTime;
+    return result;
+  }
+
   getStatsByRange(rangeType) {
     // 使用统计结果缓存
     const cacheKey = `range_${rangeType}`;
@@ -350,10 +413,39 @@ class JSONDb {
       total: Object.values(categoryMap).reduce((a, b) => a + b, 0)
     };
 
-    // 缓存结果
     this.statsCache[cacheKey] = result;
     this.statsCacheTime[cacheKey] = cacheTime;
     return result;
+  }
+
+  getHeatmapStats() {
+    // 缓存处理
+    const cacheKey = 'heatmap';
+    const cacheTime = Date.now();
+    if (this.statsCache[cacheKey] && this.statsCacheTime[cacheKey] &&
+      (cacheTime - this.statsCacheTime[cacheKey] < this.STATS_CACHE_TTL)) {
+      return this.statsCache[cacheKey];
+    }
+
+    const db = this.getData();
+    // 默认为当年数据
+    const now = new Date();
+    const startOfYear = new Date(now.getFullYear(), 0, 1).toISOString();
+
+    const heatmap = {}; // { '2025-01-01': 3600 }
+
+    db.activities.forEach(act => {
+      // 简单起见，只用 startTime 的日期
+      if (act.startTime && typeof act.startTime === 'string' && act.startTime >= startOfYear) {
+        const dateStr = act.startTime.split('T')[0];
+        if (!heatmap[dateStr]) heatmap[dateStr] = 0;
+        heatmap[dateStr] += act.duration;
+      }
+    });
+
+    this.statsCache[cacheKey] = heatmap;
+    this.statsCacheTime[cacheKey] = cacheTime;
+    return heatmap;
   }
 
   injectMockData(mockActivities) {

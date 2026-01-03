@@ -13,7 +13,7 @@
   --text-main: #000000;
   /* Pure Black */
   --text-dim: #475569;
-  --text-inverted: #000000;
+  --text-inverted: #ffffff;
 
   /* Vibrant Accents */
   --color-mint: #a7f3d0;
@@ -42,19 +42,28 @@
 
 [data-theme='dark'] {
   /* Dark Brutalism */
-  --bg-primary: #121212;
-  --bg-secondary: #1e1e1e;
-  --bg-tertiary: #2d2d2d;
+  --bg-primary: #18191c;
+  /* Soft Dark Grey */
+  --bg-secondary: #25262b;
+  /* Slightly lighter card bg */
+  --bg-tertiary: #2c2e33;
 
   --text-main: #ffffff;
-  --text-dim: #9ca3af;
+  /* Explicit White */
+  --text-dim: #e2e8f0;
   --text-inverted: #000000;
 
-  --border-color: #ffffff;
+  --border-color: #4b5563;
+  /* Softer border for dark mode */
   /* White borders for dark mode */
-  --shadow-hard: 4px 4px 0px #ffffff;
-  --shadow-hover: 6px 6px 0px #ffffff;
-  --shadow-active: 2px 2px 0px #ffffff;
+  --shadow-hard: 4px 4px 0px #000000;
+  --shadow-hover: 6px 6px 0px #000000;
+  --shadow-active: 2px 2px 0px #000000;
+
+  /* Buttons in dark mode need contrast */
+  .brutalist-btn {
+    border-color: #666;
+  }
 }
 
 * {

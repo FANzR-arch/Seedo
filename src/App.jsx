@@ -1,18 +1,22 @@
 /*
-[INPUT]  ：React, Components, IPC
-[OUTPUT] ：Main Application Shell with Neubrutalism UI
-[POS]    ：渲染进程主入口
+[INPUT]  ：React, Components, IPC, locales.js
+[OUTPUT] ：Seedo Web 渲染容器，全局状态中心
+[POS]    ：渲染进程主入口 (Renderer Process Root)
+[DECISION]：状态上抬至 App 层以维持 Dashboard 与侧边栏的联动同步；采用传统的 Tab 切换架构确保低配机器上的渲染流畅度。
 */
 import React, { useState, useEffect, useCallback } from 'react';
-import { Activity, Settings, BarChart3, Moon, Sun, Languages, Leaf, Minus, Square, X, Database, Download, Upload, LayoutGrid } from 'lucide-react';
+import { Activity, Settings as SettingsIcon, BarChart3, Moon, Sun, Languages, Leaf, Minus, Square, X, Database, Download, Upload, LayoutGrid, PieChart } from 'lucide-react';
 import { translations } from './locales';
 import Dashboard from './components/Dashboard';
+import Statistics from './components/Statistics';
 import CategoryManager from './components/CategoryManager';
+import Settings from './components/Settings';
 import OfflineTagManager from './components/OfflineTagManager';
 
 function App() {
     const [activeTab, setActiveTab] = useState('dashboard');
     const [timeRange, setTimeRange] = useState('day');
+    const [selectedDate, setSelectedDate] = useState(new Date());
     const [stats, setStats] = useState({ stats: [], total: 0, hourly: [], trend: [], categories: {} });
     const [customCategories, setCustomCategories] = useState([]);
     const [contextMenu, setContextMenu] = useState(null);
@@ -51,7 +55,9 @@ function App() {
         try {
             let data;
             if (timeRange === 'day') {
-                data = await window.electronAPI.getTodayStats();
+                // 如果是按天，使用选中的日期
+                const dateStr = selectedDate.toISOString().split('T')[0];
+                data = await window.electronAPI.getStatsByDate(dateStr);
                 data.trend = (data.hourly || []).map(h => ({
                     label: h.hour.toString().padStart(2, '0'),
                     ...h
@@ -63,15 +69,17 @@ function App() {
         } catch (err) {
             console.error('Data fetch error:', err);
         }
-    }, [timeRange]);
+    }, [timeRange, selectedDate]);
 
     useEffect(() => {
         fetchData();
-        // 优化：减少轮询频率，避免频繁触发数据库查询（数据库已有缓存机制）
-        const intervalMs = timeRange === 'day' ? 30000 : 120000; // 30秒 / 2分钟
-        const timer = setInterval(fetchData, intervalMs);
-        return () => clearInterval(timer);
-    }, [fetchData, timeRange]);
+        // 只有在选择“今天”时才开启高频轮询，否则只在切换时更新一次
+        const isToday = selectedDate.toISOString().split('T')[0] === new Date().toISOString().split('T')[0];
+        if (isToday && timeRange === 'day') {
+            const timer = setInterval(fetchData, 30000);
+            return () => clearInterval(timer);
+        }
+    }, [fetchData, timeRange, selectedDate]);
 
     // --- Handlers ---
     const handleSetCategory = async (processName, categoryId) => {
@@ -119,14 +127,17 @@ function App() {
                     <Activity size={32} strokeWidth={2.5} />
                 </div>
                 <nav>
-                    <button className={activeTab === 'dashboard' ? 'active' : ''} onClick={() => setActiveTab('dashboard')}>
+                    <button className={activeTab === 'dashboard' ? 'active' : ''} onClick={() => { setActiveTab('dashboard'); setTimeRange('day'); }}>
                         <BarChart3 size={24} />
+                    </button>
+                    <button className={activeTab === 'statistics' ? 'active' : ''} onClick={() => { setActiveTab('statistics'); setTimeRange('week'); }}>
+                        <PieChart size={24} />
                     </button>
                     <button className={activeTab === 'categories' ? 'active' : ''} onClick={() => setActiveTab('categories')}>
                         <LayoutGrid size={24} />
                     </button>
                     <button className={activeTab === 'settings' ? 'active' : ''} onClick={() => setActiveTab('settings')}>
-                        <Settings size={24} />
+                        <SettingsIcon size={24} />
                     </button>
                 </nav>
             </div>
@@ -164,12 +175,15 @@ function App() {
                     <header className="view-header">
                         <h1>
                             {activeTab === 'dashboard' && t.dashboard}
+                            {activeTab === 'statistics' && t.statistics}
                             {activeTab === 'categories' && t.categories}
                             {activeTab === 'settings' && t.settings}
                         </h1>
-                        {activeTab === 'dashboard' && (
+
+                        {/* Time Tabs - Only for Statistics */}
+                        {activeTab === 'statistics' && (
                             <div className="time-tabs">
-                                {['day', 'week', 'month', 'year'].map(r => (
+                                {['week', 'month', 'year'].map(r => (
                                     <button
                                         key={r}
                                         onClick={() => setTimeRange(r)}
@@ -180,6 +194,8 @@ function App() {
                                 ))}
                             </div>
                         )}
+
+                        {/* Dashboard Headers (Date Picker is inside Dashboard component) */}
                     </header>
 
                     {activeTab === 'dashboard' && (
@@ -187,6 +203,8 @@ function App() {
                             stats={stats}
                             timeRange={timeRange}
                             setTimeRange={setTimeRange}
+                            selectedDate={selectedDate}
+                            setSelectedDate={setSelectedDate}
                             t={t}
                             categories={customCategories}
                             onSetCategory={handleSetCategory}
@@ -195,41 +213,24 @@ function App() {
                         />
                     )}
 
+                    {activeTab === 'statistics' && (
+                        <Statistics
+                            stats={stats}
+                            categories={customCategories}
+                            t={t}
+                        />
+                    )}
+
                     {activeTab === 'categories' && (
                         <CategoryManager t={t} onUpdate={fetchCategories} />
                     )}
 
                     {activeTab === 'settings' && (
-                        <div style={{ maxWidth: '800px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '32px' }}>
-                            {/* Data Management Card */}
-                            <div className="brutalist-card" style={{ padding: '24px', background: 'var(--bg-secondary)' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-                                    <Database size={24} />
-                                    <h3 style={{ fontSize: '1.2rem', fontWeight: 800 }}>{t.dataManagement}</h3>
-                                </div>
-
-                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-                                    <button className="brutalist-btn" style={{ background: 'var(--color-blue)', display: 'flex', justifyContent: 'center', gap: '8px' }} onClick={() => handleExport('xlsx')} disabled={exporting}>
-                                        <Download size={18} /> {exporting ? t.exporting : t.exportExcel}
-                                    </button>
-                                    <button className="brutalist-btn" style={{ background: 'var(--bg-tertiary)' }} onClick={() => handleExport('csv')} disabled={exporting}>
-                                        {t.exportCSV}
-                                    </button>
-                                    <button className="brutalist-btn" style={{ background: 'var(--bg-tertiary)', display: 'flex', justifyContent: 'center', gap: '8px' }} onClick={handleImport} disabled={importing}>
-                                        <Upload size={18} /> {importing ? t.importing : t.importData}
-                                    </button>
-                                    <button className="brutalist-btn" style={{ background: 'var(--bg-tertiary)' }} onClick={handleBackup}>
-                                        {t.createBackup}
-                                    </button>
-                                </div>
-                            </div>
-
-                            {/* Offline Tags Manager */}
-                            <OfflineTagManager t={t} />
-                        </div>
+                        <Settings t={t} onExport={handleExport} onImport={handleImport} onBackup={handleBackup} />
                     )}
                 </main>
             </div>
+
 
             {/* Context Menu Override */}
             {/* Note: In Dashboard, onContextMenu logic needs to pass up or be handled there.

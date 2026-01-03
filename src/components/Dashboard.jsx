@@ -4,14 +4,23 @@
 [POS]    ：主视图组件，由 App.jsx 调用，负责展示用户的时间追踪数据
 [DECISION]：使用 Recharts 进行数据可视化，支持自定义分类颜色映射与降级显示逻辑
 */
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
     BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
     Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis
 } from 'recharts';
 import AppIcon from './ui/AppIcon';
+import DatePicker from './ui/DatePicker';
 
-const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategory, contextMenu, setContextMenu }) => {
+const formatDuration = (minutes) => {
+    if (!minutes) return '0m';
+    const h = Math.floor(minutes / 60);
+    const m = Math.floor(minutes % 60);
+    if (h === 0) return `${m}m`;
+    return `${h}h ${m}m`;
+};
+
+const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategory, contextMenu, setContextMenu, selectedDate, setSelectedDate }) => {
     // Generate color map from categories
     const COLORS = useMemo(() => {
         const map = { Unclassified: '#94a3b8' };
@@ -36,15 +45,29 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
 
     const handleContextMenu = (e, processName) => {
         e.preventDefault();
+        // Simple boundary check: if close to bottom, show upwards
+        const menuHeight = 150; // approx
+        const y = e.clientY + menuHeight > window.innerHeight ? e.clientY - menuHeight : e.clientY;
+
         setContextMenu({
             x: e.clientX,
-            y: e.clientY,
+            y,
             processName
         });
     };
 
     return (
         <div className="dashboard-grid" onClick={() => setContextMenu && setContextMenu(null)}>
+            {/* Date Picker (Day Mode Fixed) */}
+            <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', alignItems: 'center' }}>
+                <DatePicker
+                    mode={'day'}
+                    value={selectedDate}
+                    onChange={setSelectedDate}
+                    t={t}
+                />
+            </div>
+
             <div className="stats-grid">
                 <div className="stat-card">
                     <h3>{t.totalFocus}</h3>
@@ -72,12 +95,13 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
             </div>
 
             <div className="charts-row">
-                <div className="chart-card">
+                <div className="chart-card" style={{ height: '350px' }}>
                     <h4>{t.timeDist}</h4>
                     <ResponsiveContainer width="100%" height="90%">
                         <BarChart data={stats.trend || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                            <XAxis dataKey="label" stroke="#000" fontSize={10} tickLine={false} axisLine={false} fontWeight={700} />
-                            <YAxis stroke="#000" fontSize={10} tickLine={false} axisLine={false} tickFormatter={(v) => `${Math.floor(v / 60)}m`} fontWeight={700} />
+                            <XAxis dataKey="label" stroke="var(--text-main)" fontSize={10} tickLine={false} axisLine={false} fontWeight={700} />
+                            {/* Hide Y Axis Labels/Line per user request */}
+                            <YAxis width={0} stroke="none" />
                             <Tooltip
                                 contentStyle={{
                                     background: 'var(--bg-secondary)',
@@ -101,7 +125,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                         </BarChart>
                     </ResponsiveContainer>
                 </div>
-                <div className="chart-card">
+                <div className="chart-card" style={{ height: '350px' }}>
                     <h4>{t.energyRadar}</h4>
                     <ResponsiveContainer width="100%" height="90%">
                         <RadarChart outerRadius="65%" data={radarData}>
@@ -116,6 +140,8 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                                 fill="var(--accent-primary)"
                                 fillOpacity={0.6}
                             />
+                            {/* Fix radar scaling */}
+                            <PolarRadiusAxis domain={[0, 'auto']} tick={false} axisLine={false} />
                         </RadarChart>
                     </ResponsiveContainer>
                 </div>
@@ -130,7 +156,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                     {stats.stats && stats.stats.slice(0, 5).map((item, idx) => (
                         <div key={idx} className="app-item" onContextMenu={(e) => handleContextMenu(e, item.process_name)}>
                             <div className="app-info">
-                                <AppIcon processName={item.process_name} category={item.category} colors={COLORS} />
+                                <AppIcon processName={item.process_name} category={item.category} colors={COLORS} categories={categories} />
                                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
                                     <span className="app-name text-ellipsis" style={{ width: '100%' }}>{item.process_name}</span>
                                     <span style={{ display: 'flex', gap: '6px' }}>
@@ -140,7 +166,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                                     </span>
                                 </div>
                             </div>
-                            <span className="app-duration">{Math.floor(item.total_duration / 60)}m</span>
+                            <span className="app-duration">{formatDuration(Math.floor(item.total_duration / 60))}</span>
                         </div>
                     ))}
                 </div>

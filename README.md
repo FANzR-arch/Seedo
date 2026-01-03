@@ -7,55 +7,44 @@
 ---
 
 ## 🚀 当前阶段 (Current Stage)
-- **版本 (Version)**: v3.1 (Phase 6 Completed)
-- **聚焦 (Focus)**: UI 2.0 (Neubrutalism) & 数据可视化
-- **状态 (Status)**: 新拟态野兽派 UI 已实装，具备完整仪表盘与自定义分类功能。
+- **版本 (Version)**: v3.9 (Phase 9 in Progress)
+- **聚焦 (Focus)**: 功能对齐 (Tai-like Features) & 体验重构
+- **状态 (Status)**: 已实装独立日期选择器、网络图标兜底、设置中心基础架构。正在进行设置 UI 分页重构与统计页增强。
 
 ---
 
-
 ## 🌟 核心信条
 1. **隐私至上**：数据 100% 留在本地（`data/*.json`），永不上传。
-2. **极低干扰**：Ghost Mode 设计，除托盘图标外无感运行。
-3. **极简复盘**：晚上花 1 分钟，看清一天的时间流向。
+2. **极低干扰**：Ghost Mode 设计，异步采集引擎，CPU 占用 < 1%。
+3. **分形文档**：遵循 Antigravity Rules，文档与代码同步演进。
 
 ## 🛠️ 技术架构
 - **系统层**：Electron (v33+)
-- **追踪引擎**：PowerShell Native Script (零依赖，纯原生) (Async Spawn)
+- **追踪引擎**：PowerShell Native Script (Monitor.ps1) - 事件驱动触发，低功耗。
 - **存储中心**：JSON (Low-Code Friendly, 直接读写文本)
 - **用户界面**：React + Recharts (Neubrutalism Style)
 
 ## 🎨 特性概览 (Features)
-- **新拟态野兽派 UI**：黑白高对比、硬阴影、大圆角，兼顾复古与现代感。
-- **全能仪表盘**：
-  - **热力图/趋势图**：直观展示 24H 时间分布。
-  - **精力雷达**：开发/工作/娱乐 多维精力值分析。
+- **新拟态野兽派 UI**：黑白高对比、硬阴影、大圆角。
+- **自适应图标中心**：
+  - **动态提取**：自动抓取当前应用图标。
+  - **网络兜底**：集成 50+ 常用应用标准图标。
+- **全能仪表盘与统计**：
+  - **多维切换**：按天、周、月、年精准回溯。
+  - **独立统计页**：深度分析应用使用习惯。
 - **高度自定义**：
-  - **分类管理**：自由创建分类 (e.g. "Reading", "Social") 并指定颜色。
-  - **离线标签**：管理离座回归时的状态标签 (e.g. "Fitness", "Nap")。
-- **多维度分析**：支持 今日/本周/本月/今年 视角的切换。
+  - **分类管理**：自由创建分类、分配颜色与规则。
+  - **设置中心**：开机自启、睡眠监测、过滤清单管理。
 
 ## 📁 目录蓝图
-- `/electron`: 主进程大脑，负责监控、窗口与持久化 (含 `db.js` 扩展逻辑)。
-- `/src`: 渲染进程皮肤，提供仪表盘与设置界面 (Dashboard, CategoryManager)。
-- `/data`: **[核心数据]** 存放所有的本地 JSON 记录文件 (`db.json`, `categories.json`, `offline_tags.json`)。
-- `/docs`: 开发过程中的 PRD、Spec 与变更记录。
-- `/UXdesign`: **[用户资产]** 用户自定义的设计稿与素材。
-- `/public/icons`: **[自定义图标]** 放应用图标 (如 `Code.exe.png`)，重启生效。
-
-## 🚀 开发者上手
-1. **环境准备**：确保安装了 Node.js。
-2. **安装依赖**：
-   ```bash
-   npm install
-   ```
-3. **启动开发模式**：
-   ```bash
-   npm run dev
-   ```
+- `/electron`: 主进程大脑，负责监控、IPC 通信与设置持久层。
+- `/src`: 渲染进程皮肤，包含 Dashboard, Statistics 与 Settings 组件。
+- `/data`: **[核心数据]** 存放本地 JSON 记录 (`db.json`, `settings.json`, `categories.json`)。
+- `/docs`: 精确同步的 PRD、Spec 与变更记录。
+- `/scripts`: 工具箱，含 Excel 导入、批处理等辅助脚本。
 
 ## 📜 决策记录 (Decision Records)
-- 采用 **活跃窗口判定法**：多屏状态下仅记录最前方活跃的单一窗口。
-- 引入 **异步追踪架构**：底层 Monitor 改为非阻塞 Spawn 模式，消除 UI 冻结。
-- 设计 **Soft Brutalism 风格**：放弃传统极简，采用更有张力的视觉语言增强主要功能的辨识度。
-- 引入 **Mock Data Generator**：保留用于生成开发测试数据 (`electron/mock_data_generator.js`)。
+- **[DR-001] 异步追踪架构**：底层 Monitor 改为非阻塞 Spawn 消息管道模式，彻底解决 UI 卡顿。
+- **[DR-002] 事件驱动同步**：弃用传统轮询，仅在窗口焦点切换时触发打点。
+- **[DR-003] 三级图标回退**：本地缓存 > 网络库 > 首字母，确保 100% 视觉覆盖。
+- **[DR-004] 独立设置分层**：引入 `settings.js` 管理非业务配置，解耦数据交互。
