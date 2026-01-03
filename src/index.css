@@ -5,11 +5,13 @@
 */
 :root {
   /* Neubrutalism Theme Variables */
-  --bg-primary: #fffdf5; /* Cream background */
+  --bg-primary: #fffdf5;
+  /* Cream background */
   --bg-secondary: #ffffff;
   --bg-tertiary: #f1f5f9;
-  
-  --text-main: #000000; /* Pure Black */
+
+  --text-main: #000000;
+  /* Pure Black */
   --text-dim: #475569;
   --text-inverted: #000000;
 
@@ -20,7 +22,8 @@
   --color-yellow: #fde68a;
   --color-purple: #e9d5ff;
 
-  --accent-primary: var(--color-mint); /* Default accent */
+  --accent-primary: var(--color-mint);
+  /* Default accent */
 
   /* Brutalist Traits */
   --border-width: 2px;
@@ -28,7 +31,7 @@
   --shadow-hard: 4px 4px 0px #000000;
   --shadow-hover: 6px 6px 0px #000000;
   --shadow-active: 2px 2px 0px #000000;
-  
+
   --radius-main: 12px;
   --radius-pill: 9999px;
   --radius-sm: 8px;
@@ -42,12 +45,13 @@
   --bg-primary: #121212;
   --bg-secondary: #1e1e1e;
   --bg-tertiary: #2d2d2d;
-  
+
   --text-main: #ffffff;
   --text-dim: #9ca3af;
   --text-inverted: #000000;
 
-  --border-color: #ffffff; /* White borders for dark mode */
+  --border-color: #ffffff;
+  /* White borders for dark mode */
   --shadow-hard: 4px 4px 0px #ffffff;
   --shadow-hover: 6px 6px 0px #ffffff;
   --shadow-active: 2px 2px 0px #ffffff;
@@ -59,6 +63,26 @@
   box-sizing: border-box;
   font-family: var(--font-main);
   outline: none;
+}
+
+/* Global Scrollbar Hiding */
+*::-webkit-scrollbar {
+  width: 0px;
+  background: transparent;
+}
+
+* {
+  scrollbar-width: none;
+  /* Firefox */
+  -ms-overflow-style: none;
+  /* IE/Edge */
+}
+
+/* Text Overflow Utilities */
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 body {
@@ -170,7 +194,7 @@ body {
   align-items: center;
   justify-content: space-between;
   padding: 24px 0;
-  
+
   /* Sidebar uses Brutalist Card style */
   background: var(--bg-secondary);
   border: var(--border-width) solid var(--border-color);
@@ -181,7 +205,7 @@ body {
 .logo-icon {
   color: #000;
   margin-bottom: 32px;
-  filter: drop-shadow(2px 2px 0px rgba(0,0,0,0.2));
+  filter: drop-shadow(2px 2px 0px rgba(0, 0, 0, 0.2));
 }
 
 nav {
@@ -194,7 +218,8 @@ nav button {
   width: 48px;
   height: 48px;
   border-radius: 12px;
-  border: var(--border-width) solid transparent; /* Invisible border to keep layout stable */
+  border: var(--border-width) solid transparent;
+  /* Invisible border to keep layout stable */
   background: transparent;
   color: var(--text-dim);
   display: flex;
@@ -246,7 +271,8 @@ nav button.active {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: 8px; /* Inner padding */
+  padding: 8px;
+  /* Inner padding */
 }
 
 .view-header {
@@ -261,7 +287,7 @@ nav button.active {
   font-size: 2rem;
   font-weight: 800;
   color: var(--text-main);
-  text-shadow: 2px 2px 0px rgba(0,0,0,0.1);
+  text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.1);
 }
 
 /* Time Tabs */
@@ -327,9 +353,17 @@ nav button.active {
   box-shadow: var(--shadow-hover);
 }
 
-.stat-card:nth-child(1) { background-color: var(--color-blue); }
-.stat-card:nth-child(2) { background-color: var(--color-pink); }
-.stat-card:nth-child(3) { background-color: var(--color-yellow); }
+.stat-card:nth-child(1) {
+  background-color: var(--color-blue);
+}
+
+.stat-card:nth-child(2) {
+  background-color: var(--color-pink);
+}
+
+.stat-card:nth-child(3) {
+  background-color: var(--color-yellow);
+}
 
 .stat-card h3 {
   font-size: 0.85rem;
@@ -345,7 +379,7 @@ nav button.active {
   font-size: 2.2rem;
   font-weight: 800;
   color: #000;
-  text-shadow: 2px 2px 0px rgba(255,255,255,0.5);
+  text-shadow: 2px 2px 0px rgba(255, 255, 255, 0.5);
 }
 
 /* Charts */
@@ -437,7 +471,6 @@ nav button.active {
   background: white;
   border: 2px solid black;
   border-radius: 8px;
-  display: flex;
   align-items: center;
   justify-content: center;
 }
@@ -496,7 +529,9 @@ nav button.active {
   transition: background 0.1s ease;
 }
 
-.menu-item:last-child { border-bottom: none; }
+.menu-item:last-child {
+  border-bottom: none;
+}
 
 .menu-item:hover {
   background: var(--color-mint);

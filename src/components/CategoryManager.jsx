@@ -1,3 +1,9 @@
+/*
+[INPUT]  ：t (翻译字典), onUpdate (父组件回调函数)
+[OUTPUT] ：分类管理界面，支持分类的增删改操作
+[POS]    ：设置页面的子组件，通过 IPC 与主进程通信保存分类配置
+[DECISION]：使用本地状态管理，仅在保存时同步到数据库，减少频繁 IPC 调用
+*/
 import React, { useState, useEffect } from 'react';
 import { Plus, X, Check, Trash2, Edit2 } from 'lucide-react';
 

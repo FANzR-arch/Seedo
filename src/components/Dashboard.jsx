@@ -1,3 +1,9 @@
+/*
+[INPUT]  ：stats (统计数据对象), timeRange (时间范围), categories (分类配置), t (翻译字典)
+[OUTPUT] ：Dashboard UI 组件，包含统计卡片、时间分布图表、雷达图与活动列表
+[POS]    ：主视图组件，由 App.jsx 调用，负责展示用户的时间追踪数据
+[DECISION]：使用 Recharts 进行数据可视化，支持自定义分类颜色映射与降级显示逻辑
+*/
 import React, { useMemo } from 'react';
 import {
     BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -5,7 +11,7 @@ import {
 } from 'recharts';
 import AppIcon from './ui/AppIcon';
 
-const Dashboard = ({ stats, timeRange, setTimeRange, t, categories }) => {
+const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategory, contextMenu, setContextMenu }) => {
     // Generate color map from categories
     const COLORS = useMemo(() => {
         const map = { Unclassified: '#94a3b8' };
@@ -28,8 +34,17 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories }) => {
         }));
     }, [stats.categories, t]);
 
+    const handleContextMenu = (e, processName) => {
+        e.preventDefault();
+        setContextMenu({
+            x: e.clientX,
+            y: e.clientY,
+            processName
+        });
+    };
+
     return (
-        <div className="dashboard-grid">
+        <div className="dashboard-grid" onClick={() => setContextMenu && setContextMenu(null)}>
             <div className="stats-grid">
                 <div className="stat-card">
                     <h3>{t.totalFocus}</h3>
@@ -73,7 +88,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories }) => {
                                 itemStyle={{ fontWeight: 700 }}
                             />
                             {categories && categories.map(cat => (
-                                <Bar key={cat.id} dataKey={cat.name} stackId="a" fill={cat.color} stroke="#000" strokeWidth={1} />
+                                <Bar key={cat.id} dataKey={cat.id} stackId="a" fill={cat.color} stroke="#000" strokeWidth={1} />
                             ))}
                             {/* Fallback bars if categories logic is mixed */}
                             {!categories && (
@@ -111,13 +126,13 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories }) => {
                     <span>{t.activityList}</span>
                     <span style={{ fontSize: '0.7rem', fontWeight: 600, opacity: 0.6 }}>{t.tagHint}</span>
                 </div>
-                <div style={{ paddingBottom: '16px' }}>
-                    {stats.stats && stats.stats.map((item, idx) => (
-                        <div key={idx} className="app-item">
+                <div style={{ paddingBottom: '16px', maxHeight: '400px', overflowY: 'auto' }}>
+                    {stats.stats && stats.stats.slice(0, 5).map((item, idx) => (
+                        <div key={idx} className="app-item" onContextMenu={(e) => handleContextMenu(e, item.process_name)}>
                             <div className="app-info">
                                 <AppIcon processName={item.process_name} category={item.category} colors={COLORS} />
-                                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                    <span className="app-name">{item.process_name}</span>
+                                <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+                                    <span className="app-name text-ellipsis" style={{ width: '100%' }}>{item.process_name}</span>
                                     <span style={{ display: 'flex', gap: '6px' }}>
                                         <span className="app-tag" style={{ background: COLORS[item.category] || COLORS.Unclassified }}>
                                             {t[item.category?.toLowerCase()] || item.category || t.unclassified}
@@ -130,6 +145,50 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories }) => {
                     ))}
                 </div>
             </div>
+
+            {/* Context Menu */}
+            {contextMenu && (
+                <div
+                    className="context-menu"
+                    style={{
+                        position: 'fixed',
+                        top: contextMenu.y,
+                        left: contextMenu.x,
+                        background: 'var(--bg-secondary)',
+                        border: '2px solid #000',
+                        borderRadius: '8px',
+                        boxShadow: '4px 4px 0 #000',
+                        padding: '8px',
+                        zIndex: 9999,
+                        minWidth: '150px'
+                    }}
+                >
+                    <div style={{ fontWeight: 700, fontSize: '0.75rem', padding: '8px', opacity: 0.6 }}>{t.setCategory || 'Set Category'}</div>
+                    {categories && categories.map(cat => (
+                        <button
+                            key={cat.id}
+                            onClick={() => onSetCategory(contextMenu.processName, cat.id)}
+                            style={{
+                                width: '100%',
+                                textAlign: 'left',
+                                padding: '10px 12px',
+                                border: 'none',
+                                background: 'transparent',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                fontWeight: 700,
+                                fontSize: '0.9rem'
+                            }}
+                            className="context-menu-item"
+                        >
+                            <div style={{ width: 12, height: 12, borderRadius: '50%', background: cat.color, border: '2px solid #000' }} />
+                            {cat.name}
+                        </button>
+                    ))}
+                </div>
+            )}
         </div>
     );
 };

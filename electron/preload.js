@@ -10,10 +10,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
     setCategory: (process, category) => ipcRenderer.invoke('set-category', process, category),
     getStatsByRange: (range) => ipcRenderer.invoke('get-stats-by-range', range),
     getAppIcon: (path) => ipcRenderer.invoke('get-app-icon', path),
+
+    // Custom Categories & Offline Tags
+    getCategories: () => ipcRenderer.invoke('get-categories'),
+    saveCategories: (data) => ipcRenderer.invoke('save-categories', data),
+    getOfflineTags: () => ipcRenderer.invoke('get-offline-tags'),
+    saveOfflineTags: (data) => ipcRenderer.invoke('save-offline-tags', data),
+
+    // Data Management
     exportData: (format) => ipcRenderer.invoke('export-data', format),
     importData: () => ipcRenderer.invoke('import-data'),
     createBackup: () => ipcRenderer.invoke('create-backup'),
     logOfflineActivity: (tag, duration) => ipcRenderer.invoke('log-offline-activity', tag, duration),
+
+    // Window Controls
     minimize: () => ipcRenderer.send('window-minimize'),
     maximize: () => ipcRenderer.send('window-maximize'),
     close: () => ipcRenderer.send('window-close'),

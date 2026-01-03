@@ -9,11 +9,21 @@ const { app } = require('electron');
 
 class JSONDb {
   constructor() {
-    this.dbPath = path.join(app.getPath('userData'), 'db.json');
+    // Use local data directory (Portable/Project-local)
+    const dataDir = path.join(__dirname, '../data');
+    if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+
+    this.categoriesPath = path.join(dataDir, 'categories.json');
+    this.offlineTagsPath = path.join(dataDir, 'offline_tags.json');
+    this.dbPath = path.join(dataDir, 'db.json');
     this.dataCache = null;
     this.lastReadTime = 0;
-    this.CACHE_TTL = 1000; // 1秒缓存，减少频繁读盘
+    this.CACHE_TTL = 5000; // 5秒缓存，减少频繁读盘（针对大文件优化）
+    this.statsCache = {}; // 统计结果缓存
+    this.statsCacheTime = {}; // 缓存时间戳
+    this.STATS_CACHE_TTL = 3000; // 统计结果缓存3秒
     this.init();
+    this.initCustomData();
   }
 
   init() {
@@ -37,8 +47,8 @@ class JSONDb {
 
   getData() {
     const now = Date.now();
-    // 缩短缓存时间到100ms，确保数据及时更新
-    if (this.dataCache && (now - this.lastReadTime < 100)) {
+    // 使用5秒缓存，减少大文件读取频率（5MB+ 文件读取耗时）
+    if (this.dataCache && (now - this.lastReadTime < this.CACHE_TTL)) {
       return this.dataCache;
     }
 
@@ -58,6 +68,9 @@ class JSONDb {
   clearCache() {
     this.dataCache = null;
     this.lastReadTime = 0;
+    // 清除统计缓存
+    this.statsCache = {};
+    this.statsCacheTime = {};
   }
 
   saveData(data) {
@@ -68,7 +81,7 @@ class JSONDb {
       this.createBackup();
       this.lastBackupDate = today;
     }
-    
+
     fs.writeFileSync(this.dbPath, JSON.stringify(data, null, 2));
     this.dataCache = data;
     this.lastReadTime = Date.now();
@@ -84,6 +97,9 @@ class JSONDb {
     }
 
     this.saveData(db);
+    // 清除统计缓存，确保下次查询获取最新数据
+    this.statsCache = {};
+    this.statsCacheTime = {};
   }
 
   setCategory(processName, category) {
@@ -99,7 +115,60 @@ class JSONDb {
     this.saveData(db);
   }
 
+  // Custom Categories & Offline Tags
+  initCustomData() {
+    // Categories
+    if (!fs.existsSync(this.categoriesPath)) {
+      const defaultCategories = [
+        { id: 'dev', name: 'Dev', color: '#a7f3d0', icon: 'code' },
+        { id: 'work', name: 'Work', color: '#fde68a', icon: 'briefcase' },
+        { id: 'entertainment', name: 'Entertainment', color: '#fbcfe8', icon: 'tv' }
+      ];
+      fs.writeFileSync(this.categoriesPath, JSON.stringify(defaultCategories, null, 2));
+    }
+
+    // Offline Tags
+    if (!fs.existsSync(this.offlineTagsPath)) {
+      const defaultTags = ['健身', '手机', '社交', '灵感'];
+      fs.writeFileSync(this.offlineTagsPath, JSON.stringify(defaultTags, null, 2));
+    }
+  }
+
+  getCategories() {
+    try {
+      const content = fs.readFileSync(this.categoriesPath, 'utf8');
+      return JSON.parse(content);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  saveCategories(categories) {
+    fs.writeFileSync(this.categoriesPath, JSON.stringify(categories, null, 2));
+  }
+
+  getOfflineTags() {
+    try {
+      const content = fs.readFileSync(this.offlineTagsPath, 'utf8');
+      return JSON.parse(content);
+    } catch (e) {
+      return [];
+    }
+  }
+
+  saveOfflineTags(tags) {
+    fs.writeFileSync(this.offlineTagsPath, JSON.stringify(tags, null, 2));
+  }
+
   getTodayStats() {
+    // 使用统计结果缓存，避免频繁遍历大数组
+    const cacheKey = 'today';
+    const cacheTime = Date.now();
+    if (this.statsCache[cacheKey] && this.statsCacheTime[cacheKey] &&
+      (cacheTime - this.statsCacheTime[cacheKey] < this.STATS_CACHE_TTL)) {
+      return this.statsCache[cacheKey];
+    }
+
     const db = this.getData();
     const today = new Date().toISOString().split('T')[0];
 
@@ -109,6 +178,7 @@ class JSONDb {
       hour: i, Dev: 0, Work: 0, Entertainment: 0, Unclassified: 0
     }));
 
+    // 优化：只遍历今天的记录（如果数据按时间排序，可以提前终止）
     db.activities.forEach(act => {
       if (act.startTime.startsWith(today)) {
         if (!statsMap[act.processName]) {
@@ -134,7 +204,7 @@ class JSONDb {
       }
     });
 
-    return {
+    const result = {
       stats: Object.keys(statsMap)
         .map(name => ({
           process_name: name,
@@ -148,6 +218,11 @@ class JSONDb {
       hourly: hourlyStats,
       total: Object.values(categoryMap).reduce((a, b) => a + b, 0)
     };
+
+    // 缓存结果
+    this.statsCache[cacheKey] = result;
+    this.statsCacheTime[cacheKey] = cacheTime;
+    return result;
   }
 
   getTodayTotalDuration() {
@@ -159,6 +234,14 @@ class JSONDb {
   }
 
   getStatsByRange(rangeType) {
+    // 使用统计结果缓存
+    const cacheKey = `range_${rangeType}`;
+    const cacheTime = Date.now();
+    if (this.statsCache[cacheKey] && this.statsCacheTime[cacheKey] &&
+      (cacheTime - this.statsCacheTime[cacheKey] < this.STATS_CACHE_TTL)) {
+      return this.statsCache[cacheKey];
+    }
+
     const db = this.getData();
     const now = new Date();
     let startDate = new Date();
@@ -207,7 +290,15 @@ class JSONDb {
           key = act.startTime.split('T')[0];
         }
 
-        if (!trendMap[key]) trendMap[key] = { key, Dev: 0, Work: 0, Entertainment: 0, Unclassified: 0 };
+        if (!trendMap[key]) {
+          trendMap[key] = { key };
+          // 动态初始化：用已知的所有分类初始化
+          Object.keys(categoryMap).forEach(catKey => {
+            trendMap[key][catKey] = 0;
+          });
+        }
+
+        // 确保该分类存在
         if (!trendMap[key][cat]) trendMap[key][cat] = 0;
         trendMap[key][cat] += act.duration;
       }
@@ -222,20 +313,29 @@ class JSONDb {
         const label = rangeType === 'week'
           ? curr.toLocaleDateString('zh-CN', { weekday: 'short' })
           : curr.getDate().toString();
-        trend.push({ label, ...(trendMap[k] || { Dev: 0, Work: 0, Entertainment: 0, Unclassified: 0 }) });
+
+        const dayData = trendMap[k] || { key: k };
+        // 补全所有分类的 key（即使为0）
+        Object.keys(categoryMap).forEach(catKey => {
+          if (dayData[catKey] === undefined) dayData[catKey] = 0;
+        });
+
+        trend.push({ label, ...dayData });
         curr.setDate(curr.getDate() + 1);
       }
     } else if (rangeType === 'year') {
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      const currentYear = now.getFullYear();
       for (let i = 0; i < 12; i++) {
-        // 确保只显示当前年份的数据
-        const monthData = trendMap[i] || { Dev: 0, Work: 0, Entertainment: 0, Unclassified: 0 };
+        const monthData = trendMap[i] || { key: i };
+        // 补全所有分类
+        Object.keys(categoryMap).forEach(catKey => {
+          if (monthData[catKey] === undefined) monthData[catKey] = 0;
+        });
         trend.push({ label: months[i], ...monthData });
       }
     }
 
-    return {
+    const result = {
       stats: Object.keys(statsMap)
         .map(name => ({
           process_name: name,
@@ -249,6 +349,11 @@ class JSONDb {
       trend,
       total: Object.values(categoryMap).reduce((a, b) => a + b, 0)
     };
+
+    // 缓存结果
+    this.statsCache[cacheKey] = result;
+    this.statsCacheTime[cacheKey] = cacheTime;
+    return result;
   }
 
   injectMockData(mockActivities) {
@@ -268,12 +373,12 @@ class JSONDb {
   async exportData(format = 'xlsx', filePath) {
     const db = this.getData();
     const ExcelJS = require('exceljs');
-    
+
     // 准备导出数据（Tai 格式：程序名称 | 开始时间 | 结束时间 | 持续时长 | 分类）
     const exportData = db.activities.map(act => {
       const startTime = new Date(act.startTime);
       const endTime = act.endTime ? new Date(act.endTime) : new Date(startTime.getTime() + act.duration * 1000);
-      
+
       // 分类映射（中文显示）
       const categoryMap = {
         'Dev': '开发',
@@ -281,10 +386,10 @@ class JSONDb {
         'Entertainment': '娱乐',
         'Unclassified': '未分类'
       };
-      
+
       return {
         程序名称: act.processName || act.title || '',
-        开始时间: startTime.toLocaleString('zh-CN', { 
+        开始时间: startTime.toLocaleString('zh-CN', {
           year: 'numeric', month: '2-digit', day: '2-digit',
           hour: '2-digit', minute: '2-digit', second: '2-digit'
         }).replace(/\//g, '-'),
@@ -300,7 +405,7 @@ class JSONDb {
     if (format === 'csv') {
       // CSV 导出
       const csvHeader = '程序名称,开始时间,结束时间,持续时长,分类\n';
-      const csvRows = exportData.map(row => 
+      const csvRows = exportData.map(row =>
         `"${row.程序名称}","${row.开始时间}","${row.结束时间}","${row.持续时长}","${row.分类}"`
       ).join('\n');
       fs.writeFileSync(filePath, '\ufeff' + csvHeader + csvRows, 'utf8'); // BOM for Excel
@@ -309,7 +414,7 @@ class JSONDb {
       // XLSX 导出
       const workbook = new ExcelJS.Workbook();
       const worksheet = workbook.addWorksheet('活动记录');
-      
+
       // 设置表头
       worksheet.columns = [
         { header: '程序名称', key: '程序名称', width: 20 },
@@ -318,10 +423,10 @@ class JSONDb {
         { header: '持续时长', key: '持续时长', width: 15 },
         { header: '分类', key: '分类', width: 12 }
       ];
-      
+
       // 添加数据
       exportData.forEach(row => worksheet.addRow(row));
-      
+
       // 设置表头样式
       worksheet.getRow(1).font = { bold: true };
       worksheet.getRow(1).fill = {
@@ -329,7 +434,7 @@ class JSONDb {
         pattern: 'solid',
         fgColor: { argb: 'FFE0E0E0' }
       };
-      
+
       await workbook.xlsx.writeFile(filePath);
       return { success: true, count: exportData.length };
     }
@@ -339,17 +444,17 @@ class JSONDb {
   async importData(filePath) {
     const ExcelJS = require('exceljs');
     const db = this.getData();
-    
+
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.readFile(filePath);
     const sheet = workbook.getWorksheet(1);
-    
+
     const newActivities = [];
     const newCategories = {};
     const existingKeys = new Set(
       db.activities.map(a => `${a.processName}_${a.startTime}_${a.duration}`)
     );
-    
+
     // 分类映射（中文 -> 英文）
     const categoryMap = {
       '开发': 'Dev',
@@ -361,30 +466,30 @@ class JSONDb {
       'Entertainment': 'Entertainment',
       'Unclassified': 'Unclassified'
     };
-    
+
     sheet.eachRow((row, rowNumber) => {
       if (rowNumber === 1) return; // 跳过表头
-      
+
       const values = row.values;
       const processName = values[1] || values[2] || '';
       const startTimeStr = values[2] || values[3] || '';
       const endTimeStr = values[3] || values[4] || '';
       const durationStr = values[4] || values[5] || '';
       const categoryStr = values[5] || values[6] || '';
-      
+
       if (!processName || !startTimeStr) return;
-      
+
       try {
         const startTime = new Date(startTimeStr);
         const endTime = endTimeStr ? new Date(endTimeStr) : null;
-        const duration = durationStr ? parseInt(durationStr.replace(/[^0-9]/g, '')) : 
+        const duration = durationStr ? parseInt(durationStr.replace(/[^0-9]/g, '')) :
           (endTime ? Math.round((endTime - startTime) / 1000) : 0);
-        
+
         if (isNaN(duration) || duration <= 0) return;
-        
+
         const category = categoryMap[categoryStr] || 'Unclassified';
         const key = `${processName}_${startTime.toISOString()}_${duration}`;
-        
+
         // 避免重复
         if (!existingKeys.has(key)) {
           newActivities.push({
@@ -396,7 +501,7 @@ class JSONDb {
             category,
             path: ''
           });
-          
+
           if (category !== 'Unclassified') {
             newCategories[processName] = category;
           }
@@ -405,16 +510,16 @@ class JSONDb {
         console.warn(`Skipping row ${rowNumber}: ${e.message}`);
       }
     });
-    
+
     // 合并数据
     db.activities = [...db.activities, ...newActivities];
     Object.assign(db.categories, newCategories);
-    
+
     // 限制数据量
     if (db.activities.length > 50000) {
       db.activities = db.activities.slice(-50000);
     }
-    
+
     this.saveData(db);
     return { success: true, imported: newActivities.length, total: db.activities.length };
   }
@@ -426,13 +531,13 @@ class JSONDb {
       if (!fs.existsSync(backupDir)) {
         fs.mkdirSync(backupDir, { recursive: true });
       }
-      
+
       const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
       const backupPath = path.join(backupDir, `db_backup_${timestamp}.json`);
-      
+
       if (fs.existsSync(this.dbPath)) {
         fs.copyFileSync(this.dbPath, backupPath);
-        
+
         // 只保留最近 10 个备份
         const backups = fs.readdirSync(backupDir)
           .filter(f => f.startsWith('db_backup_') && f.endsWith('.json'))
@@ -442,11 +547,11 @@ class JSONDb {
             time: fs.statSync(path.join(backupDir, f)).mtime
           }))
           .sort((a, b) => b.time - a.time);
-        
+
         if (backups.length > 10) {
           backups.slice(10).forEach(b => fs.unlinkSync(b.path));
         }
-        
+
         return { success: true, path: backupPath };
       }
     } catch (e) {

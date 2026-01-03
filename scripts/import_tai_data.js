@@ -1,91 +1,130 @@
-/*
-[INPUT]  ：Tai Excel file (UXdesign/Tai数据.xlsx)
-[OUTPUT] ：Merged db.json with imported activities
-[POS]    ：一次性数据迁移脚本，将 Tai 历史记录导入 Seedo
-[DECISION]：使用 ExcelJS 直接读取而非手动转 CSV，保证数据完整性
-*/
+/**
+ * Tai Data Import Script
+ * 将 Tai 格式的 Excel 数据转换为 Seedo 格式
+ * 
+ * 使用方法:
+ * node scripts/import_tai_data.js "path/to/Tai数据.xlsx"
+ */
+
 const ExcelJS = require('exceljs');
 const fs = require('fs');
 const path = require('path');
 
-const xlsxPath = "D:\\00_Formula\\03_Coding\\20251231_Seedo\\UXdesign\\Tai数据(2025年01月-2026年01月).xlsx";
-const dbPath = "D:\\00_Formula\\03_Coding\\20251231_Seedo\\data\\db.json";
+async function importTaiData(excelPath, dbPath) {
+    console.log(`[导入] 读取 Excel: ${excelPath}`);
 
-async function importData() {
-    console.log(`Reading from: ${xlsxPath}`);
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.readFile(xlsxPath);
+    await workbook.xlsx.readFile(excelPath);
     const sheet = workbook.getWorksheet(1);
 
-    let db = { activities: [], categories: {}, settings: {} };
-    if (fs.existsSync(dbPath)) {
-        db = JSON.parse(fs.readFileSync(dbPath, 'utf8'));
-    }
+    // 读取现有数据库
+    const db = fs.existsSync(dbPath) ? JSON.parse(fs.readFileSync(dbPath, 'utf8')) : { activities: [], categories: {}, settings: {} };
 
-    const activities = [];
-    const newCategories = {};
+    // 分类映射（中文 -> 英文）
+    const categoryMap = {
+        '开发': 'dev',
+        '工作': 'work',
+        '娱乐': 'entertainment',
+        '未分类': 'Unclassified',
+    };
+
+    const newActivities = [];
+    const existingKeys = new Set(
+        db.activities.map(a => `${a.processName}_${a.startTime}_${a.duration}`)
+    );
+
+    let rowCount = 0;
+    let importedCount = 0;
 
     sheet.eachRow((row, rowNumber) => {
-        if (rowNumber === 1) return; // Skip Headers
+        if (rowNumber === 1) return; // 跳过表头
+        rowCount++;
 
         const values = row.values;
-        // Col 1 is Date, Col 2 is Process, etc.
-        const dateVal = values[1];
-        if (!dateVal) return;
+        // Tai Excel 格式: 程序名称 | 开始时间 | 结束时间 | 持续时长 | 分类
+        const processName = values[1] || '';
+        const startTimeStr = values[2] || '';
+        const endTimeStr = values[3] || '';
+        const durationStr = values[4] || '';
+        const categoryStr = values[5] || '';
 
-        let startTime;
+        if (!processName || !startTimeStr) return;
+
         try {
-            startTime = new Date(dateVal).toISOString();
-        } catch (e) {
-            console.warn(`Skipping row ${rowNumber}: Invalid date`);
-            return;
-        }
+            const startTime = new Date(startTimeStr);
+            const endTime = endTimeStr ? new Date(endTimeStr) : null;
 
-        const processName = values[2];
-        const title = values[3];
-        const duration = parseInt(values[4]) || 0;
-        const rawCategory = values[5];
-
-        // Map Category
-        let category = 'Unclassified';
-        if (rawCategory && rawCategory !== '未知') {
-            const map = {
-                '办公': 'Work',
-                '开发': 'Dev',
-                '娱乐': 'Entertainment',
-                '设计': 'Work',
-                '影音': 'Entertainment',
-                'Leisure': 'Entertainment',
-                'Coding': 'Dev',
-                'Work': 'Work'
-            };
-            category = map[rawCategory] || 'Unclassified';
-
-            if (category !== 'Unclassified') {
-                newCategories[processName] = category;
+            // Handle both string and numeric duration
+            let duration = 0;
+            if (typeof durationStr === 'number') {
+                duration = Math.round(durationStr);
+            } else if (typeof durationStr === 'string') {
+                duration = parseInt(durationStr.replace(/[^0-9]/g, ''));
+            } else if (endTime) {
+                duration = Math.round((endTime - startTime) / 1000);
             }
-        }
 
-        activities.push({
-            id: Date.now() + rowNumber,
-            processName: processName,
-            title: title || processName,
-            startTime: startTime,
-            duration: duration,
-            category: category
-        });
+            if (isNaN(duration) || duration <= 0) return;
+
+            const category = categoryMap[categoryStr] || 'Unclassified';
+            const key = `${processName}_${startTime.toISOString()}_${duration}`;
+
+            // 避免重复
+            if (!existingKeys.has(key)) {
+                newActivities.push({
+                    processName,
+                    title: processName,
+                    startTime: startTime.toISOString(),
+                    endTime: endTime ? endTime.toISOString() : new Date(startTime.getTime() + duration * 1000).toISOString(),
+                    duration,
+                    category,
+                    path: ''
+                });
+
+                // 更新分类映射
+                if (category !== 'Unclassified' && !db.categories[processName]) {
+                    db.categories[processName] = category;
+                }
+
+                importedCount++;
+            }
+        } catch (e) {
+            console.warn(`[警告] 跳过行 ${rowNumber}: ${e.message}`);
+        }
     });
 
-    console.log(`Parsed ${activities.length} records.`);
+    // 合并数据
+    db.activities = [...db.activities, ...newActivities];
 
-    // Merge Data
-    db.activities = [...db.activities, ...activities];
-    Object.assign(db.categories, newCategories);
+    // 按时间排序
+    db.activities.sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
 
+    // 限制数据量（保留最近 50000 条）
+    if (db.activities.length > 50000) {
+        db.activities = db.activities.slice(-50000);
+    }
+
+    // 保存
     fs.writeFileSync(dbPath, JSON.stringify(db, null, 2));
-    console.log('Import successful!');
+
+    console.log(`[完成] 总行数: ${rowCount}, 已导入: ${importedCount}, 总活动数: ${db.activities.length}`);
+    return { rowCount, importedCount, total: db.activities.length };
 }
 
-importData().catch(err => {
-    console.error('Import failed:', err);
-});
+// 命令行模式
+if (require.main === module) {
+    const excelPath = process.argv[2] || path.join(__dirname, '../UXdesign/Tai数据(2025年01月-2026年01月).xlsx');
+    const dbPath = path.join(__dirname, '../data/db.json');
+
+    importTaiData(excelPath, dbPath)
+        .then(result => {
+            console.log('[成功] 数据导入完成', result);
+            process.exit(0);
+        })
+        .catch(err => {
+            console.error('[错误]', err);
+            process.exit(1);
+        });
+}
+
+module.exports = importTaiData;

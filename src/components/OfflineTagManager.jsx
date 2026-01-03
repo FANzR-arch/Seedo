@@ -1,3 +1,9 @@
+/*
+[INPUT]  ：t (翻译字典)
+[OUTPUT] ：离线标签管理界面，用于配置回归弹窗的快捷标签列表
+[POS]    ：设置页面的子组件，管理离线活动标签配置
+[DECISION]：标签以字符串数组形式存储，简单高效，满足 MVP 需求
+*/
 import React, { useState, useEffect } from 'react';
 import { Plus, X, Tag } from 'lucide-react';
 

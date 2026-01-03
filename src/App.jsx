@@ -67,7 +67,8 @@ function App() {
 
     useEffect(() => {
         fetchData();
-        const intervalMs = timeRange === 'day' ? 10000 : 60000;
+        // 优化：减少轮询频率，避免频繁触发数据库查询（数据库已有缓存机制）
+        const intervalMs = timeRange === 'day' ? 30000 : 120000; // 30秒 / 2分钟
         const timer = setInterval(fetchData, intervalMs);
         return () => clearInterval(timer);
     }, [fetchData, timeRange]);
@@ -188,6 +189,9 @@ function App() {
                             setTimeRange={setTimeRange}
                             t={t}
                             categories={customCategories}
+                            onSetCategory={handleSetCategory}
+                            contextMenu={contextMenu}
+                            setContextMenu={setContextMenu}
                         />
                     )}
 
