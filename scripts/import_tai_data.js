@@ -1,3 +1,9 @@
+/*
+[INPUT]  ：Tai Excel file (UXdesign/Tai数据.xlsx)
+[OUTPUT] ：Merged db.json with imported activities
+[POS]    ：一次性数据迁移脚本，将 Tai 历史记录导入 Seedo
+[DECISION]：使用 ExcelJS 直接读取而非手动转 CSV，保证数据完整性
+*/
 const ExcelJS = require('exceljs');
 const fs = require('fs');
 const path = require('path');

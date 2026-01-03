@@ -1,3 +1,8 @@
+/*
+[INPUT]  ：data/db.json
+[OUTPUT] ：Console log with data range statistics
+[POS]    ：数据验证工具，快速检查 db.json 的记录范围
+*/
 const fs = require('fs');
 
 const db = JSON.parse(fs.readFileSync('data/db.json', 'utf8'));

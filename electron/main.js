@@ -94,6 +94,12 @@ ipcMain.handle('set-category', (event, processName, category) => {
     return true;
 });
 
+// Custom Categories & Tags
+ipcMain.handle('get-categories', () => require('./db').getCategories());
+ipcMain.handle('save-categories', (e, data) => require('./db').saveCategories(data));
+ipcMain.handle('get-offline-tags', () => require('./db').getOfflineTags());
+ipcMain.handle('save-offline-tags', (e, data) => require('./db').saveOfflineTags(data));
+
 // Range Stats
 ipcMain.handle('get-stats-by-range', (event, range) => {
     const db = require('./db');
@@ -118,3 +124,82 @@ ipcMain.on('window-maximize', () => {
     if (win) win.isMaximized() ? win.unmaximize() : win.maximize();
 });
 ipcMain.on('window-close', () => BrowserWindow.getFocusedWindow()?.hide()); // Minimize to tray instead of verify quit
+
+// Export/Import Data
+const { dialog } = require('electron');
+
+ipcMain.handle('export-data', async (event, format = 'xlsx') => {
+    const db = require('./db');
+    try {
+        const { filePath, canceled } = await dialog.showSaveDialog(mainWindow, {
+            title: '导出数据',
+            defaultPath: `Seedo_数据_${new Date().toISOString().split('T')[0]}.${format}`,
+            filters: [
+                { name: format === 'xlsx' ? 'Excel 文件' : 'CSV 文件', extensions: [format] }
+            ]
+        });
+
+        if (canceled) return { success: false, canceled: true };
+
+        const result = await db.exportData(format, filePath);
+        return result;
+    } catch (err) {
+        console.error('Export error:', err);
+        return { success: false, error: err.message };
+    }
+});
+
+ipcMain.handle('import-data', async () => {
+    const db = require('./db');
+    try {
+        const { filePaths, canceled } = await dialog.showOpenDialog(mainWindow, {
+            title: '导入数据',
+            filters: [
+                { name: 'Excel/CSV 文件', extensions: ['xlsx', 'csv'] }
+            ],
+            properties: ['openFile']
+        });
+
+        if (canceled || !filePaths || filePaths.length === 0) {
+            return { success: false, canceled: true };
+        }
+
+        const filePath = filePaths[0];
+        const isCSV = filePath.endsWith('.csv');
+
+        if (isCSV) {
+            // CSV 导入需要先转换为 XLSX 格式处理
+            return { success: false, error: 'CSV 导入功能开发中，请使用 XLSX 格式' };
+        }
+
+        const result = await db.importData(filePath);
+        return result;
+    } catch (err) {
+        console.error('Import error:', err);
+        return { success: false, error: err.message };
+    }
+});
+
+ipcMain.handle('create-backup', async () => {
+    const db = require('./db');
+    return db.createBackup();
+});
+
+// Log Offline Activity (from return popup)
+ipcMain.handle('log-offline-activity', (event, tag, duration) => {
+    const db = require('./db');
+    const now = new Date();
+    const startTime = new Date(now.getTime() - duration * 1000);
+
+    db.addActivity({
+        processName: `Offline: ${tag}`,
+        title: `离线活动: ${tag}`,
+        startTime: startTime.toISOString(),
+        endTime: now.toISOString(),
+        duration: duration,
+        category: 'Unclassified',
+        path: ''
+    });
+
+    return { success: true };
+});

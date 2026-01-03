@@ -23,13 +23,46 @@
     - **倒计时**: 开启 `setTimeout` 实现 15s 自动关闭逻辑。
     - **记录逻辑**: 若用户点击，则在 `db.db` 中插入一条 `processName: "Offline: {Tag}"` 的记录，时间跨度为刚才的静默期。
 
-## 2. 性能架构设计 (Zero-Lag Pattern)
+### 1.3 自定义数据结构 (Custom Data)
+- **分类配置 (`categories.json`)**:
+    ```json
+    [
+      { "id": "dev", "name": "开发", "color": "#10b981", "icon": "code" },
+      { "id": "design", "name": "设计", "color": "#f472b6", "icon": "pen-tool" },
+      { "id": "entertainment", "name": "娱乐", "color": "#60a5fa", "icon": "gamepad-2" }
+    ]
+    ```
+- **离线标签配置 (`offline_tags.json`)**:
+    ```json
+    [ "健身", "手机", "社交", "灵感" ]
+    ```
+- **存储路径**: `electron/data/` (与 `db.json` 同级).
+
+## 2. 性能架构设计 (Async & Event-Driven)
+
+### 2.1 异步追踪核心 (Non-blocking Tracker)
+- **核心变更**: `execSync` (同步阻塞) -> `spawn` (异步非阻塞).
+- **实现模式**:
+    - 主循环不再 sleep，而是通过 `setTimeout` 调度下一次检查。
+    - 每次检查使用 `child_process.spawn` 执行 PowerShell 脚本。
+    - 通过 `stdout` 回调获取结果，处理完成后再调度下一次检查。
+    - **优势**: 即便 PowerShell 执行慢（如 500ms），也不会阻塞 Electron 主线程，UI 始终响应。
+
+### 2.2 混合追踪逻辑 (Hybrid Strategy)
+为了平衡“高性能”与“高精度”：
+1. **全局窗口**: 
+    - 维持 1s 一次的轻量级 `GetForegroundWindow` 检查 (C# P/Invoke via PowerShell one-liner or simple executable if possible, otherwise fast PS).
+    - 仅当 Window Handle 变化时，才触发“完整信息采集” (ProcessPath, Title, etc.)。
+2. **浏览器应用 (Chrome/Edge)**:
+    - 当活跃窗口是浏览器时，启动一个**独立的子循环**。
+    - 每 3-5 秒查询一次 UIAutomation 接口获取 URL (此操作较重，但不阻塞主线程)。
+    - 若 URL 变化，视为新活动记录。
+
+### 2.3 内存与渲染优化
 - **数据层**: 
-    - `db.js` 实现 `throttleWrite`：不要每秒写盘，改为攒够 1 分钟或应用关闭前写盘。
-    - 使用内存中的 `Map` 替代频繁的数组扫描。
-- **渲染层**:
-    - **Canvas/SVG 优化**: 控制 Recharts 的动画点数，大数据下关闭 `isAnimationActive`。
-    - **CSS 优化**: 严格限制 `backdrop-filter` 仅在非活动大面积区域使用。
+    - `db.js`: 写入操作去抖动 (Debounce)，攒够数据或应用退出时才 flush 到磁盘。
+    - 内存中仅保留“当天数据”用于显示，历史数据按需加载。
+- **IPC 通信**: 减少 `tracker` -> `renderer` 的高频 IPC 发送，仅在状态变更时通知前端。
 
 ## 3. 数据交换格式 (Tai 兼容)
 导出表头设计：

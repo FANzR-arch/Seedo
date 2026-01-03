@@ -37,7 +37,8 @@ class JSONDb {
 
   getData() {
     const now = Date.now();
-    if (this.dataCache && (now - this.lastReadTime < this.CACHE_TTL)) {
+    // 缩短缓存时间到100ms，确保数据及时更新
+    if (this.dataCache && (now - this.lastReadTime < 100)) {
       return this.dataCache;
     }
 
@@ -53,7 +54,21 @@ class JSONDb {
     }
   }
 
+  // 清除缓存，强制重新读取数据
+  clearCache() {
+    this.dataCache = null;
+    this.lastReadTime = 0;
+  }
+
   saveData(data) {
+    // 自动备份（每天第一次保存时）
+    const today = new Date().toISOString().split('T')[0];
+    const lastBackupDate = this.lastBackupDate || '';
+    if (today !== lastBackupDate) {
+      this.createBackup();
+      this.lastBackupDate = today;
+    }
+    
     fs.writeFileSync(this.dbPath, JSON.stringify(data, null, 2));
     this.dataCache = data;
     this.lastReadTime = Date.now();
@@ -153,7 +168,8 @@ class JSONDb {
     } else if (rangeType === 'month') {
       startDate.setDate(now.getDate() - 30);
     } else if (rangeType === 'year') {
-      startDate.setFullYear(now.getFullYear() - 1);
+      // 对于年度视图，查询当前年份的所有数据
+      startDate = new Date(now.getFullYear(), 0, 1); // 当前年份的1月1日
     }
     startDate.setHours(0, 0, 0, 0);
 
@@ -180,8 +196,16 @@ class JSONDb {
 
         const dateObj = new Date(act.startTime);
         let key;
-        if (rangeType === 'year') key = dateObj.getMonth();
-        else key = act.startTime.split('T')[0];
+        if (rangeType === 'year') {
+          // 只统计当前年份的数据
+          if (dateObj.getFullYear() === now.getFullYear()) {
+            key = dateObj.getMonth();
+          } else {
+            return; // 跳过非当前年份的数据
+          }
+        } else {
+          key = act.startTime.split('T')[0];
+        }
 
         if (!trendMap[key]) trendMap[key] = { key, Dev: 0, Work: 0, Entertainment: 0, Unclassified: 0 };
         if (!trendMap[key][cat]) trendMap[key][cat] = 0;
@@ -203,8 +227,11 @@ class JSONDb {
       }
     } else if (rangeType === 'year') {
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const currentYear = now.getFullYear();
       for (let i = 0; i < 12; i++) {
-        trend.push({ label: months[i], ...(trendMap[i] || { Dev: 0, Work: 0, Entertainment: 0, Unclassified: 0 }) });
+        // 确保只显示当前年份的数据
+        const monthData = trendMap[i] || { Dev: 0, Work: 0, Entertainment: 0, Unclassified: 0 };
+        trend.push({ label: months[i], ...monthData });
       }
     }
 
@@ -235,6 +262,197 @@ class JSONDb {
     });
 
     this.saveData(db);
+  }
+
+  // 导出数据为 CSV/XLSX 格式（Tai 兼容）
+  async exportData(format = 'xlsx', filePath) {
+    const db = this.getData();
+    const ExcelJS = require('exceljs');
+    
+    // 准备导出数据（Tai 格式：程序名称 | 开始时间 | 结束时间 | 持续时长 | 分类）
+    const exportData = db.activities.map(act => {
+      const startTime = new Date(act.startTime);
+      const endTime = act.endTime ? new Date(act.endTime) : new Date(startTime.getTime() + act.duration * 1000);
+      
+      // 分类映射（中文显示）
+      const categoryMap = {
+        'Dev': '开发',
+        'Work': '工作',
+        'Entertainment': '娱乐',
+        'Unclassified': '未分类'
+      };
+      
+      return {
+        程序名称: act.processName || act.title || '',
+        开始时间: startTime.toLocaleString('zh-CN', { 
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit'
+        }).replace(/\//g, '-'),
+        结束时间: endTime.toLocaleString('zh-CN', {
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', second: '2-digit'
+        }).replace(/\//g, '-'),
+        持续时长: `${act.duration}秒`,
+        分类: categoryMap[act.category] || act.category || '未分类'
+      };
+    });
+
+    if (format === 'csv') {
+      // CSV 导出
+      const csvHeader = '程序名称,开始时间,结束时间,持续时长,分类\n';
+      const csvRows = exportData.map(row => 
+        `"${row.程序名称}","${row.开始时间}","${row.结束时间}","${row.持续时长}","${row.分类}"`
+      ).join('\n');
+      fs.writeFileSync(filePath, '\ufeff' + csvHeader + csvRows, 'utf8'); // BOM for Excel
+      return { success: true, count: exportData.length };
+    } else {
+      // XLSX 导出
+      const workbook = new ExcelJS.Workbook();
+      const worksheet = workbook.addWorksheet('活动记录');
+      
+      // 设置表头
+      worksheet.columns = [
+        { header: '程序名称', key: '程序名称', width: 20 },
+        { header: '开始时间', key: '开始时间', width: 20 },
+        { header: '结束时间', key: '结束时间', width: 20 },
+        { header: '持续时长', key: '持续时长', width: 15 },
+        { header: '分类', key: '分类', width: 12 }
+      ];
+      
+      // 添加数据
+      exportData.forEach(row => worksheet.addRow(row));
+      
+      // 设置表头样式
+      worksheet.getRow(1).font = { bold: true };
+      worksheet.getRow(1).fill = {
+        type: 'pattern',
+        pattern: 'solid',
+        fgColor: { argb: 'FFE0E0E0' }
+      };
+      
+      await workbook.xlsx.writeFile(filePath);
+      return { success: true, count: exportData.length };
+    }
+  }
+
+  // 导入数据（支持增量合并）
+  async importData(filePath) {
+    const ExcelJS = require('exceljs');
+    const db = this.getData();
+    
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.readFile(filePath);
+    const sheet = workbook.getWorksheet(1);
+    
+    const newActivities = [];
+    const newCategories = {};
+    const existingKeys = new Set(
+      db.activities.map(a => `${a.processName}_${a.startTime}_${a.duration}`)
+    );
+    
+    // 分类映射（中文 -> 英文）
+    const categoryMap = {
+      '开发': 'Dev',
+      '工作': 'Work',
+      '娱乐': 'Entertainment',
+      '未分类': 'Unclassified',
+      'Dev': 'Dev',
+      'Work': 'Work',
+      'Entertainment': 'Entertainment',
+      'Unclassified': 'Unclassified'
+    };
+    
+    sheet.eachRow((row, rowNumber) => {
+      if (rowNumber === 1) return; // 跳过表头
+      
+      const values = row.values;
+      const processName = values[1] || values[2] || '';
+      const startTimeStr = values[2] || values[3] || '';
+      const endTimeStr = values[3] || values[4] || '';
+      const durationStr = values[4] || values[5] || '';
+      const categoryStr = values[5] || values[6] || '';
+      
+      if (!processName || !startTimeStr) return;
+      
+      try {
+        const startTime = new Date(startTimeStr);
+        const endTime = endTimeStr ? new Date(endTimeStr) : null;
+        const duration = durationStr ? parseInt(durationStr.replace(/[^0-9]/g, '')) : 
+          (endTime ? Math.round((endTime - startTime) / 1000) : 0);
+        
+        if (isNaN(duration) || duration <= 0) return;
+        
+        const category = categoryMap[categoryStr] || 'Unclassified';
+        const key = `${processName}_${startTime.toISOString()}_${duration}`;
+        
+        // 避免重复
+        if (!existingKeys.has(key)) {
+          newActivities.push({
+            processName,
+            title: processName,
+            startTime: startTime.toISOString(),
+            endTime: endTime ? endTime.toISOString() : new Date(startTime.getTime() + duration * 1000).toISOString(),
+            duration,
+            category,
+            path: ''
+          });
+          
+          if (category !== 'Unclassified') {
+            newCategories[processName] = category;
+          }
+        }
+      } catch (e) {
+        console.warn(`Skipping row ${rowNumber}: ${e.message}`);
+      }
+    });
+    
+    // 合并数据
+    db.activities = [...db.activities, ...newActivities];
+    Object.assign(db.categories, newCategories);
+    
+    // 限制数据量
+    if (db.activities.length > 50000) {
+      db.activities = db.activities.slice(-50000);
+    }
+    
+    this.saveData(db);
+    return { success: true, imported: newActivities.length, total: db.activities.length };
+  }
+
+  // 自动备份
+  createBackup() {
+    try {
+      const backupDir = path.join(app.getPath('userData'), 'backups');
+      if (!fs.existsSync(backupDir)) {
+        fs.mkdirSync(backupDir, { recursive: true });
+      }
+      
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const backupPath = path.join(backupDir, `db_backup_${timestamp}.json`);
+      
+      if (fs.existsSync(this.dbPath)) {
+        fs.copyFileSync(this.dbPath, backupPath);
+        
+        // 只保留最近 10 个备份
+        const backups = fs.readdirSync(backupDir)
+          .filter(f => f.startsWith('db_backup_') && f.endsWith('.json'))
+          .map(f => ({
+            name: f,
+            path: path.join(backupDir, f),
+            time: fs.statSync(path.join(backupDir, f)).mtime
+          }))
+          .sort((a, b) => b.time - a.time);
+        
+        if (backups.length > 10) {
+          backups.slice(10).forEach(b => fs.unlinkSync(b.path));
+        }
+        
+        return { success: true, path: backupPath };
+      }
+    } catch (e) {
+      console.error('Backup failed:', e);
+      return { success: false, error: e.message };
+    }
   }
 }
 
