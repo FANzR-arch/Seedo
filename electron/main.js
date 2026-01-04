@@ -76,7 +76,12 @@ function createTray() {
         const contextMenu = Menu.buildFromTemplate([
             { label: '打开 Seedo', click: showApp },
             { type: 'separator' },
-            { label: '退出', click: () => app.quit() }
+            {
+                label: '退出', click: () => {
+                    app.isQuitting = true;
+                    app.quit();
+                }
+            }
         ]);
         tray.setToolTip('Seedo - 时间种子');
         tray.setContextMenu(contextMenu);
@@ -99,9 +104,17 @@ app.whenReady().then(() => {
     });
 });
 
+// Clean Exit
+app.on('will-quit', () => {
+    console.log('App closing, flushing data...');
+    tracker.stop();
+    require('./db').flushData();
+});
+
 app.on('window-all-closed', () => {
     if (process.platform !== 'darwin') {
         // Keep running in tray even if window is closed
+        // Unless explicit quit
     }
 });
 

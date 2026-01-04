@@ -38,6 +38,16 @@
     ```
 - **存储路径**: `electron/data/` (与 `db.json` 同级).
 
+### 1.4 统计页可视化 (Statistics Visualization)
+- **趋势图 (Trends)**:
+    - **库**: Recharts `BarChart`.
+    - **交互**: 点击柱体 (Bar) 触发 `console.log` (MVP) 或筛选时间范围。
+    - **数据源**: `stats.trend` (需确保后端聚合了该数据).
+- **雷达图 (Radar)**:
+    - **库**: Recharts `RadarChart`.
+    - **逻辑**: 展示各分类 (`categories`) 的时长占比。
+    - **交互**: Hover 显示具体时长。
+
 ## 2. 性能架构设计 (Async & Event-Driven)
 
 ### 2.1 异步追踪核心 (Non-blocking Tracker)

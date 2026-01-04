@@ -38,12 +38,16 @@ const Statistics = ({ stats, categories, t }) => {
 
     useEffect(() => {
         const fetchHeatmap = async () => {
+            // FIXME: Causing Crash? Temporarily disabled.
+            /*
             if (window.electronAPI && window.electronAPI.getHeatmapData) {
                 const data = await window.electronAPI.getHeatmapData();
                 setHeatmapData(data || {});
                 const vals = Object.values(data || {});
                 setMaxVal(vals.length ? Math.max(...vals) : 0);
             }
+            */
+            setHeatmapData({});
         };
         fetchHeatmap();
     }, []);
@@ -142,15 +146,60 @@ const Statistics = ({ stats, categories, t }) => {
 
             {renderHeatmap()}
 
-            {/* Placeholder for moved charts */}
             <div className="charts-row">
-                <div className="chart-card">
-                    <h4>Trends</h4>
-                    <div style={{ height: '200px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-tertiary)', borderRadius: '8px', border: '2px dashed #ccc' }}>Chart Migration Pending</div>
+                <div className="chart-card" style={{ height: '350px' }}>
+                    <h4>{t.trends || 'Trends'}</h4>
+                    <ResponsiveContainer width="100%" height="90%">
+                        <BarChart
+                            data={stats.trend || []}
+                            margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                            onClick={(data) => {
+                                if (data && data.activePayload) {
+                                    console.log('Chart Click:', data.activePayload[0].payload);
+                                }
+                            }}
+                        >
+                            <XAxis dataKey="label" stroke="var(--text-main)" fontSize={10} tickLine={false} axisLine={false} fontWeight={700} />
+                            <YAxis width={0} stroke="none" />
+                            <Tooltip
+                                contentStyle={{
+                                    background: 'var(--bg-secondary)',
+                                    borderRadius: '8px',
+                                    border: '2px solid #000',
+                                    boxShadow: '4px 4px 0 #000'
+                                }}
+                                itemStyle={{ fontWeight: 700 }}
+                            />
+                            {categories && categories.map(cat => (
+                                <Bar key={cat.id} dataKey={cat.id} stackId="a" fill={cat.color} stroke="#000" strokeWidth={1} />
+                            ))}
+                            {!categories && (
+                                <>
+                                    <Bar dataKey="Dev" stackId="a" fill={COLORS.Dev} stroke="#000" strokeWidth={1} />
+                                    <Bar dataKey="Work" stackId="a" fill={COLORS.Work} stroke="#000" strokeWidth={1} />
+                                    <Bar dataKey="Entertainment" stackId="a" fill={COLORS.Entertainment} stroke="#000" strokeWidth={1} />
+                                </>
+                            )}
+                        </BarChart>
+                    </ResponsiveContainer>
                 </div>
-                <div className="chart-card">
-                    <h4>Radar</h4>
-                    <div style={{ height: '200px', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-tertiary)', borderRadius: '8px', border: '2px dashed #ccc' }}>Chart Migration Pending</div>
+                <div className="chart-card" style={{ height: '350px' }}>
+                    <h4>{t.radar || 'Radar'}</h4>
+                    <ResponsiveContainer width="100%" height="90%">
+                        <RadarChart outerRadius="65%" data={radarData}>
+                            <PolarGrid stroke="#000" strokeWidth={1} />
+                            <PolarAngleAxis dataKey="subject" tick={{ fill: '#000', fontSize: 11, fontWeight: 800 }} />
+                            <PolarRadiusAxis angle={30} domain={[0, 'auto']} tick={false} axisLine={false} />
+                            <Radar
+                                name="Duration"
+                                dataKey="A"
+                                stroke="var(--accent-primary)"
+                                strokeWidth={2}
+                                fill="var(--accent-primary)"
+                                fillOpacity={0.6}
+                            />
+                        </RadarChart>
+                    </ResponsiveContainer>
                 </div>
             </div>
         </div>

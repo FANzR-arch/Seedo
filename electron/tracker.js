@@ -78,11 +78,7 @@ class Tracker {
             this.fetchBrowserUrl(ProcessName);
         }
 
-        // B. Icon Extraction (Once per app session)
-        if (!this.extractedIcons.has(ProcessName)) {
-            this.checkIcon(ProcessName, Path);
-            this.extractedIcons.add(ProcessName);
-        }
+        // B. (Moved to finishCurrentActivity to avoid spamming on rapid switch)
     }
 
     finishCurrentActivity(endTime) {
@@ -104,6 +100,13 @@ class Tracker {
                 category
             });
             console.log(`  └─ [LOGGED] ${duration}s`);
+
+            // Performance Fix: Only extract icon if activity lasted > 3s
+            const pName = this.currentActivity.processName;
+            if (duration > 3 && !this.extractedIcons.has(pName)) {
+                this.checkIcon(pName, this.currentActivity.path);
+                this.extractedIcons.add(pName);
+            }
         }
 
         this.currentActivity = null;

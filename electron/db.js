@@ -18,12 +18,19 @@ class JSONDb {
     this.dbPath = path.join(dataDir, 'db.json');
     this.dataCache = null;
     this.lastReadTime = 0;
-    this.CACHE_TTL = 5000; // 5秒缓存，减少频繁读盘（针对大文件优化）
-    this.statsCache = {}; // 统计结果缓存
-    this.statsCacheTime = {}; // 缓存时间戳
-    this.STATS_CACHE_TTL = 3000; // 统计结果缓存3秒
+    this.CACHE_TTL = 5000;
+    this.statsCache = {};
+    this.statsCacheTime = {};
+    this.STATS_CACHE_TTL = 3000;
+
+    // Buffer & Flush
+    this.writeBuffer = null; // Stores data waiting to be written
+    this.lastBackupDate = '';
     this.init();
     this.initCustomData();
+
+    // Auto-flush every 60s
+    setInterval(() => this.flushData(), 60000);
   }
 
   init() {
@@ -41,18 +48,20 @@ class JSONDb {
           lang: 'zh'
         }
       };
-      this.saveData(initialData);
+      // For initial creation, write immediately
+      fs.writeFileSync(this.dbPath, JSON.stringify(initialData, null, 2));
+      this.dataCache = initialData;
     }
   }
 
   getData() {
     const now = Date.now();
-    // 使用5秒缓存，减少大文件读取频率（5MB+ 文件读取耗时）
     if (this.dataCache && (now - this.lastReadTime < this.CACHE_TTL)) {
       return this.dataCache;
     }
 
     try {
+      if (!fs.existsSync(this.dbPath)) return { activities: [], categories: {}, settings: {} };
       const content = fs.readFileSync(this.dbPath, 'utf8');
       this.dataCache = JSON.parse(content);
       this.lastReadTime = now;
@@ -64,27 +73,38 @@ class JSONDb {
     }
   }
 
-  // 清除缓存，强制重新读取数据
   clearCache() {
     this.dataCache = null;
     this.lastReadTime = 0;
-    // 清除统计缓存
     this.statsCache = {};
     this.statsCacheTime = {};
   }
 
+  // Modified: Write to memory buffer only
   saveData(data) {
-    // 自动备份（每天第一次保存时）
+    this.dataCache = data;
+    this.writeBuffer = data; // Mark as dirty
+    this.lastReadTime = Date.now();
+  }
+
+  // New: Flush to disk
+  flushData() {
+    if (!this.writeBuffer) return;
+
+    // Daily Backup Logic
     const today = new Date().toISOString().split('T')[0];
-    const lastBackupDate = this.lastBackupDate || '';
-    if (today !== lastBackupDate) {
+    if (today !== this.lastBackupDate) {
       this.createBackup();
       this.lastBackupDate = today;
     }
 
-    fs.writeFileSync(this.dbPath, JSON.stringify(data, null, 2));
-    this.dataCache = data;
-    this.lastReadTime = Date.now();
+    try {
+      fs.writeFileSync(this.dbPath, JSON.stringify(this.writeBuffer, null, 2));
+      // console.log('[DB] Data flushed to disk');
+      this.writeBuffer = null; // Clear dirty flag
+    } catch (e) {
+      console.error('[DB] Flush failed:', e);
+    }
   }
 
   addActivity(activity) {
@@ -97,7 +117,6 @@ class JSONDb {
     }
 
     this.saveData(db);
-    // 清除统计缓存，确保下次查询获取最新数据
     this.statsCache = {};
     this.statsCacheTime = {};
   }

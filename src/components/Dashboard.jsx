@@ -58,14 +58,34 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
 
     return (
         <div className="dashboard-grid" onClick={() => setContextMenu && setContextMenu(null)}>
-            {/* Date Picker (Day Mode Fixed) */}
+            {/* Date Picker & Time Range Switcher */}
             <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', alignItems: 'center' }}>
                 <DatePicker
-                    mode={'day'}
+                    mode={timeRange}
                     value={selectedDate}
                     onChange={setSelectedDate}
                     t={t}
                 />
+
+                {/* Time Range Switcher - Restored */}
+                <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}>
+                    {['day', 'week', 'month', 'year'].map(range => (
+                        <button
+                            key={range}
+                            className={`brutalist-btn ${timeRange === range ? 'active' : ''}`}
+                            onClick={() => setTimeRange(range)}
+                            style={{
+                                background: timeRange === range ? 'var(--accent-primary)' : 'var(--bg-secondary)',
+                                fontSize: '0.85rem',
+                                padding: '6px 12px',
+                                minWidth: '60px',
+                                justifyContent: 'center'
+                            }}
+                        >
+                            {t[range] || range.charAt(0).toUpperCase() + range.slice(1)}
+                        </button>
+                    ))}
+                </div>
             </div>
 
             <div className="stats-grid">
