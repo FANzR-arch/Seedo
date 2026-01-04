@@ -99,9 +99,18 @@ class JSONDb {
     }
 
     try {
-      fs.writeFileSync(this.dbPath, JSON.stringify(this.writeBuffer));
+      const jsonStr = JSON.stringify(this.writeBuffer);
+      fs.writeFileSync(this.dbPath, jsonStr);
       // console.log('[DB] Data flushed to disk');
-      this.writeBuffer = null; // Clear dirty flag
+
+      // Explicit memory release
+      this.writeBuffer = null;
+      this.dataCache = null; // Force reload on next read
+
+      // Hint garbage collector if available
+      if (global.gc) {
+        global.gc();
+      }
     } catch (e) {
       console.error('[DB] Flush failed:', e);
     }
@@ -117,8 +126,17 @@ class JSONDb {
     }
 
     this.saveData(db);
+
+    // Clear stats cache
     this.statsCache = {};
     this.statsCacheTime = {};
+
+    // Prevent statsCache unbounded growth
+    if (Object.keys(this.statsCache).length > 100) {
+      this.statsCache = {};
+      this.statsCacheTime = {};
+      console.log('[DB] Stats cache cleared (exceeded 100 entries)');
+    }
   }
 
   setCategory(processName, category) {

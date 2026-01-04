@@ -28,7 +28,7 @@
     background: transparent;
     color: var(--text-main);
     border: 2px solid var(--border-color);
-    border-radius: 8px;
+    border-radius: 0px;
     font-weight: 700;
     cursor: pointer;
     transition: all 0.15s ease;
@@ -79,7 +79,7 @@
     background: var(--bg-primary);
     color: var(--text-main);
     border: 2px solid var(--border-color);
-    border-radius: var(--radius-sm);
+    border-radius: 0px;
     font-weight: 700;
 }
 
@@ -112,9 +112,9 @@
     background-color: var(--bg-tertiary);
     /* 默认关闭状态颜色 */
     transition: .25s cubic-bezier(0.4, 0, 0.2, 1);
-    border-radius: 6px;
+    border-radius: 0px;
     border: 2px solid #000;
-    box-shadow: 3px 3px 0px #000 inset;
+    box-shadow: 4px 4px 0px #000 inset;
     /* 关键：模拟内凹深度感 */
     overflow: hidden;
 }
@@ -130,7 +130,7 @@
     top: 5px;
     background-color: #fff;
     transition: .25s cubic-bezier(0.4, 0, 0.2, 1);
-    border-radius: 5px;
+    border-radius: 0px;
     border: 1px solid #000;
     box-shadow: 2px 2px 0px #000;
     /* 滑块的 Neubrutalism 硬阴影 */

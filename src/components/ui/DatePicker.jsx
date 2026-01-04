@@ -7,7 +7,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Calendar } from 'lucide-react';
 
-const DatePicker = ({ mode, value, onChange, t }) => {
+const DatePicker = ({ mode, value, onChange, t, style, className }) => {
     const [isOpen, setIsOpen] = useState(false);
     const [tempDate, setTempDate] = useState(value || new Date());
     const popoverRef = useRef(null);
@@ -47,16 +47,20 @@ const DatePicker = ({ mode, value, onChange, t }) => {
     };
 
     return (
-        <div style={{ position: 'relative' }}>
+        <div style={{ position: 'relative', ...style }} className={className}>
             <button
                 className="brutalist-btn"
                 onClick={() => setIsOpen(!isOpen)}
                 style={{
                     display: 'flex',
                     alignItems: 'center',
+                    justifyContent: 'center', // Center text
                     gap: '8px',
-                    padding: '8px 16px',
-                    fontSize: '0.9rem'
+                    padding: '0 16px', // Remove vertical padding to let height control centering
+                    fontSize: '0.9rem',
+                    width: '100%',
+                    height: '100%',
+                    whiteSpace: 'nowrap' // Prevent wrapping
                 }}
             >
                 <Calendar size={16} />
@@ -73,8 +77,8 @@ const DatePicker = ({ mode, value, onChange, t }) => {
                         marginTop: '8px',
                         background: 'var(--bg-secondary)',
                         border: '2px solid #000',
-                        borderRadius: '8px',
-                        boxShadow: '4px 4px 0 #000',
+                        borderRadius: '0px',
+                        boxShadow: '5px 5px 0 0 #000',
                         padding: '16px',
                         zIndex: 1000,
                         minWidth: '320px'

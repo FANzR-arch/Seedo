@@ -12,6 +12,7 @@ import Statistics from './components/Statistics';
 import CategoryManager from './components/CategoryManager';
 import Settings from './components/Settings';
 import OfflineTagManager from './components/OfflineTagManager';
+// DatePicker moved to Dashboard.jsx
 
 function App() {
     const [activeTab, setActiveTab] = useState('dashboard');
@@ -148,8 +149,8 @@ function App() {
     const renderSidebar = () => (
         <aside className="sidebar">
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px' }}>
-                <div className="logo-icon">
-                    <Activity size={32} strokeWidth={2.5} />
+                <div className="logo-container">
+                    <Leaf size={32} />
                 </div>
                 <nav>
                     <button className={activeTab === 'dashboard' ? 'active' : ''} onClick={() => { setActiveTab('dashboard'); setTimeRange('day'); }}>
@@ -180,16 +181,32 @@ function App() {
     return (
         <>
             {/* Title Bar */}
-            <div className="title-bar">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', opacity: 1 }}>
-                    <Leaf size={16} fill="var(--color-mint)" color="#000" />
-                    <span style={{ fontWeight: 800 }}>SEEDO</span>
-                </div>
-                <div className="window-controls">
-                    <button onClick={() => window.electronAPI?.minimize()} className="win-btn"><Minus size={16} strokeWidth={3} /></button>
-                    <button onClick={() => window.electronAPI?.maximize()} className="win-btn"><Square size={14} strokeWidth={3} /></button>
-                    <button onClick={() => window.electronAPI?.close()} className="win-btn close"><X size={16} strokeWidth={3} /></button>
-                </div>
+            {/* Window Controls - Floating Top Right */}
+            <div className="window-controls" style={{
+                position: 'fixed',
+                top: 0,
+                right: 0,
+                zIndex: 9999,
+                background: 'var(--bg-primary)',
+                borderBottom: '2px solid #000',
+                borderLeft: '2px solid #000',
+                display: 'flex',
+                height: '32px'
+            }}>
+                <button onClick={() => window.electronAPI?.minimize()} className="win-btn" style={{ width: '40px', borderLeft: 'none' }}><Minus size={16} strokeWidth={3} /></button>
+                <button onClick={() => window.electronAPI?.maximize()} className="win-btn" style={{ width: '40px' }}><Square size={12} strokeWidth={3} /></button>
+                <button onClick={() => window.electronAPI?.close()} className="win-btn close" style={{ width: '40px' }}><X size={16} strokeWidth={3} /></button>
+            </div>
+
+            {/* Title Bar - Simplified */}
+            <div className="title-bar" style={{
+                borderBottom: 'none',
+                height: '32px',
+                paddingTop: '8px'
+            }}>
+                {/* Logo or Title if needed, currently sidebar has logo. Let's keep it clean or just show title if sidebar collapsed. Sidebar is always visible so maybe empty title bar area for drag?
+                    Actually, we need the drag region.
+                */}
             </div>
 
             {/* Main Layout */}
@@ -197,37 +214,24 @@ function App() {
                 {renderSidebar()}
 
                 <main className="content">
-                    <header className="view-header">
-                        <div className="view-title-group" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                            {activeTab === 'dashboard' && <BarChart3 size={28} strokeWidth={2.5} />}
-                            {activeTab === 'statistics' && <PieChart size={28} strokeWidth={2.5} />}
-                            {activeTab === 'categories' && <LayoutGrid size={28} strokeWidth={2.5} />}
-                            {activeTab === 'settings' && <SettingsIcon size={28} strokeWidth={2.5} />}
-                            <h1>
-                                {activeTab === 'dashboard' && t.dashboard}
-                                {activeTab === 'statistics' && t.statistics}
-                                {activeTab === 'categories' && t.categories}
-                                {activeTab === 'settings' && t.settings}
-                            </h1>
-                        </div>
-
-                        {/* Time Tabs - Only for Statistics */}
-                        {activeTab === 'statistics' && (
-                            <div className="time-tabs">
-                                {['day', 'week', 'month', 'year'].map(r => (
-                                    <button
-                                        key={r}
-                                        onClick={() => setHeatmapMode(r)}
-                                        className={heatmapMode === r ? 'active' : ''}
-                                    >
-                                        {t[r]}
-                                    </button>
-                                ))}
+                    {activeTab !== 'dashboard' && (
+                        <header className="view-header" style={{ position: 'relative', marginBottom: '24px', alignItems: 'flex-start' }}>
+                            <div className="view-title-group" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                {activeTab === 'dashboard' && <BarChart3 size={28} strokeWidth={2.5} />}
+                                {activeTab === 'statistics' && <PieChart size={28} strokeWidth={2.5} />}
+                                {activeTab === 'categories' && <LayoutGrid size={28} strokeWidth={2.5} />}
+                                {activeTab === 'settings' && <SettingsIcon size={28} strokeWidth={2.5} />}
+                                <h1 style={{ lineHeight: 1 }}>
+                                    {activeTab === 'dashboard' && t.dashboard}
+                                    {activeTab === 'statistics' && t.statistics}
+                                    {activeTab === 'categories' && t.categories}
+                                    {activeTab === 'settings' && t.settings}
+                                </h1>
                             </div>
-                        )}
+                        </header>
+                    )}
 
 
-                    </header>
 
                     <div key={activeTab} className="fade-slide-enter">
                         {activeTab === 'dashboard' && (
@@ -264,7 +268,7 @@ function App() {
                         )}
                     </div>
                 </main>
-            </div>
+            </div >
 
 
             {/* Context Menu Override */}

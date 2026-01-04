@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 import AppIcon from './ui/AppIcon';
 import DatePicker from './ui/DatePicker';
+import { BarChart3 } from 'lucide-react';
 
 const formatDuration = (minutes) => {
     if (!minutes) return '0m';
@@ -21,7 +22,7 @@ const formatDuration = (minutes) => {
 };
 
 const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategory, contextMenu, setContextMenu, selectedDate, setSelectedDate }) => {
-    // Load settings for display limits
+    // 加载显示限制设置
     const [settings, setSettings] = useState({ general: { topDisplayCount: 5, moreDisplayCount: 10 } });
 
     useEffect(() => {
@@ -33,13 +34,13 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
         };
         loadSettings();
     }, []);
-    // Generate color map from categories
+    // 根据分类生成颜色映射
     const COLORS = useMemo(() => {
         const map = { Unclassified: '#94a3b8' };
         if (categories && Array.isArray(categories)) {
             categories.forEach(c => map[c.id] = c.color);
         }
-        // Fallback for legacy keys if needed
+        // 如果需要，为旧键名提供后备
         map['Dev'] = map['dev'] || '#a7f3d0';
         map['Work'] = map['work'] || '#fde68a';
         map['Entertainment'] = map['entertainment'] || '#fbcfe8';
@@ -48,7 +49,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
 
     const radarData = useMemo(() => {
         const catsMap = stats.categories || {};
-        // Use custom categories list for stable keys/order
+        // 使用自定义分类列表以获得稳定的键/顺序
         const baseCategories = (categories && categories.length > 0)
             ? categories.map(c => c.id)
             : ['dev', 'work', 'entertainment', 'social', 'other'];
@@ -63,19 +64,19 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
     const handleContextMenu = (e, processName) => {
         e.preventDefault();
 
-        // Estimate menu height: Title (~35px) + Items (Categories * ~40px) + Padding (~20px)
+        // 估算菜单高度: 标题 (~35px) + 项目 (分类数 * ~40px) + 内边距 (~20px)
         const catCount = (categories && categories.length) || 3;
         const estimatedHeight = 35 + (catCount * 42) + 20;
 
         let x = e.clientX;
         let y = e.clientY;
 
-        // Boundary Check Y: If menu goes off-screen, open it upwards (from bottom-left of cursor)
+        // 边界检查 Y: 如果菜单超出屏幕，则向上打开（从光标左下角）
         if (y + estimatedHeight > window.innerHeight) {
             y = e.clientY - estimatedHeight;
         }
 
-        // Boundary Check X: If too close to right edge, shift left
+        // 边界检查 X: 如果太靠近右边缘，则向左移动
         const estimatedWidth = 180;
         if (x + estimatedWidth > window.innerWidth) {
             x = window.innerWidth - estimatedWidth - 10;
@@ -90,63 +91,110 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
 
     return (
         <div className="dashboard-grid" onClick={() => setContextMenu && setContextMenu(null)}>
-            {/* Date Picker & Time Range Switcher */}
-            <div style={{ display: 'flex', gap: '12px', marginBottom: '20px', alignItems: 'center' }}>
-                <DatePicker
-                    mode={timeRange}
-                    value={selectedDate}
-                    onChange={setSelectedDate}
-                    t={t}
-                />
+            {/* 顶部控件已移动到 App.jsx */}
 
-                {/* Time Range Switcher - Grouped Frame (Synced Style) */}
-                <div className="time-tabs" style={{ marginLeft: 'auto' }}>
-                    {['day', 'week', 'month', 'year'].map(range => (
-                        <button
-                            key={range}
-                            className={timeRange === range ? 'active' : ''}
-                            onClick={() => setTimeRange(range)}
-                        >
-                            {t[range] || range.charAt(0).toUpperCase() + range.slice(1)}
-                        </button>
-                    ))}
+
+            {/* Main Grid Layout for Alignment */}
+            <div className="dashboard-layout" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr)', gap: '20px', marginBottom: '24px' }}>
+
+                {/* Row 1, Col 1-2: Title */}
+                <div style={{ gridColumn: 'span 2', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <BarChart3 size={28} strokeWidth={2.5} />
+                    <h2 style={{ fontSize: '1.8rem', fontWeight: 800, margin: 0 }}>{t.dashboard || 'Dashboard'}</h2>
                 </div>
-            </div>
 
+                {/* Row 1, Col 3: Header Controls (DatePicker + TimeTabs) */}
+                {/* Fixed container width matches grid column 3 */}
+                <div style={{ gridColumn: 'span 1', display: 'flex', gap: '12px', height: '44px' }}>
 
-            <div className="stats-grid">
-                <div className="stat-card">
-                    <h3>{t.totalFocus}</h3>
-                    <p className="big-num">
-                        {Math.floor((stats.total || 0) / 3600)}<span style={{ fontSize: '1rem' }}>h</span> {Math.floor(((stats.total || 0) % 3600) / 60)}<span style={{ fontSize: '1rem' }}>m</span>
+                    {/* DatePicker Container - Fixed Width */}
+                    {/* Using a wrapper to force fixed dimensions regardless of inner content */}
+                    <div style={{ width: '38%', minWidth: '130px', flexShrink: 0, display: 'flex' }}>
+                        <DatePicker
+                            mode={timeRange}
+                            value={selectedDate}
+                            onChange={setSelectedDate}
+                            t={t}
+                            style={{ width: '100%', height: '100%' }} // Ensure internal button fills wrapper
+                        />
+                    </div>
+
+                    {/* TimeTabs Container - Fills remaining space (Right Fixed by container) */}
+                    <div className="time-tabs-container" style={{ flex: 1, display: 'flex' }}>
+                        <div className="time-tabs" style={{ display: 'flex', width: '100%', height: '100%', borderRadius: 0 }}>
+                            {['day', 'week', 'month', 'year'].map(range => (
+                                <button
+                                    key={range}
+                                    style={{ flex: 1, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                    className={timeRange === range ? 'active' : ''}
+                                    onClick={() => setTimeRange(range)}
+                                >
+                                    {t[range] || range.charAt(0).toUpperCase() + range.slice(1)}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+
+                {/* Row 2: Stats Cards */}
+
+                {/* Card 1: Focus Time */}
+                <div className="stat-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px', background: 'var(--color-blue)', height: '140px' }}>
+                    <h3 style={{ fontSize: '2.2rem', margin: 0, opacity: 1, fontWeight: 500 }}>{t.totalFocus}</h3>
+                    <p className="big-num" style={{ fontSize: '2.5rem', margin: 0 }}>
+                        {Math.floor((stats.total || 0) / 3600)}<span style={{ fontSize: '1.2rem', margin: '0 4px', fontWeight: 600 }}>h</span>
+                        {Math.floor(((stats.total || 0) % 3600) / 60)}<span style={{ fontSize: '1.2rem', marginLeft: '4px', fontWeight: 600 }}>m</span>
                     </p>
                 </div>
-                <div className="stat-card">
-                    <h3>{t.appsActive}</h3>
-                    <p className="big-num">{stats.stats?.length || 0}</p>
+
+                {/* Card 2: Counts */}
+                <div className="stat-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '24px', background: 'var(--color-pink)', height: '140px' }}>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+                        <h3 style={{ fontSize: '2.2rem', margin: 0, opacity: 1, fontWeight: 500 }}>{t.appsCount || '应用'}</h3>
+                        <p className="big-num" style={{ fontSize: '2.5rem', margin: 0 }}>{stats.stats?.length || 0}</p>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
+                        <h3 style={{ fontSize: '2.2rem', margin: 0, opacity: 1, fontWeight: 500 }}>{t.webCount || '网站'}</h3>
+                        <p className="big-num" style={{ fontSize: '2.5rem', margin: 0 }}>{stats.webCount || 0}</p>
+                    </div>
                 </div>
 
-                {/* Top Apps Card with Scroll - Positioned in stats-grid */}
-                <div className="stat-card" style={{ gridColumn: 'span 1', padding: '16px 20px' }}>
-                    <h3 style={{ marginBottom: '8px', fontWeight: 800, fontSize: '0.9rem' }}>{t.topActivity}</h3>
-                    <div className="top-apps-scroll" style={{ maxHeight: '110px', overflowY: 'auto', paddingRight: '4px' }}>
-                        {stats.stats && stats.stats.slice(0, settings.general.topDisplayCount || 5).map((item, idx) => (
-                            <div key={idx} className="app-item" onContextMenu={(e) => handleContextMenu(e, item.process_name)} style={{ marginBottom: '4px', padding: '6px 4px', borderBottom: idx < (settings.general.topDisplayCount || 5) - 1 ? '1px solid rgba(0,0,0,0.1)' : 'none' }}>
-                                <div className="app-info" style={{ gap: '8px' }}>
-                                    <AppIcon processName={item.process_name} category={item.category} colors={COLORS} categories={categories} size={28} />
-                                    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                                        <span className="app-name text-ellipsis" style={{ width: '100%', fontSize: '0.8rem', fontWeight: 700 }}>{item.process_name}</span>
-                                        <span style={{ display: 'flex', gap: '4px' }}>
-                                            <span className="app-tag" style={{ background: COLORS[item.category] || COLORS.Unclassified, fontSize: '0.6rem', padding: '1px 6px', border: '1px solid #000' }}>
-                                                {t[item.category?.toLowerCase()] || item.category || t.unclassified}
-                                            </span>
+                {/* Card 3: Top App Hero */}
+                <div className="stat-card" style={{ padding: '0', display: 'flex', overflow: 'hidden', position: 'relative', background: 'var(--color-yellow)', height: '140px' }}>
+                    {stats.stats && stats.stats.length > 0 ? (() => {
+                        const topApp = stats.stats[0];
+                        return (
+                            <div style={{ display: 'flex', alignItems: 'center', width: '100%', height: '100%', padding: '0 24px' }}>
+                                {/* 图标容器 */}
+                                <div style={{
+                                    width: '56px', height: '56px', background: '#000', display: 'flex',
+                                    alignItems: 'center', justifyContent: 'center', marginRight: '16px',
+                                    flexShrink: 0
+                                }}>
+                                    <AppIcon processName={topApp.process_name} category={topApp.category} colors={COLORS} categories={categories} size={32} iconColor="#fff" style={{ filter: 'invert(1)' }} />
+                                </div>
+                                <div style={{ flex: 1 }}>
+                                    <span style={{ fontSize: '1.1rem', fontWeight: 700, display: 'block' }}>{topApp.process_name}</span>
+                                </div>
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '6px' }}>
+                                    <span style={{ fontSize: '0.65rem', fontWeight: 800, opacity: 0.6 }}>{t.topActivity || '最长专注'}</span>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <span className="app-tag" style={{ background: COLORS[topApp.category] || COLORS.Unclassified, border: '1px solid #000', fontSize: '0.75rem', padding: '2px 8px' }}>
+                                            {t[topApp.category?.toLowerCase()] || topApp.category || t.unclassified}
+                                        </span>
+                                        <span style={{
+                                            border: '1px solid #000', padding: '2px 8px', fontSize: '0.8rem', fontWeight: 700,
+                                            background: 'transparent'
+                                        }}>
+                                            {formatDuration(Math.floor(topApp.total_duration / 60))}
                                         </span>
                                     </div>
                                 </div>
-                                <span className="app-duration" style={{ fontSize: '0.75rem', fontWeight: 700 }}>{formatDuration(Math.floor(item.total_duration / 60))}</span>
                             </div>
-                        ))}
-                    </div>
+                        );
+                    })() : (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', opacity: 0.5, fontWeight: 700 }}>No Data</div>
+                    )}
                 </div>
             </div>
 
@@ -156,7 +204,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                     <ResponsiveContainer width="100%" height="90%">
                         <BarChart data={stats.trend || []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                             <XAxis dataKey="label" stroke="var(--text-main)" fontSize={10} tickLine={false} axisLine={false} fontWeight={700} />
-                            {/* Hide Y Axis Labels/Line per user request */}
+                            {/* 根据用户请求隐藏 Y 轴标签/线 */}
                             <YAxis width={0} stroke="none" />
                             <Tooltip
                                 contentStyle={{
@@ -170,7 +218,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                             {categories && categories.map(cat => (
                                 <Bar key={cat.id} dataKey={cat.id} stackId="a" fill={cat.color} stroke="#000" strokeWidth={1} />
                             ))}
-                            {/* Fallback bars if categories logic is mixed */}
+                            {/* 如果分类逻辑混合，则使用后备条形图 */}
                             {!categories && (
                                 <>
                                     <Bar dataKey="Dev" stackId="a" fill={COLORS.Dev} stroke="#000" strokeWidth={1} />
@@ -198,7 +246,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                                 isAnimationActive={true}
                                 animationDuration={400}
                             />
-                            {/* Fix radar scaling */}
+                            {/* 修复雷达图比例 */}
 
                         </RadarChart>
                     </ResponsiveContainer>
@@ -230,7 +278,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                 </div>
             </div>
 
-            {/* Context Menu */}
+            {/* 上下文菜单 */}
             {contextMenu && (
                 <div
                     className="context-menu"
@@ -240,8 +288,8 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                         left: contextMenu.x,
                         background: 'var(--bg-secondary)',
                         border: '2px solid #000',
-                        borderRadius: '8px',
-                        boxShadow: '4px 4px 0 #000',
+                        borderRadius: '0px',
+                        boxShadow: '5px 5px 0 0 #000',
                         padding: '8px',
                         zIndex: 9999,
                         minWidth: '150px'

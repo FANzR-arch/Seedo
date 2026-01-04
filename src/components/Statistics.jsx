@@ -2,7 +2,7 @@
 [INPUT]  ：stats (full dataset), t (translations), categories (config)
 [OUTPUT] ：Historical analysis view (Heatmap, Trends, Radar)
 [POS]    ：New main view component
-[DECISION]：Separated from Dashboard to focus on long-term analysis. Implemented GitHub-style Heatmap.
+[DECISION]：Separated from Dashboard to focus on long-term analysis. Optimized for memory by using visibility detection in App.jsx to pause background rendering.
 */
 import React, { useMemo, useState, useEffect } from 'react';
 import {
@@ -136,7 +136,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode }) => {
                                     width: '100%',
                                     height: `${height}%`,
                                     background: val > 0 ? getColorLevel(val) : 'var(--bg-tertiary)',
-                                    borderRadius: '4px',
+                                    borderRadius: '0px',
                                     transition: 'height 0.3s ease'
                                 }}
                             />
@@ -172,7 +172,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode }) => {
                                     width: '40px',
                                     height: '40px',
                                     background: getColorLevel(val),
-                                    borderRadius: '8px',
+                                    borderRadius: '0px',
                                     border: '1px solid rgba(0,0,0,0.1)'
                                 }}
                             />
@@ -217,7 +217,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode }) => {
                                 style={{
                                     aspectRatio: '1',
                                     background: getColorLevel(val),
-                                    borderRadius: '4px',
+                                    borderRadius: '0px',
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
@@ -276,7 +276,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode }) => {
                                 width: '10px',
                                 height: '10px',
                                 background: getColorLevel(val),
-                                borderRadius: '2px',
+                                borderRadius: '0px',
                                 border: isFirst ? '1px solid #000' : (val > 0 ? '1px solid rgba(0,0,0,0.1)' : 'none'),
                                 opacity: isFirst ? 1 : 0.9
                             }}
@@ -335,9 +335,9 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode }) => {
                             <Tooltip
                                 contentStyle={{
                                     background: 'var(--bg-secondary)',
-                                    borderRadius: '8px',
+                                    borderRadius: '0px',
                                     border: '2px solid #000',
-                                    boxShadow: '4px 4px 0 #000'
+                                    boxShadow: '5px 5px 0 0 #000'
                                 }}
                                 itemStyle={{ fontWeight: 700 }}
                             />

@@ -7,6 +7,7 @@
 const { app, BrowserWindow, ipcMain, Tray, Menu } = require('electron');
 const path = require('path');
 const tracker = require('./tracker');
+const memoryMonitor = require('./memory-monitor');
 const isDev = process.env.NODE_ENV === 'development';
 
 let mainWindow;
@@ -98,6 +99,9 @@ app.whenReady().then(() => {
 
     // 启动追踪器
     tracker.start();
+
+    // 启动内存监控
+    memoryMonitor.startMonitoring();
 
     app.on('activate', () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();

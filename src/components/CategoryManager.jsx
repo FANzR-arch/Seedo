@@ -231,11 +231,12 @@ const CategoryManager = ({ t, onUpdate }) => {
                                 onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
                                 style={{
                                     width: '100%',
-                                    padding: '10px 12px',
+                                    padding: '10px 16px',
                                     border: '2px solid #000',
-                                    borderRadius: '8px',
+                                    borderRadius: '0px',
                                     fontWeight: 600,
                                     fontSize: '0.9rem',
+                                    outline: 'none',
                                     background: 'rgba(255,255,255,0.5)'
                                 }}
                             />
@@ -327,7 +328,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                                                                 }}
                                                                 style={{
                                                                     border: 'none', background: 'transparent', fontSize: '1.2rem', padding: '6px',
-                                                                    cursor: 'pointer', borderRadius: '4px', width: '32px', height: '32px',
+                                                                    cursor: 'pointer', borderRadius: '0px', width: '32px', height: '32px',
                                                                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                                                                     transition: 'background 0.1s'
                                                                 }}
@@ -367,7 +368,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
                             <div style={{
                                 width: 36, height: 36,
-                                borderRadius: '12px',
+                                borderRadius: '0px',
                                 background: '#fff',
                                 border: '2px solid #000',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -394,7 +395,7 @@ const CategoryManager = ({ t, onUpdate }) => {
 
                         {/* Status Dot */}
                         <div style={{
-                            width: 10, height: 10, borderRadius: '50%', background: cat.color, border: '1.5px solid #000',
+                            width: 10, height: 10, borderRadius: '0px', background: cat.color, border: '1.5px solid #000',
                             position: 'absolute', top: 12, right: 12
                         }} />
 
@@ -402,7 +403,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                             <button
                                 onClick={() => deleteCategory(cat.id)}
                                 style={{
-                                    padding: '8px', border: '2px solid #000', borderRadius: '6px',
+                                    padding: '8px', border: '2px solid #000', borderRadius: '0px',
                                     background: '#ff6b6b', color: '#fff', cursor: 'pointer',
                                     marginTop: 'auto',
                                     marginLeft: 'auto' // Push to right

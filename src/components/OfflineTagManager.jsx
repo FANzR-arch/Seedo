@@ -61,7 +61,7 @@ const OfflineTagManager = ({ t }) => {
                         flex: 1,
                         padding: '10px 16px',
                         border: '2px solid #000',
-                        borderRadius: '8px',
+                        borderRadius: '0px',
                         fontWeight: 600,
                         outline: 'none'
                     }}
@@ -82,8 +82,8 @@ const OfflineTagManager = ({ t }) => {
                         padding: '6px 14px',
                         background: '#fff',
                         border: '2px solid #000',
-                        boxShadow: '2px 2px 0 #000',
-                        borderRadius: '999px',
+                        boxShadow: '3px 3px 0 #000',
+                        borderRadius: '0px',
                         fontWeight: 700
                     }}>
                         <span>{tag}</span>

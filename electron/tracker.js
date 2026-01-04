@@ -18,6 +18,31 @@ class Tracker {
         // Caches
         this.extractedIcons = new Set(); // Prevent repeated icon extraction
         this.browserUrlCache = new Map(); // Prevent repeated URL fetch
+
+        // Memory Leak Prevention
+        this.MAX_BUFFER_SIZE = 100000; // 100KB stdout buffer limit
+        this.MAX_CACHE_SIZE = 50; // browserUrlCache max entries
+        this.MAX_ICONS = 500; // extractedIcons max entries
+
+        // Periodic cleanup every hour
+        this.cleanupInterval = setInterval(() => {
+            this.cleanupCaches();
+        }, 3600000);
+    }
+
+    cleanupCaches() {
+        // LRU eviction for browserUrlCache
+        if (this.browserUrlCache.size > this.MAX_CACHE_SIZE) {
+            const toDelete = Array.from(this.browserUrlCache.keys()).slice(0, this.browserUrlCache.size - this.MAX_CACHE_SIZE);
+            toDelete.forEach(k => this.browserUrlCache.delete(k));
+            console.log(`[TRACKER] Evicted ${toDelete.length} old URL cache entries`);
+        }
+
+        // Clear extractedIcons if too large (icons are cached on disk anyway)
+        if (this.extractedIcons.size > this.MAX_ICONS) {
+            console.log(`[TRACKER] Clearing extractedIcons cache (${this.extractedIcons.size} entries)`);
+            this.extractedIcons.clear();
+        }
     }
 
     start() {
@@ -37,6 +62,14 @@ class Tracker {
 
         this.monitorProcess.stdout.on('data', (chunk) => {
             buffer += chunk.toString();
+
+            // Buffer overflow protection
+            if (buffer.length > this.MAX_BUFFER_SIZE) {
+                console.warn('[TRACKER] Buffer overflow detected, resetting buffer');
+                buffer = '';
+                return;
+            }
+
             const lines = buffer.split('\n');
             buffer = lines.pop(); // Keep incomplete line in buffer
 
@@ -158,6 +191,10 @@ class Tracker {
     }
 
     stop() {
+        if (this.cleanupInterval) {
+            clearInterval(this.cleanupInterval);
+            this.cleanupInterval = null;
+        }
         if (this.monitorProcess) {
             this.monitorProcess.kill();
             this.monitorProcess = null;

@@ -38,6 +38,31 @@
     ```
 - **存储路径**: `electron/data/` (与 `db.json` 同级).
 
+### 1.5 目标系统 (Goal Tracking)
+- **数据结构 (`settings.json` 扩展)**:
+    ```json
+    {
+      "goals": [
+        {
+          "id": "goal_1",
+          "type": "weekly",
+          "category": "dev",
+          "targetHours": 40,
+          "specificApps": ["Code.exe"]
+        }
+      ]
+    }
+    ```
+- **计算逻辑**:
+    ```javascript
+    const weekStart = getMonday(new Date());
+    const weeklyTotal = activities
+      .filter(a => a.category === goal.category)
+      .filter(a => new Date(a.startTime) >= weekStart)
+      .reduce((sum, a) => sum + a.duration, 0);
+    const progress = (weeklyTotal / 3600) / goal.targetHours;
+    ```
+
 ### 1.4 统计页可视化 (Statistics Visualization)
 - **趋势图 (Trends)**:
     - **库**: Recharts `BarChart`.

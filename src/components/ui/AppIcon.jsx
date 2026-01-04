@@ -79,7 +79,7 @@ const AppIcon = memo(({ processName, category, colors, categories, size = 24 }) 
                 background: 'transparent',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 overflow: 'hidden', border: '1px solid var(--border-color)',
-                borderRadius: '8px' // Slightly larger radius for larger icons
+                borderRadius: '0px' // Sharp corners
             }}>
                 <img
                     src={customCategoryIcon}
@@ -124,7 +124,7 @@ const AppIcon = memo(({ processName, category, colors, categories, size = 24 }) 
             justifyContent: 'center',
             fontSize: `${size * 0.5}px`, // Dynamic font size
             fontWeight: 800,
-            borderRadius: '8px'
+            borderRadius: '0px'
         }}>
             {processName ? processName.substring(0, 1).toUpperCase() : '?'}
         </div>

@@ -1,21 +1,21 @@
 /*
-[INPUT]  ：CSS Variables (Neubrutalism)
-[OUTPUT] ：Global Styles for Soft Brutalism / Neubrutalism
+[INPUT]  ：CSS 变量 (新野性主义)
+[OUTPUT] ：新野性主义全局样式
 [POS]    ：全局样式表，定义主题变量与组件样式
 */
 :root {
-  /* Neubrutalism Theme Variables */
+  /* 新野性主义主题变量 */
   --bg-primary: #fffdf5;
-  /* Cream background */
+  /* 奶油色背景 */
   --bg-secondary: #ffffff;
   --bg-tertiary: #f1f5f9;
 
   --text-main: #000000;
-  /* Pure Black */
+  /* 纯黑色 */
   --text-dim: #475569;
   --text-inverted: #ffffff;
 
-  /* Vibrant Accents */
+  /* 活力强调色 */
   --color-mint: #a7f3d0;
   --color-pink: #fbcfe8;
   --color-blue: #bae6fd;
@@ -23,18 +23,18 @@
   --color-purple: #e9d5ff;
 
   --accent-primary: var(--color-mint);
-  /* Default accent */
+  /* 默认强调色 */
 
-  /* Brutalist Traits */
+  /* 新野性主义特征 */
   --border-width: 2px;
   --border-color: #000000;
-  --shadow-hard: 4px 4px 0px #000000;
-  --shadow-hover: 6px 6px 0px #000000;
+  --shadow-hard: 5px 5px 0 0 #000000;
+  --shadow-hover: 8px 8px 0px #000000;
   --shadow-active: 2px 2px 0px #000000;
 
-  --radius-main: 12px;
+  --radius-main: 0px;
   --radius-pill: 9999px;
-  --radius-sm: 8px;
+  --radius-sm: 0px;
 
 
   --font-main: 'JetBrains Mono', 'Noto Sans SC', 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -42,26 +42,26 @@
 }
 
 [data-theme='dark'] {
-  /* Dark Brutalism */
+  /* 暗色新野性主义 */
   --bg-primary: #18191c;
-  /* Soft Dark Grey */
+  /* 柔和深灰色 */
   --bg-secondary: #25262b;
-  /* Slightly lighter card bg */
+  /* 稍浅的卡片背景 */
   --bg-tertiary: #2c2e33;
 
   --text-main: #ffffff;
-  /* Explicit White */
+  /* 纯白色 */
   --text-dim: #e2e8f0;
   --text-inverted: #000000;
 
   --border-color: #4b5563;
-  /* Softer border for dark mode */
+  /* 暗色模式下更柔和的边框 */
   /* White borders for dark mode */
   --shadow-hard: 4px 4px 0px #000000;
   --shadow-hover: 6px 6px 0px #000000;
   --shadow-active: 2px 2px 0px #000000;
 
-  /* Buttons in dark mode need contrast */
+  /* 暗色模式下的按钮对比度调优 */
   .brutalist-btn {
     border-color: #666;
   }
@@ -75,7 +75,7 @@
   outline: none;
 }
 
-/* Global Scrollbar Hiding */
+/* 全局隐藏滚动条 */
 *::-webkit-scrollbar {
   width: 0px;
   background: transparent;
@@ -83,12 +83,12 @@
 
 * {
   scrollbar-width: none;
-  /* Firefox */
+  /* 火狐浏览器 */
   -ms-overflow-style: none;
-  /* IE/Edge */
+  /* IE/Edge 浏览器 */
 }
 
-/* Text Overflow Utilities */
+/* 文本溢出工具类 */
 .text-ellipsis {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -107,7 +107,7 @@ body {
   height: 100%;
 }
 
-/* Utilities */
+/* 基础组件通用类 */
 .brutalist-card {
   background: var(--bg-secondary);
   border: var(--border-width) solid var(--border-color);
@@ -140,10 +140,10 @@ body {
 
 .brutalist-btn:active {
   transform: translate(2px, 2px);
-  box-shadow: var(--shadow-active);
+  box-shadow: 2px 2px 0px #000;
 }
 
-/* Title Bar */
+/* 标题栏 */
 .title-bar {
   height: 42px;
   background: transparent;
@@ -189,7 +189,7 @@ body {
   color: white;
 }
 
-/* Layout */
+/* 主布局 */
 .app-container {
   display: flex;
   height: calc(100vh - 42px);
@@ -198,24 +198,31 @@ body {
 }
 
 .sidebar {
-  width: 80px;
+  width: 72px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
-  padding: 24px 0;
-
-  /* Sidebar uses Brutalist Card style */
+  padding: 16px 0;
   background: var(--bg-secondary);
   border: var(--border-width) solid var(--border-color);
-  box-shadow: var(--shadow-hard);
-  border-radius: var(--radius-main);
+  box-shadow: 6px 6px 0px #000;
+  border-radius: 0px;
+}
+
+.logo-container {
+  width: 48px;
+  height: 48px;
+  border: 2px solid #000;
+  background: #f9f8f3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 40px;
 }
 
 .logo-icon {
   color: #000;
-  margin-bottom: 32px;
-  filter: drop-shadow(2px 2px 0px rgba(0, 0, 0, 0.2));
 }
 
 nav {
@@ -225,43 +232,45 @@ nav {
 }
 
 nav button {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  border: var(--border-width) solid transparent;
-  /* Invisible border to keep layout stable */
+  width: 44px;
+  height: 44px;
+  border-radius: 0px;
+  border: 1px solid transparent;
   background: transparent;
-  color: var(--text-dim);
+  color: #64748b;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.1s ease;
 }
 
 nav button:hover {
-  background: var(--color-blue);
-  border-color: var(--border-color);
-  box-shadow: var(--shadow-hard);
-  color: #000;
-  transform: translate(-2px, -2px);
+  background: rgba(0, 0, 0, 0.05);
 }
 
 nav button.active {
-  background: var(--color-mint);
-  border-color: var(--border-color);
-  box-shadow: var(--shadow-hard);
+  border: 1px solid #000;
+  background: #C1F3D2;
+  box-shadow: 4px 4px 0 0 #000 inset;
   color: #000;
-  transform: translate(-2px, -2px);
+}
+
+nav button.active svg {
+  transform: translate(1.5px, 1.5px);
+}
+
+nav button.active:hover {
+  background: #81F797;
 }
 
 .sidebar button {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 44px;
+  height: 44px;
+  border-radius: 0px;
   background: transparent;
-  color: var(--text-dim);
-  border: var(--border-width) solid transparent;
+  color: #64748b;
+  border: 1px solid transparent;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -270,19 +279,18 @@ nav button.active {
 }
 
 .sidebar button:hover {
-  background: var(--bg-tertiary);
-  border-color: var(--border-color);
+  background: rgba(0, 0, 0, 0.05);
   color: var(--text-main);
 }
 
-/* Main Content */
+/* 主内容区 */
 .content {
   flex: 1;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
   padding: 8px;
-  /* Inner padding */
+  /* 内边距控制 */
 }
 
 .view-header {
@@ -300,20 +308,22 @@ nav button.active {
   text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.1);
 }
 
-/* Time Tabs */
+/* 时间维度切换标签 */
 .time-tabs {
   background: var(--bg-secondary);
   border: var(--border-width) solid var(--border-color);
   padding: 4px;
-  border-radius: var(--radius-sm);
+  border-radius: 0px;
   display: flex;
   gap: 4px;
-  box-shadow: 2px 2px 0px var(--border-color);
+  box-shadow: 5px 5px 0 0 #000;
+  height: 100%;
+  box-sizing: border-box;
 }
 
 .time-tabs button {
   padding: 8px 16px;
-  border-radius: 6px;
+  border-radius: 0px;
   font-size: 0.9rem;
   font-weight: 700;
   border: none;
@@ -329,14 +339,42 @@ nav button.active {
 }
 
 .time-tabs button.active {
-  background: var(--color-mint);
+  background: #8EF4A1;
   color: #000;
-  border: 2px solid #000;
-  box-shadow: 2px 2px 0 #000;
-  transform: translate(-1px, -1px);
+  border: 1px solid #000;
+  box-shadow: 4px 4px 0 0 #000 inset;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* Dashboard Grid - updated for Neubrutalism */
+/* 按钮文字偏移：配合内阴影实现下沉感 */
+.time-tabs button.active {
+  padding-left: 17.5px;
+  /* 16px + 1.5px */
+  padding-top: 1.5px;
+  padding-right: 14.5px;
+  /* 16px - 1.5px */
+}
+
+
+/* 模拟内容下沉偏移 */
+/* 清理多余的选择器 */
+
+/* 实际上 transform 对 inline 元素无效，所以我们需要确保按钮是 flex 容器 */
+.time-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.time-tabs button.active {
+  text-indent: 1.5px;
+  padding-top: 9.5px;
+  /* 这里手动微调垂直位置 */
+}
+
+/* 仪表盘网格 - 适配新野性主义 */
 .dashboard-grid {
   display: flex;
   flex-direction: column;
@@ -392,7 +430,7 @@ nav button.active {
   text-shadow: 2px 2px 0px rgba(255, 255, 255, 0.5);
 }
 
-/* Charts */
+/* 数据可视化图表 */
 .charts-row {
   display: grid;
   grid-template-columns: 1.8fr 1fr;
@@ -427,10 +465,10 @@ nav button.active {
   height: 12px;
   background: var(--color-mint);
   border: 2px solid #000;
-  border-radius: 50%;
+  border-radius: 0px;
 }
 
-/* List Card */
+/* 列表卡片样式 */
 .list-card {
   background: var(--bg-secondary);
   border-radius: var(--radius-main);
@@ -480,7 +518,7 @@ nav button.active {
   height: 32px;
   background: white;
   border: 2px solid black;
-  border-radius: 8px;
+  border-radius: 0px;
   align-items: center;
   justify-content: center;
 }
@@ -496,14 +534,14 @@ nav button.active {
   font-weight: 800;
   padding: 4px 10px;
   border: 2px solid #000;
-  border-radius: 6px;
+  border-radius: 0px;
   text-transform: uppercase;
   background: #fff;
   color: #000;
   box-shadow: 2px 2px 0px #000;
 }
 
-/* Top Apps Scroll Container */
+/* 常用应用滚动容器 */
 .top-apps-scroll {
   scrollbar-width: thin;
   scrollbar-color: var(--border-color) transparent;
@@ -519,7 +557,7 @@ nav button.active {
 
 .top-apps-scroll::-webkit-scrollbar-thumb {
   background-color: var(--border-color);
-  border-radius: 3px;
+  border-radius: 0px;
 }
 
 .top-apps-scroll::-webkit-scrollbar-thumb:hover {
@@ -534,14 +572,14 @@ nav button.active {
   background: var(--color-yellow);
   padding: 2px 6px;
   border: 2px solid black;
-  border-radius: 4px;
+  border-radius: 0px;
 }
 
-/* Context Menu */
+/* 上下文菜单 */
 .context-menu {
   background: var(--bg-secondary);
   border: var(--border-width) solid var(--border-color);
-  border-radius: 8px;
+  border-radius: 0px;
   box-shadow: var(--shadow-hard);
   overflow: hidden;
   padding: 0;
@@ -571,7 +609,7 @@ nav button.active {
   background: var(--color-mint);
 }
 
-/* Scrollbar */
+/* 自定义滚动条样式 */
 ::-webkit-scrollbar {
   width: 12px;
 }
