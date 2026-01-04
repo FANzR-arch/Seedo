@@ -46,22 +46,22 @@ const GeneralSettings = ({ settings, saveSettings, handleAutoStartToggle }) => {
             <div className="brutalist-card" style={{ padding: '24px' }}>
                 <h3 style={{ marginBottom: '16px', fontWeight: 800 }}>概览页</h3>
                 <div style={{ marginBottom: '16px' }}>
-                    <label className="settings-label">最为频繁显示条数</label>
+                    <label className="settings-label">最长专注显示条数</label>
                     <input
                         type="number"
-                        min="3"
-                        max="20"
+                        min="1"
+                        max="5"
                         value={settings.general.topDisplayCount}
                         onChange={(e) => saveSettings({ ...settings, general: { ...settings.general, topDisplayCount: parseInt(e.target.value) } })}
                         className="settings-input"
                     />
                 </div>
                 <div>
-                    <label className="settings-label">更多显示条数</label>
+                    <label className="settings-label">活动清单显示条数</label>
                     <input
                         type="number"
                         min="5"
-                        max="50"
+                        max="20"
                         value={settings.general.moreDisplayCount}
                         onChange={(e) => saveSettings({ ...settings, general: { ...settings.general, moreDisplayCount: parseInt(e.target.value) } })}
                         className="settings-input"

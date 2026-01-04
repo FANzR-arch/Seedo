@@ -13,6 +13,9 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.2.8",
+    "@fontsource/lxgw-wenkai": "^5.2.5",
+    "@fontsource/noto-sans-sc": "^5.2.8",
     "electron": "^33.2.1",
     "exceljs": "^4.4.0",
     "lucide-react": "^0.462.0",

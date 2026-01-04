@@ -36,8 +36,9 @@
   --radius-pill: 9999px;
   --radius-sm: 8px;
 
-  --font-main: 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-heading: 'Outfit', sans-serif;
+
+  --font-main: 'JetBrains Mono', 'Noto Sans SC', 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-heading: 'Noto Sans SC', 'JetBrains Mono', 'Outfit', sans-serif;
 }
 
 [data-theme='dark'] {
@@ -498,7 +499,31 @@ nav button.active {
   border-radius: 6px;
   text-transform: uppercase;
   background: #fff;
+  color: #000;
   box-shadow: 2px 2px 0px #000;
+}
+
+/* Top Apps Scroll Container */
+.top-apps-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-color) transparent;
+}
+
+.top-apps-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.top-apps-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.top-apps-scroll::-webkit-scrollbar-thumb {
+  background-color: var(--border-color);
+  border-radius: 3px;
+}
+
+.top-apps-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: var(--text-main);
 }
 
 .app-duration {

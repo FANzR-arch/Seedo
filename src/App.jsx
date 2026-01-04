@@ -74,12 +74,36 @@ function App() {
 
     useEffect(() => {
         fetchData();
-        // 只有在选择“今天”时才开启高频轮询，否则只在切换时更新一次
-        const isToday = selectedDate.toISOString().split('T')[0] === new Date().toISOString().split('T')[0];
-        if (isToday && timeRange === 'day') {
-            const timer = setInterval(fetchData, 30000);
-            return () => clearInterval(timer);
-        }
+
+        // High frequency polling only when visible and "today" selected
+        const startPolling = () => {
+            if (document.hidden) return null;
+
+            const isToday = selectedDate.toISOString().split('T')[0] === new Date().toISOString().split('T')[0];
+            if (isToday && timeRange === 'day') {
+                return setInterval(fetchData, 30000);
+            }
+            return null;
+        };
+
+        let timer = startPolling();
+
+        const handleVisibilityChange = () => {
+            if (document.hidden) {
+                if (timer) clearInterval(timer);
+            } else {
+                fetchData(); // Immediate update on wake
+                if (timer) clearInterval(timer);
+                timer = startPolling();
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+            if (timer) clearInterval(timer);
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
+        };
     }, [fetchData, timeRange, selectedDate]);
 
     // --- Handlers ---

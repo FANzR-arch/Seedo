@@ -7,6 +7,9 @@
 import React, { useState, useEffect, memo } from 'react';
 import iconMap from '../../assets/icon_map.json';
 
+
+const iconCache = new Map(); // Global cache for base64 icons
+
 const AppIcon = memo(({ processName, category, colors, categories, size = 24 }) => {
     const [iconSrc, setIconSrc] = useState(null);
     const [useNetworkIcon, setUseNetworkIcon] = useState(false);
@@ -31,8 +34,16 @@ const AppIcon = memo(({ processName, category, colors, categories, size = 24 }) 
             // 1. 从 Electron API 获取本地图标 (Base64)
             if (window.electronAPI && window.electronAPI.getAppIcon) {
                 try {
+                    // Check Cache First
+                    if (iconCache.has(processName)) {
+                        setIconSrc(iconCache.get(processName));
+                        setUseNetworkIcon(false);
+                        return;
+                    }
+
                     const base64Icon = await window.electronAPI.getAppIcon(processName);
                     if (base64Icon) {
+                        iconCache.set(processName, base64Icon); // Cache it
                         setIconSrc(base64Icon);
                         setUseNetworkIcon(false);
                         return;

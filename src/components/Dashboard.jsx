@@ -4,7 +4,7 @@
 [POS]    ：主视图组件，由 App.jsx 调用，负责展示用户的时间追踪数据
 [DECISION]：使用 Recharts 进行数据可视化，支持自定义分类颜色映射与降级显示逻辑
 */
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import {
     BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
     Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis
@@ -21,6 +21,18 @@ const formatDuration = (minutes) => {
 };
 
 const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategory, contextMenu, setContextMenu, selectedDate, setSelectedDate }) => {
+    // Load settings for display limits
+    const [settings, setSettings] = useState({ general: { topDisplayCount: 5, moreDisplayCount: 10 } });
+
+    useEffect(() => {
+        const loadSettings = async () => {
+            if (window.electronAPI) {
+                const data = await window.electronAPI.getSettings();
+                setSettings(data);
+            }
+        };
+        loadSettings();
+    }, []);
     // Generate color map from categories
     const COLORS = useMemo(() => {
         const map = { Unclassified: '#94a3b8' };
@@ -101,6 +113,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                 </div>
             </div>
 
+
             <div className="stats-grid">
                 <div className="stat-card">
                     <h3>{t.totalFocus}</h3>
@@ -112,17 +125,27 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                     <h3>{t.appsActive}</h3>
                     <p className="big-num">{stats.stats?.length || 0}</p>
                 </div>
-                <div className="stat-card">
-                    <h3>{t.topActivity}</h3>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px' }}>
-                        {stats.stats && stats.stats[0] ? (
-                            <>
-                                <AppIcon processName={stats.stats[0].process_name} category={stats.stats[0].category} colors={COLORS} />
-                                <p style={{ fontWeight: 800, fontSize: '0.95rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                                    {stats.stats[0].process_name}
-                                </p>
-                            </>
-                        ) : <p>-</p>}
+
+                {/* Top Apps Card with Scroll - Positioned in stats-grid */}
+                <div className="stat-card" style={{ gridColumn: 'span 1', padding: '16px 20px' }}>
+                    <h3 style={{ marginBottom: '8px', fontWeight: 800, fontSize: '0.9rem' }}>{t.topActivity}</h3>
+                    <div className="top-apps-scroll" style={{ maxHeight: '110px', overflowY: 'auto', paddingRight: '4px' }}>
+                        {stats.stats && stats.stats.slice(0, settings.general.topDisplayCount || 5).map((item, idx) => (
+                            <div key={idx} className="app-item" onContextMenu={(e) => handleContextMenu(e, item.process_name)} style={{ marginBottom: '4px', padding: '6px 4px', borderBottom: idx < (settings.general.topDisplayCount || 5) - 1 ? '1px solid rgba(0,0,0,0.1)' : 'none' }}>
+                                <div className="app-info" style={{ gap: '8px' }}>
+                                    <AppIcon processName={item.process_name} category={item.category} colors={COLORS} categories={categories} size={28} />
+                                    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
+                                        <span className="app-name text-ellipsis" style={{ width: '100%', fontSize: '0.8rem', fontWeight: 700 }}>{item.process_name}</span>
+                                        <span style={{ display: 'flex', gap: '4px' }}>
+                                            <span className="app-tag" style={{ background: COLORS[item.category] || COLORS.Unclassified, fontSize: '0.6rem', padding: '1px 6px', border: '1px solid #000' }}>
+                                                {t[item.category?.toLowerCase()] || item.category || t.unclassified}
+                                            </span>
+                                        </span>
+                                    </div>
+                                </div>
+                                <span className="app-duration" style={{ fontSize: '0.75rem', fontWeight: 700 }}>{formatDuration(Math.floor(item.total_duration / 60))}</span>
+                            </div>
+                        ))}
                     </div>
                 </div>
             </div>
@@ -188,7 +211,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                     <span style={{ fontSize: '0.7rem', fontWeight: 600, opacity: 0.6 }}>{t.tagHint}</span>
                 </div>
                 <div style={{ paddingBottom: '16px', maxHeight: '400px', overflowY: 'auto' }}>
-                    {stats.stats && stats.stats.slice(0, 5).map((item, idx) => (
+                    {stats.stats && stats.stats.slice(0, settings.general.moreDisplayCount || 10).map((item, idx) => (
                         <div key={idx} className="app-item" onContextMenu={(e) => handleContextMenu(e, item.process_name)}>
                             <div className="app-info">
                                 <AppIcon processName={item.process_name} category={item.category} colors={COLORS} categories={categories} size={42} />

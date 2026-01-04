@@ -99,7 +99,7 @@ class JSONDb {
     }
 
     try {
-      fs.writeFileSync(this.dbPath, JSON.stringify(this.writeBuffer, null, 2));
+      fs.writeFileSync(this.dbPath, JSON.stringify(this.writeBuffer));
       // console.log('[DB] Data flushed to disk');
       this.writeBuffer = null; // Clear dirty flag
     } catch (e) {
@@ -112,8 +112,8 @@ class JSONDb {
     activity.category = db.categories[activity.processName] || 'Unclassified';
     db.activities.push(activity);
 
-    if (db.activities.length > 50000) {
-      db.activities = db.activities.slice(-50000);
+    if (db.activities.length > 10000) {
+      db.activities = db.activities.slice(-10000);
     }
 
     this.saveData(db);
