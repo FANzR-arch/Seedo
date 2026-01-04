@@ -2,6 +2,7 @@
 [INPUT]  ：无（静态数据）
 [OUTPUT] ：多语言翻译字典 (en, zh)
 [POS]    ：国际化配置中心，供前端组件调用
+[DECISION]：集中管理静态文本以支持热切换；区分 en/zh 命名空间，便于扩展更多语言。
 */
 export const translations = {
     en: {
@@ -62,7 +63,31 @@ export const translations = {
         day: 'Day',
         week: 'Week',
         month: 'Month',
-        year: 'Year'
+        year: 'Year',
+
+        // Category Manager & Modal
+        newCategory: 'New Category',
+        editCategory: 'Edit Category',
+        categoryName: 'Category Name',
+        description: 'Description (Optional)',
+        iconLogo: 'Icon / Logo',
+        emoji: 'Emoji',
+        image: 'Image',
+        upload: 'Upload',
+        typeEmoji: 'Type Emoji (e.g. 💻)',
+        deleteConfirmTitle: 'Confirm Delete',
+        deleteConfirmDesc: 'Are you sure you want to delete this category?',
+        confirmDelete: 'Delete',
+
+        // Statistics
+        trends: 'Trends',
+        radar: 'Radar',
+        activityHeatmap: 'Activity Heatmap',
+        less: 'Less',
+        more: 'More',
+
+        // Context Menu
+        setCategory: 'Set Category'
     },
     zh: {
         dashboard: '概 览',
@@ -125,6 +150,30 @@ export const translations = {
         day: '按天',
         week: '按周',
         month: '按月',
-        year: '按年'
+        year: '按年',
+
+        // Category Manager & Modal
+        newCategory: '新建分类',
+        editCategory: '编辑分类',
+        categoryName: '分类名称',
+        description: '描述（可选）',
+        iconLogo: '图标 / Logo',
+        emoji: 'Emoji',
+        image: '图片',
+        upload: '上传',
+        typeEmoji: '输入 Emoji (如 💻)',
+        deleteConfirmTitle: '确认删除',
+        deleteConfirmDesc: '您确定要删除此分类吗？',
+        confirmDelete: '删除',
+
+        // Statistics
+        trends: '趋势',
+        radar: '雷达',
+        activityHeatmap: '活动热力图',
+        less: '少',
+        more: '多',
+
+        // Context Menu
+        setCategory: '设置分类'
     }
 };

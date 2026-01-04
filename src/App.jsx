@@ -16,6 +16,7 @@ import OfflineTagManager from './components/OfflineTagManager';
 function App() {
     const [activeTab, setActiveTab] = useState('dashboard');
     const [timeRange, setTimeRange] = useState('day');
+    const [heatmapMode, setHeatmapMode] = useState('year'); // Lifted state for Statistics view
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [stats, setStats] = useState({ stats: [], total: 0, hourly: [], trend: [], categories: {} });
     const [customCategories, setCustomCategories] = useState([]);
@@ -173,21 +174,27 @@ function App() {
 
                 <main className="content">
                     <header className="view-header">
-                        <h1>
-                            {activeTab === 'dashboard' && t.dashboard}
-                            {activeTab === 'statistics' && t.statistics}
-                            {activeTab === 'categories' && t.categories}
-                            {activeTab === 'settings' && t.settings}
-                        </h1>
+                        <div className="view-title-group" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                            {activeTab === 'dashboard' && <BarChart3 size={28} strokeWidth={2.5} />}
+                            {activeTab === 'statistics' && <PieChart size={28} strokeWidth={2.5} />}
+                            {activeTab === 'categories' && <LayoutGrid size={28} strokeWidth={2.5} />}
+                            {activeTab === 'settings' && <SettingsIcon size={28} strokeWidth={2.5} />}
+                            <h1>
+                                {activeTab === 'dashboard' && t.dashboard}
+                                {activeTab === 'statistics' && t.statistics}
+                                {activeTab === 'categories' && t.categories}
+                                {activeTab === 'settings' && t.settings}
+                            </h1>
+                        </div>
 
                         {/* Time Tabs - Only for Statistics */}
                         {activeTab === 'statistics' && (
                             <div className="time-tabs">
-                                {['week', 'month', 'year'].map(r => (
+                                {['day', 'week', 'month', 'year'].map(r => (
                                     <button
                                         key={r}
-                                        onClick={() => setTimeRange(r)}
-                                        className={timeRange === r ? 'active' : ''}
+                                        onClick={() => setHeatmapMode(r)}
+                                        className={heatmapMode === r ? 'active' : ''}
                                     >
                                         {t[r]}
                                     </button>
@@ -195,39 +202,43 @@ function App() {
                             </div>
                         )}
 
-                        {/* Dashboard Headers (Date Picker is inside Dashboard component) */}
+
                     </header>
 
-                    {activeTab === 'dashboard' && (
-                        <Dashboard
-                            stats={stats}
-                            timeRange={timeRange}
-                            setTimeRange={setTimeRange}
-                            selectedDate={selectedDate}
-                            setSelectedDate={setSelectedDate}
-                            t={t}
-                            categories={customCategories}
-                            onSetCategory={handleSetCategory}
-                            contextMenu={contextMenu}
-                            setContextMenu={setContextMenu}
-                        />
-                    )}
+                    <div key={activeTab} className="fade-slide-enter">
+                        {activeTab === 'dashboard' && (
+                            <Dashboard
+                                stats={stats}
+                                timeRange={timeRange}
+                                setTimeRange={setTimeRange}
+                                selectedDate={selectedDate}
+                                setSelectedDate={setSelectedDate}
+                                t={t}
+                                categories={customCategories}
+                                onSetCategory={handleSetCategory}
+                                contextMenu={contextMenu}
+                                setContextMenu={setContextMenu}
+                            />
+                        )}
 
-                    {activeTab === 'statistics' && (
-                        <Statistics
-                            stats={stats}
-                            categories={customCategories}
-                            t={t}
-                        />
-                    )}
+                        {activeTab === 'statistics' && (
+                            <Statistics
+                                stats={stats}
+                                categories={customCategories}
+                                t={t}
+                                lang={lang}
+                                heatmapMode={heatmapMode}
+                            />
+                        )}
 
-                    {activeTab === 'categories' && (
-                        <CategoryManager t={t} onUpdate={fetchCategories} />
-                    )}
+                        {activeTab === 'categories' && (
+                            <CategoryManager t={t} onUpdate={fetchCategories} />
+                        )}
 
-                    {activeTab === 'settings' && (
-                        <Settings t={t} onExport={handleExport} onImport={handleImport} onBackup={handleBackup} />
-                    )}
+                        {activeTab === 'settings' && (
+                            <Settings t={t} onExport={handleExport} onImport={handleImport} onBackup={handleBackup} />
+                        )}
+                    </div>
                 </main>
             </div>
 

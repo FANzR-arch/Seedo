@@ -1,3 +1,9 @@
+/*
+[INPUT]  ：monitor.ps1, get_browser_url.ps1, db.js
+[OUTPUT] ：Real-time activity events, Idle status
+[POS]    ：Core Tracking Engine (Back-end)
+[DECISION]：Use spawned PowerShell process for non-blocking monitoring; separate browser URL logic to prevent main thread freezes.
+*/
 const { spawn } = require('child_process');
 const path = require('path');
 const db = require('./db');

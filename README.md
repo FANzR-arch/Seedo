@@ -7,9 +7,12 @@
 ---
 
 ## 🚀 当前阶段 (Current Stage)
-- **版本 (Version)**: v3.9 (Phase 9 in Progress)
-- **聚焦 (Focus)**: 功能对齐 (Tai-like Features) & 体验重构
-- **状态 (Status)**: 已实装独立日期选择器、网络图标兜底、设置中心基础架构。正在进行设置 UI 分页重构与统计页增强。
+- **版本 (Version)**: v3.0 (Tai Replication)
+- **聚焦 (Focus)**: 核心功能复刻 & 性能调优
+- **状态 (Status)**: 
+    - [x] 统计页 (Statistics): 热力图、趋势图、雷达图已实装。
+    - [x] 性能优化: 异步写入 (Buffered Write) 与图标提取防抖 (Debounce) 已部署。
+    - [ ] 内存优化: 冷热数据分离 (规划中)。
 
 ---
 

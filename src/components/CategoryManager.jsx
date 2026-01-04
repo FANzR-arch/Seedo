@@ -7,11 +7,28 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, X, Check, Trash2, Edit2 } from 'lucide-react';
 
+const EMOJI_LIST = [
+    '📅', '✅', '❌', '⏰', '🛌', '🧘', '🍳', '🧹',
+    '💻', '⌨️', '🖱️', '🧠', '💼', '📈', '🔧', '🛠️', '🐛', '🚀',
+    '📚', '🎓', '✏️', '📝', '🔬', '🎨', '🎵',
+    '🎮', '🕹️', '🎲', '🎬', '🍿', '🎧', '📷', '🚲', '🏋️', '⚽',
+    '💰', '🛒', '🎁', '📦', '🏠', '🚗', '✈️', '🌍',
+    '💡', '🔥', '⭐', '❤️', '⚠️', '🔒', '🔑', '🌈'
+];
+
 const CategoryManager = ({ t, onUpdate }) => {
     const [categories, setCategories] = useState([]);
     const [isEditing, setIsEditing] = useState(null); // ID of category being edited
-    const [newCategory, setNewCategory] = useState({ name: '', color: '#a7f3d0', iconImage: null });
+    const [newCategory, setNewCategory] = useState({
+        name: '',
+        color: '#a7f3d0',
+        iconImage: null,
+        description: '',
+        iconType: 'emoji', // 'image', 'emoji'
+        iconValue: '📦'    // Default emoji
+    });
     const [showAdd, setShowAdd] = useState(false);
+    const [showEmojiPicker, setShowEmojiPicker] = useState(false);
 
     // Helper to read file as base64
     const handleImageUpload = (e) => {
@@ -19,7 +36,11 @@ const CategoryManager = ({ t, onUpdate }) => {
         if (file) {
             const reader = new FileReader();
             reader.onloadend = () => {
-                setNewCategory(prev => ({ ...prev, iconImage: reader.result }));
+                setNewCategory(prev => ({
+                    ...prev,
+                    iconImage: reader.result,
+                    iconType: 'image'
+                }));
             };
             reader.readAsDataURL(file);
         }
@@ -44,31 +65,90 @@ const CategoryManager = ({ t, onUpdate }) => {
         }
     };
 
-    const addCategory = async () => {
+    const saveCategory = async () => {
         if (!newCategory.name) return;
-        const id = newCategory.name.toLowerCase().replace(/\s+/g, '_');
-        const newList = [...categories, { ...newCategory, id, icon: 'box' }];
+
+        let id = isEditing;
+        if (!id) {
+            id = newCategory.name.toLowerCase().replace(/\s+/g, '_');
+        }
+
+        let newList;
+        if (isEditing) {
+            // Update existing
+            newList = categories.map(c => c.id === id ? { ...c, ...newCategory, id } : c);
+        } else {
+            // Create new (prevent duplicate ID)
+            if (categories.some(c => c.id === id)) {
+                alert(t.categoryExists || 'Category already exists!');
+                return;
+            }
+            newList = [...categories, { ...newCategory, id }];
+        }
+
         await handleSave(newList);
-        setNewCategory({ name: '', color: '#a7f3d0', iconImage: null });
-        setShowAdd(false);
+        resetForm();
     };
 
+    const resetForm = () => {
+        setNewCategory({ name: '', color: '#a7f3d0', iconImage: null, description: '', iconType: 'emoji', iconValue: '📦' });
+        setIsEditing(null);
+        setShowAdd(false);
+        setShowEmojiPicker(false);
+    };
+
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+    const [itemToDelete, setItemToDelete] = useState(null);
+
     const deleteCategory = async (id) => {
-        if (confirm(t.deleteConfirm || 'Are you sure?')) {
-            const newList = categories.filter(c => c.id !== id);
+        setItemToDelete(id);
+        setShowDeleteConfirm(true);
+    };
+
+    const confirmDelete = async () => {
+        if (itemToDelete) {
+            const newList = categories.filter(c => c.id !== itemToDelete);
             await handleSave(newList);
+            setShowDeleteConfirm(false);
+            setItemToDelete(null);
         }
     };
 
+    const handleContextMenu = (e, cat) => {
+        e.preventDefault();
+        setIsEditing(cat.id);
+        setNewCategory({
+            name: cat.name,
+            color: cat.color,
+            iconImage: cat.iconImage,
+            description: cat.description || '',
+            iconType: cat.iconType || (cat.iconImage ? 'image' : 'emoji'), // Default to emoji if not set
+            iconValue: cat.iconValue || '📦' // Default to box emoji if not set
+        });
+        setShowAdd(true);
+    };
+
     const COLORS = ['#a7f3d0', '#fde68a', '#fbcfe8', '#bae6fd', '#e9d5ff', '#cbd5e1', '#fecaca'];
+    const PRESET_ICONS = ['Box', 'Briefcase', 'Code', 'Coffee', 'Gamepad2', 'Headphones', 'BookOpen', 'Zap'];
+
+    // Icon Rendering Helper
+    const renderIcon = (cat) => {
+        if (cat.iconType === 'image' && cat.iconImage) {
+            return <img src={cat.iconImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />;
+        }
+        // For 'emoji' or 'preset' (if preset was implemented as text/emoji)
+        return <span style={{ fontSize: '1.2rem' }}>{cat.iconValue || '📦'}</span>;
+    };
 
     return (
         <div style={{ padding: '24px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '32px' }}>
-                <h2 style={{ fontSize: '1.5rem', fontWeight: 800 }}>{t.categories || 'Categories'}</h2>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', marginBottom: '32px' }}>
                 <button
                     className="brutalist-btn"
-                    onClick={() => setShowAdd(!showAdd)}
+                    onClick={() => {
+                        resetForm();
+                        setShowAdd(true);
+                    }}
                     style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
                 >
                     <Plus size={20} />
@@ -76,84 +156,309 @@ const CategoryManager = ({ t, onUpdate }) => {
                 </button>
             </div>
 
+            {/* Modal Overlay */}
             {showAdd && (
-                <div className="brutalist-card" style={{ padding: '24px', marginBottom: '32px', background: 'var(--color-yellow)' }}>
-                    <h3 style={{ marginBottom: '16px', fontWeight: 800 }}>New Category</h3>
-                    <div style={{ display: 'flex', gap: '16px', marginBottom: '16px' }}>
-                        <input
-                            type="text"
-                            placeholder="Category Name"
-                            value={newCategory.name}
-                            onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
-                            style={{
-                                flex: 1,
-                                padding: '12px',
-                                border: '2px solid #000',
-                                borderRadius: '8px',
-                                fontWeight: 700
-                            }}
-                        />
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                            {COLORS.map(c => (
-                                <button
-                                    key={c}
-                                    onClick={() => setNewCategory({ ...newCategory, color: c })}
+                <div style={{
+                    position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                    background: 'rgba(0,0,0,0.5)', zIndex: 2000,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    backdropFilter: 'blur(4px)'
+                }} onClick={resetForm}>
+                    <div
+                        className="brutalist-card"
+                        style={{
+                            padding: '24px',
+                            background: newCategory.color, // Dynamic Background
+                            width: '400px',
+                            maxWidth: '90%',
+                            animation: 'fadeIn 0.2s ease-out',
+                            transition: 'background 0.3s ease'
+                        }}
+                        onClick={e => e.stopPropagation()}
+                    >
+                        <h3 style={{ marginBottom: '24px', fontWeight: 800, fontSize: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            {isEditing ? (t.editCategory || 'Edit Category') : (t.newCategory || 'New Category')}
+                            <button onClick={resetForm} style={{ background: 'transparent', border: 'none', cursor: 'pointer' }}>
+                                <X size={24} />
+                            </button>
+                        </h3>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+
+                            {/* Name Input (Smaller) */}
+                            <div>
+                                <input
+                                    type="text"
+                                    placeholder={t.categoryName || "Category Name"}
+                                    value={newCategory.name}
+                                    onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
                                     style={{
-                                        width: 32, height: 32,
-                                        borderRadius: '50%',
-                                        background: c,
-                                        border: newCategory.color === c ? '2px solid #000' : '2px solid transparent',
-                                        cursor: 'pointer'
+                                        width: '100%',
+                                        padding: '12px', // Slightly reduced
+                                        border: '2px solid #000',
+                                        borderRadius: '8px',
+                                        fontWeight: 800,
+                                        fontSize: '1.1rem', // Smaller than before
+                                        background: 'rgba(255,255,255,0.5)'
                                     }}
                                 />
-                            ))}
-                        </div>
-                    </div>
-                    <div style={{ marginTop: '16px' }}>
-                        <label style={{ display: 'block', fontWeight: 700, marginBottom: '8px' }}>Custom Logo (Optional)</label>
-                        <input 
-                            type="file" 
-                            accept="image/*" 
-                            onChange={handleImageUpload}
-                            style={{ display: 'block', width: '100%', fontSize: '0.9rem' }}
-                        />
-                        {newCategory.iconImage && (
-                            <div style={{ marginTop: '8px', border: '2px solid #000', borderRadius: '8px', width: '48px', height: '48px', overflow: 'hidden' }}>
-                                <img src={newCategory.iconImage} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                             </div>
-                        )}
-                    </div>
-                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '16px' }}>
-                        <button className="brutalist-btn" style={{ background: '#fff' }} onClick={() => setShowAdd(false)}>{t.cancel || 'Cancel'}</button>
-                        <button className="brutalist-btn" onClick={addCategory}>{t.save || 'Save'}</button>
+
+                            {/* Color Picker (Horizontal, Below Name) */}
+                            <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                                {COLORS.map(c => (
+                                    <button
+                                        key={c}
+                                        onClick={() => setNewCategory({ ...newCategory, color: c })}
+                                        style={{
+                                            width: 32, height: 32,
+                                            borderRadius: '50%',
+                                            background: c,
+                                            border: newCategory.color === c ? '2px solid #000' : '2px solid rgba(0,0,0,0.1)',
+                                            cursor: 'pointer',
+                                            transform: newCategory.color === c ? 'scale(1.1)' : 'scale(1)',
+                                            transition: 'all 0.2s ease'
+                                        }}
+                                    />
+                                ))}
+                            </div>
+
+                            {/* Description */}
+                            <input
+                                type="text"
+                                placeholder={t.description || "Description (Optional)"}
+                                value={newCategory.description}
+                                onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
+                                style={{
+                                    width: '100%',
+                                    padding: '10px 12px',
+                                    border: '2px solid #000',
+                                    borderRadius: '8px',
+                                    fontWeight: 600,
+                                    fontSize: '0.9rem',
+                                    background: 'rgba(255,255,255,0.5)'
+                                }}
+                            />
+
+                            {/* Icon Selection (Image or Emoji) */}
+                            <div className="brutalist-card" style={{ padding: '16px', background: 'rgba(255,255,255,0.4)', borderRadius: '8px' }}>
+                                <label style={{ display: 'block', fontWeight: 700, marginBottom: '12px', fontSize: '0.9rem' }}>{t.iconLogo || "Icon / Logo"}</label>
+
+                                <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                                    {/* Type Toggle/Selection */}
+                                    <div style={{ display: 'flex', gap: '8px' }}>
+                                        <button
+                                            className="brutalist-btn"
+                                            style={{ padding: '6px 12px', fontSize: '0.8rem', background: newCategory.iconType === 'emoji' ? '#fff' : 'transparent' }}
+                                            onClick={() => setNewCategory({ ...newCategory, iconType: 'emoji' })}
+                                        >
+                                            {t.emoji || "Emoji"}
+                                        </button>
+                                        <button
+                                            className="brutalist-btn"
+                                            style={{ padding: '6px 12px', fontSize: '0.8rem', background: newCategory.iconType === 'image' ? '#fff' : 'transparent' }}
+                                            onClick={() => setNewCategory({ ...newCategory, iconType: 'image' })}
+                                        >
+                                            {t.image || "Image"}
+                                        </button>
+                                    </div>
+
+                                    <div style={{ width: '2px', height: '24px', background: '#000', opacity: 0.2 }} />
+
+                                    {/* Input Area based on Type */}
+                                    {newCategory.iconType === 'image' ? (
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1 }}>
+                                            <input
+                                                id="icon-upload-modal"
+                                                type="file"
+                                                accept="image/*"
+                                                onChange={handleImageUpload}
+                                                style={{ display: 'none' }}
+                                            />
+                                            <label
+                                                htmlFor="icon-upload-modal"
+                                                style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem', fontWeight: 700, textDecoration: 'underline' }}
+                                            >
+                                                <Edit2 size={14} /> {t.upload || "Upload"}
+                                            </label>
+                                            {newCategory.iconImage && (
+                                                <div style={{ width: 32, height: 32, borderRadius: 6, border: '2px solid #000', overflow: 'hidden' }}>
+                                                    <img src={newCategory.iconImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                                </div>
+                                            )}
+                                        </div>
+                                    ) : (
+                                        <div style={{ flex: 1, position: 'relative' }}>
+                                            <button
+                                                onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                                                style={{
+                                                    width: '100%', padding: '8px', borderRadius: '6px', border: '2px solid #000',
+                                                    textAlign: 'center', fontSize: '1.2rem', background: '#fff',
+                                                    cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'
+                                                }}
+                                            >
+                                                <span>{newCategory.iconValue || '📦'}</span>
+                                                <span style={{ fontSize: '0.8rem', opacity: 0.5 }}>▼</span>
+                                            </button>
+
+                                            {/* Emoji Picker Popover */}
+                                            {showEmojiPicker && (
+                                                <>
+                                                    {/* Backdrop to close */}
+                                                    <div
+                                                        style={{ position: 'fixed', inset: 0, zIndex: 10 }}
+                                                        onClick={() => setShowEmojiPicker(false)}
+                                                    />
+
+                                                    {/* Picker Grid */}
+                                                    <div className="brutalist-card" style={{
+                                                        position: 'absolute', top: '110%', left: 0, width: '312px', zIndex: 20,
+                                                        background: '#fff', padding: '12px',
+                                                        display: 'grid', gridTemplateColumns: 'repeat(8, 1fr)', gap: '4px',
+                                                        maxHeight: '200px', overflowY: 'auto',
+                                                        justifyItems: 'center', boxSizing: 'border-box'
+                                                    }}>
+                                                        {EMOJI_LIST.map(emoji => (
+                                                            <button
+                                                                key={emoji}
+                                                                onClick={() => {
+                                                                    setNewCategory(prev => ({ ...prev, iconValue: emoji }));
+                                                                    setShowEmojiPicker(false);
+                                                                }}
+                                                                style={{
+                                                                    border: 'none', background: 'transparent', fontSize: '1.2rem', padding: '6px',
+                                                                    cursor: 'pointer', borderRadius: '4px', width: '32px', height: '32px',
+                                                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                                                    transition: 'background 0.1s'
+                                                                }}
+                                                                onMouseEnter={e => e.target.style.background = '#eee'}
+                                                                onMouseLeave={e => e.target.style.background = 'transparent'}
+                                                            >
+                                                                {emoji}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Actions */}
+                            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '12px' }}>
+                                <button className="brutalist-btn" style={{ background: '#fff' }} onClick={resetForm}>{t.cancel || 'Cancel'}</button>
+                                <button className="brutalist-btn" onClick={saveCategory} style={{ background: '#000', color: '#fff' }}>{t.save || 'Save'}</button>
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '24px' }}>
                 {categories.map(cat => (
-                    <div key={cat.id} className="brutalist-card" style={{ padding: '20px', position: 'relative' }}>
+                    <div
+                        key={cat.id}
+                        className="brutalist-card"
+                        style={{ padding: '20px', position: 'relative', minHeight: '120px', display: 'flex', flexDirection: 'column' }}
+                        onContextMenu={(e) => handleContextMenu(e, cat)}
+                    >
+                        {/* Header: Icon + Name */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
+                            <div style={{
+                                width: 36, height: 36,
+                                borderRadius: '12px',
+                                background: '#fff',
+                                border: '2px solid #000',
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                overflow: 'hidden',
+                                flexShrink: 0
+                            }}>
+                                {renderIcon(cat)}
+                            </div>
+                            <h3 style={{
+                                fontWeight: 800, fontSize: '1.2rem', lineHeight: '1.2',
+                                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                                flex: 1
+                            }}>
+                                {cat.name}
+                            </h3>
+                        </div>
+
+                        {/* Description */}
+                        {cat.description && (
+                            <p style={{ fontSize: '0.75rem', fontWeight: 600, opacity: 0.6, marginBottom: '16px', lineHeight: 1.4 }}>
+                                {cat.description}
+                            </p>
+                        )}
+
+                        {/* Status Dot */}
                         <div style={{
-                            width: 12, height: 12, borderRadius: '50%', background: cat.color, border: '2px solid #000',
+                            width: 10, height: 10, borderRadius: '50%', background: cat.color, border: '1.5px solid #000',
                             position: 'absolute', top: 12, right: 12
                         }} />
-                        <h3 style={{ marginTop: '8px', marginBottom: '16px', fontWeight: 800, fontSize: '1.2rem' }}>{cat.name}</h3>
 
                         <div style={{ display: 'flex', gap: '8px', marginTop: 'auto' }}>
                             <button
                                 onClick={() => deleteCategory(cat.id)}
                                 style={{
                                     padding: '8px', border: '2px solid #000', borderRadius: '6px',
-                                    background: '#ff6b6b', color: '#fff', cursor: 'pointer'
+                                    background: '#ff6b6b', color: '#fff', cursor: 'pointer',
+                                    marginTop: 'auto',
+                                    marginLeft: 'auto' // Push to right
                                 }}
                             >
                                 <Trash2 size={16} />
                             </button>
-                            {/* Edit button placeholder - for MVP simplicty can omit or implement later */}
                         </div>
                     </div>
                 ))}
             </div>
+
+            {/* Delete Confirmation Modal */}
+            {showDeleteConfirm && (
+                <div style={{
+                    position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                    background: 'rgba(0,0,0,0.5)', zIndex: 3000,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    backdropFilter: 'blur(4px)'
+                }}>
+                    <div
+                        className="brutalist-card"
+                        style={{
+                            padding: '32px',
+                            background: '#fff',
+                            width: '320px',
+                            textAlign: 'center',
+                            animation: 'fadeIn 0.2s ease-out'
+                        }}
+                    >
+                        <Trash2 size={48} style={{ color: '#ff6b6b', marginBottom: '16px' }} />
+                        <h3 style={{ marginBottom: '12px', fontWeight: 800, fontSize: '1.2rem' }}>
+                            {t.deleteConfirmTitle || 'Confirm Delete'}
+                        </h3>
+                        <p style={{ marginBottom: '24px', fontWeight: 600, opacity: 0.7, fontSize: '0.9rem' }}>
+                            {t.deleteConfirmDesc || 'Are you sure you want to delete this category?'}
+                        </p>
+                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                            <button
+                                className="brutalist-btn"
+                                style={{ background: '#fff', flex: 1 }}
+                                onClick={() => setShowDeleteConfirm(false)}
+                            >
+                                {t.cancel || 'Cancel'}
+                            </button>
+                            <button
+                                className="brutalist-btn"
+                                style={{ background: '#ff6b6b', color: '#fff', flex: 1 }}
+                                onClick={confirmDelete}
+                            >
+                                {t.confirmDelete || 'Delete'}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </div>
     );
 };

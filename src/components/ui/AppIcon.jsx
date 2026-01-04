@@ -7,9 +7,17 @@
 import React, { useState, useEffect, memo } from 'react';
 import iconMap from '../../assets/icon_map.json';
 
-const AppIcon = memo(({ processName, category, colors, categories }) => {
+const AppIcon = memo(({ processName, category, colors, categories, size = 24 }) => {
     const [iconSrc, setIconSrc] = useState(null);
     const [useNetworkIcon, setUseNetworkIcon] = useState(false);
+    const [imageError, setImageError] = useState(false);
+
+    // Reset error state when processName changes
+    useEffect(() => {
+        setImageError(false);
+        setIconSrc(null);
+        setUseNetworkIcon(false);
+    }, [processName, category]);
 
     // Check for custom category icon
     const customCategoryIcon = categories && categories.find(c => c.id === category)?.iconImage;
@@ -17,6 +25,8 @@ const AppIcon = memo(({ processName, category, colors, categories }) => {
     useEffect(() => {
         const loadIcon = async () => {
             if (!processName) return;
+            // Reset states
+            setImageError(false);
 
             // 1. 从 Electron API 获取本地图标 (Base64)
             if (window.electronAPI && window.electronAPI.getAppIcon) {
@@ -51,32 +61,38 @@ const AppIcon = memo(({ processName, category, colors, categories }) => {
     // Render Logic
 
     // Fallback 0: 如果没有 App 图标但有自定义分类图标，显示分类图标
-    if (customCategoryIcon && !iconSrc && !useNetworkIcon) {
+    if (customCategoryIcon && !iconSrc && !useNetworkIcon && !imageError) {
         return (
             <div className="app-icon" style={{
-                width: 24, height: 24, flexShrink: 0,
+                width: size, height: size, flexShrink: 0,
                 background: 'transparent',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 overflow: 'hidden', border: '1px solid var(--border-color)',
-                borderRadius: '4px'
+                borderRadius: '8px' // Slightly larger radius for larger icons
             }}>
-                <img src={customCategoryIcon} alt={category} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                <img
+                    src={customCategoryIcon}
+                    alt={category}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    onError={() => setImageError(true)}
+                />
             </div>
         );
     }
 
     // Normal: 显示 App 图标
-    if (iconSrc) {
+    if (iconSrc && !imageError) {
         return (
-            <div className="app-icon-frame" style={{ width: 24, height: 24, flexShrink: 0 }}>
+            <div className="app-icon-frame" style={{ width: size, height: size, flexShrink: 0 }}>
                 <img
                     src={iconSrc}
                     alt={processName}
                     style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                     onError={() => {
                         if (useNetworkIcon) {
-                            setIconSrc(null);
-                            setUseNetworkIcon(false);
+                            setImageError(true);
+                        } else {
+                            setImageError(true);
                         }
                     }}
                 />
@@ -87,17 +103,17 @@ const AppIcon = memo(({ processName, category, colors, categories }) => {
     // Fallback: 首字母
     return (
         <div className="app-icon-frame" style={{
-            width: 24,
-            height: 24,
+            width: size,
+            height: size,
             flexShrink: 0,
             background: (colors && colors[category]) || '#cbd5e1',
             color: '#000',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: '12px',
+            fontSize: `${size * 0.5}px`, // Dynamic font size
             fontWeight: 800,
-            borderRadius: '4px'
+            borderRadius: '8px'
         }}>
             {processName ? processName.substring(0, 1).toUpperCase() : '?'}
         </div>

@@ -35,22 +35,42 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
     }, [categories]);
 
     const radarData = useMemo(() => {
-        const cats = stats.categories || {};
-        return Object.keys(cats).map(cat => ({
-            subject: t[cat.toLowerCase()] || cat,
-            A: cats[cat],
-            fullMark: Math.max(...Object.values(cats), 1)
+        const catsMap = stats.categories || {};
+        // Use custom categories list for stable keys/order
+        const baseCategories = (categories && categories.length > 0)
+            ? categories.map(c => c.id)
+            : ['dev', 'work', 'entertainment', 'social', 'other'];
+
+        return baseCategories.map(catId => ({
+            subject: t[catId.toLowerCase()] || catId,
+            A: catsMap[catId] || 0,
+            fullMark: Math.max(...Object.values(catsMap), 1)
         }));
-    }, [stats.categories, t]);
+    }, [stats.categories, categories, t]);
 
     const handleContextMenu = (e, processName) => {
         e.preventDefault();
-        // Simple boundary check: if close to bottom, show upwards
-        const menuHeight = 150; // approx
-        const y = e.clientY + menuHeight > window.innerHeight ? e.clientY - menuHeight : e.clientY;
+
+        // Estimate menu height: Title (~35px) + Items (Categories * ~40px) + Padding (~20px)
+        const catCount = (categories && categories.length) || 3;
+        const estimatedHeight = 35 + (catCount * 42) + 20;
+
+        let x = e.clientX;
+        let y = e.clientY;
+
+        // Boundary Check Y: If menu goes off-screen, open it upwards (from bottom-left of cursor)
+        if (y + estimatedHeight > window.innerHeight) {
+            y = e.clientY - estimatedHeight;
+        }
+
+        // Boundary Check X: If too close to right edge, shift left
+        const estimatedWidth = 180;
+        if (x + estimatedWidth > window.innerWidth) {
+            x = window.innerWidth - estimatedWidth - 10;
+        }
 
         setContextMenu({
-            x: e.clientX,
+            x,
             y,
             processName
         });
@@ -67,20 +87,13 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                     t={t}
                 />
 
-                {/* Time Range Switcher - Restored */}
-                <div style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}>
+                {/* Time Range Switcher - Grouped Frame (Synced Style) */}
+                <div className="time-tabs" style={{ marginLeft: 'auto' }}>
                     {['day', 'week', 'month', 'year'].map(range => (
                         <button
                             key={range}
-                            className={`brutalist-btn ${timeRange === range ? 'active' : ''}`}
+                            className={timeRange === range ? 'active' : ''}
                             onClick={() => setTimeRange(range)}
-                            style={{
-                                background: timeRange === range ? 'var(--accent-primary)' : 'var(--bg-secondary)',
-                                fontSize: '0.85rem',
-                                padding: '6px 12px',
-                                minWidth: '60px',
-                                justifyContent: 'center'
-                            }}
                         >
                             {t[range] || range.charAt(0).toUpperCase() + range.slice(1)}
                         </button>
@@ -118,7 +131,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                 <div className="chart-card" style={{ height: '350px' }}>
                     <h4>{t.timeDist}</h4>
                     <ResponsiveContainer width="100%" height="90%">
-                        <BarChart data={stats.trend || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                        <BarChart data={stats.trend || []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                             <XAxis dataKey="label" stroke="var(--text-main)" fontSize={10} tickLine={false} axisLine={false} fontWeight={700} />
                             {/* Hide Y Axis Labels/Line per user request */}
                             <YAxis width={0} stroke="none" />
@@ -159,9 +172,11 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                                 strokeWidth={2}
                                 fill="var(--accent-primary)"
                                 fillOpacity={0.6}
+                                isAnimationActive={true}
+                                animationDuration={400}
                             />
                             {/* Fix radar scaling */}
-                            <PolarRadiusAxis domain={[0, 'auto']} tick={false} axisLine={false} />
+
                         </RadarChart>
                     </ResponsiveContainer>
                 </div>
@@ -176,7 +191,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                     {stats.stats && stats.stats.slice(0, 5).map((item, idx) => (
                         <div key={idx} className="app-item" onContextMenu={(e) => handleContextMenu(e, item.process_name)}>
                             <div className="app-info">
-                                <AppIcon processName={item.process_name} category={item.category} colors={COLORS} categories={categories} />
+                                <AppIcon processName={item.process_name} category={item.category} colors={COLORS} categories={categories} size={42} />
                                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
                                     <span className="app-name text-ellipsis" style={{ width: '100%' }}>{item.process_name}</span>
                                     <span style={{ display: 'flex', gap: '6px' }}>

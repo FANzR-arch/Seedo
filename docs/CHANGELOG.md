@@ -1,11 +1,19 @@
 # Changelog
 
-## [3.9.0] - In Progress (Phase 9)
-### Focus
-- **Topic**: Functionality Alignment & UX Refactoring
-- **Active Tasks**:
-    - [WIP] Settings UI Pagination Refactor
-    - [WIP] Statistics Page Enhancement
+## [3.0.0-beta] - Performance & Visualization Update
+### ⚡ Performance (性能优化)
+- **Buffered Writing**: Implemented `db.js` async buffer, reducing disk I/O frequency to 60s intervals (previously real-time) to eliminate UI lag.
+- **Smart Icon Extraction**: Added 3-second duration threshold for icon scraping to prevent resource spikes during rapid window switching.
+
+### 📊 Visualization (可视化增强)
+- **Statistics Page**:
+    - [NEW] **Activity Heatmap**: Github-style yearly contribution graph.
+    - [NEW] **Trend Analysis**: Hourly distribution bar charts.
+    - [NEW] **Energy Radar**: Category balance radar chart.
+- **Dashboard**:
+    - [UI] **Segmented Control**: Refactored Time Range Switcher into a cohesive framed component (Neubrutalism style).
+    - [UI] **Header Refactor**: Moved icons to global title bar and removed redundant internal hero cards.
+    - [UI] **Tab Transitions**: Added smooth fade-and-slide animations when switching tabs.
 
 ## [3.1.0 - 3.8.0] - Completed Features
 ### Added
