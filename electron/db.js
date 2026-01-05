@@ -688,6 +688,51 @@ class JSONDb {
       return { success: false, error: e.message };
     }
   }
+  // --- Bulk Data Ops ---
+  async mergeActivities(newActivities) {
+    if (!newActivities || !Array.isArray(newActivities) || newActivities.length === 0) {
+      return { success: false, message: 'No data provided' };
+    }
+
+    const db = this.getData();
+    let importedCount = 0;
+    let skippedCount = 0;
+
+    // Use a Set for O(1) lookups of existing entries to handle deduplication
+    // Key format: processName_startTime_duration
+    const existingKeys = new Set(
+      db.activities.map(a => `${a.processName}_${a.startTime}_${a.duration}`)
+    );
+
+    newActivities.forEach(act => {
+      // Basic validation
+      if (!act.processName || !act.startTime || !act.duration) return;
+
+      const key = `${act.processName}_${act.startTime}_${act.duration}`;
+      if (existingKeys.has(key)) {
+        skippedCount++;
+      } else {
+        db.activities.push(act);
+        existingKeys.add(key); // Add to set to prevent double insert within same batch
+        importedCount++;
+      }
+    });
+
+    if (importedCount > 0) {
+      // Re-sort activities by time
+      db.activities.sort((a, b) => new Date(b.startTime) - new Date(a.startTime));
+      this.saveData(db);
+      this.statsCache = {}; // Invalidate cache
+    }
+
+    return {
+      success: true,
+      imported: importedCount,
+      skipped: skippedCount,
+      total: importedCount + skippedCount
+    };
+  }
+
 }
 
 module.exports = new JSONDb();

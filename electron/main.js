@@ -8,6 +8,7 @@ const { app, BrowserWindow, ipcMain, Tray, Menu } = require('electron');
 const path = require('path');
 const tracker = require('./tracker');
 const memoryMonitor = require('./memory-monitor');
+const returnPopup = require('./return-popup');
 const isDev = process.env.NODE_ENV === 'development';
 
 let mainWindow;
@@ -17,13 +18,15 @@ function createWindow() {
     mainWindow = new BrowserWindow({
         width: 1000,
         height: 700,
-        minWidth: 800,
-        minHeight: 600,
+        minWidth: 1250,
+        minHeight: 850,
         show: true, // Show window on launch
         webPreferences: {
             preload: path.join(__dirname, 'preload.js'),
-            nodeIntegration: false,
             contextIsolation: true,
+            nodeIntegration: false,
+            // 启用 webview 标签
+            webviewTag: true
         },
         frame: false, // Frameless for custom look
         backgroundColor: '#0c0e14',
@@ -226,11 +229,12 @@ ipcMain.handle('export-data', async (event, format = 'xlsx') => {
 
 ipcMain.handle('import-data', async () => {
     const db = require('./db');
+    const importer = require('./importer');
     try {
         const { filePaths, canceled } = await dialog.showOpenDialog(mainWindow, {
-            title: '导入数据',
+            title: '导入数据 (Import Data)',
             filters: [
-                { name: 'Excel/CSV 文件', extensions: ['xlsx', 'csv'] }
+                { name: 'Data Files', extensions: ['xlsx', 'csv'] }
             ],
             properties: ['openFile']
         });
@@ -240,15 +244,17 @@ ipcMain.handle('import-data', async () => {
         }
 
         const filePath = filePaths[0];
-        const isCSV = filePath.endsWith('.csv');
 
-        if (isCSV) {
-            // CSV 导入需要先转换为 XLSX 格式处理
-            return { success: false, error: 'CSV 导入功能开发中，请使用 XLSX 格式' };
+        // 1. Parse File
+        const activities = await importer.parseFile(filePath);
+        if (activities.length === 0) {
+            return { success: false, message: 'No valid data found in file.' };
         }
 
-        const result = await db.importData(filePath);
+        // 2. Merge into Database
+        const result = await db.mergeActivities(activities);
         return result;
+
     } catch (err) {
         console.error('Import error:', err);
         return { success: false, error: err.message };

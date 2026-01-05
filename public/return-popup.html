@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seedo - 回归</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: transparent;
+            overflow: hidden;
+        }
+        .popup-container {
+            width: 300px;
+            background: #FFFDF7;
+            border: 3px solid #000;
+            box-shadow: 6px 6px 0 0 #000;
+            padding: 16px;
+        }
+        .popup-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .popup-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+        }
+        .timer {
+            font-size: 0.85rem;
+            color: #666;
+            font-family: 'JetBrains Mono', monospace;
+        }
+        .progress-bar {
+            height: 4px;
+            background: #e0e0e0;
+            margin-bottom: 16px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: #8EF4A1;
+            transition: width 0.1s linear;
+        }
+        .tags-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .tag-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 14px 8px;
+            border: 2px solid #000;
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 700;
+            transition: all 0.1s ease;
+        }
+        .tag-btn:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 4px 4px 0 0 #000;
+        }
+        .tag-btn:active {
+            transform: translate(0, 0);
+            box-shadow: none;
+        }
+        .tag-btn.fitness { background: #a7f3d0; }
+        .tag-btn.phone { background: #fde68a; }
+        .tag-btn.social { background: #fbcfe8; }
+        .tag-btn.idea { background: #bfdbfe; }
+        .tag-icon {
+            font-size: 1.5rem;
+            margin-bottom: 4px;
+        }
+        .skip-btn {
+            width: 100%;
+            padding: 8px;
+            background: transparent;
+            border: 1px solid #999;
+            color: #666;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+        .skip-btn:hover {
+            background: #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+    <div class="popup-container">
+        <div class="popup-header">
+            <span class="popup-title">🕐 刚才去哪儿了？</span>
+            <span class="timer" id="timer">15s</span>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress" style="width: 100%"></div>
+        </div>
+        <div class="tags-grid">
+            <button class="tag-btn fitness" data-tag="健身">
+                <span class="tag-icon">🏃</span>
+                <span>健身</span>
+            </button>
+            <button class="tag-btn phone" data-tag="手机">
+                <span class="tag-icon">📱</span>
+                <span>手机</span>
+            </button>
+            <button class="tag-btn social" data-tag="社交">
+                <span class="tag-icon">💬</span>
+                <span>社交</span>
+            </button>
+            <button class="tag-btn idea" data-tag="灵感">
+                <span class="tag-icon">💡</span>
+                <span>灵感</span>
+            </button>
+        </div>
+        <button class="skip-btn" id="skipBtn">跳过本次</button>
+    </div>
+
+    <script>
+        let idleData = null;
+        let countdown = 15;
+        let timer = null;
+
+        // Receive idle data from main process
+        window.electronAPI.onIdleData((data) => {
+            idleData = data;
+        });
+
+        // Countdown timer
+        function startCountdown() {
+            timer = setInterval(() => {
+                countdown--;
+                document.getElementById('timer').textContent = countdown + 's';
+                document.getElementById('progress').style.width = (countdown / 15 * 100) + '%';
+                
+                if (countdown <= 0) {
+                    clearInterval(timer);
+                    window.electronAPI.popupClose();
+                }
+            }, 1000);
+        }
+
+        // Tag button clicks
+        document.querySelectorAll('.tag-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const tag = btn.dataset.tag;
+                window.electronAPI.popupSelectTag(tag, idleData);
+            });
+        });
+
+        // Skip button
+        document.getElementById('skipBtn').addEventListener('click', () => {
+            window.electronAPI.popupSkip();
+        });
+
+        // Start countdown when loaded
+        startCountdown();
+    </script>
+</body>
+</html>

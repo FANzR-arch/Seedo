@@ -4,24 +4,23 @@
 [POS]    ：全局样式表，定义主题变量与组件样式
 */
 :root {
-  /* 新野性主义主题变量 */
-  --bg-primary: #fffdf5;
-  /* 奶油色背景 */
-  --bg-secondary: #ffffff;
-  --bg-tertiary: #f1f5f9;
-
-  --text-main: #000000;
-  /* 纯黑色 */
-  --text-dim: #475569;
-  --text-inverted: #ffffff;
-
-  /* 活力强调色 */
-  --color-mint: #a7f3d0;
-  --color-pink: #fbcfe8;
-  --color-blue: #bae6fd;
-  --color-yellow: #fde68a;
-  --color-purple: #e9d5ff;
-
+  /* 背景：温暖的米纸色 */
+  --bg-primary: #f7f5ee;
+  --bg-secondary: #fffdf9;
+  --bg-tertiary: #efebe0;
+  /* 文字：柔和的墨黑 */
+  --text-main: #292524;
+  --text-dim: #78716c;
+  /* 功能色板：大地色系 (Earth Tones) */
+  /* [主色] 橄榄绿 - 沉稳 */
+  --color-mint: #84a98c;
+  /* [次色] 陶土红 - 温暖 */
+  --color-pink: #e29578;
+  /* [辅色] 砂石黄 */
+  --color-yellow: #ffddd2;
+  /* [辅色] 洗水蓝 */
+  --color-blue: #83c5be;
+  --color-purple: #b7b7a4;
   --accent-primary: var(--color-mint);
   /* 默认强调色 */
 
@@ -166,22 +165,31 @@ body {
   height: 100%;
 }
 
+/* Window Controls - Neubrutalism */
 .win-btn {
-  width: 48px;
-  height: 100%;
-  border-left: var(--border-width) solid var(--border-color);
+  width: 32px;
+  height: 32px;
+  background: #FFFFFF;
+  border: 2px solid #000000;
+  box-shadow: 3px 3px 0 0 #000000;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--bg-secondary);
-  color: var(--text-main);
+  color: #000;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: all 0.1s ease;
   -webkit-app-region: no-drag;
 }
 
 .win-btn:hover {
-  background: var(--color-yellow);
+  transform: translate(1px, 1px);
+  box-shadow: 2px 2px 0 0 #000000;
+  background: #f0f0f0;
+}
+
+.win-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
 }
 
 .win-btn.close:hover {
@@ -251,9 +259,13 @@ nav button:hover {
 
 nav button.active {
   border: 1px solid #000;
-  background: #C1F3D2;
+  background: var(--accent-primary);
   box-shadow: 4px 4px 0 0 #000 inset;
   color: #000;
+}
+
+nav button.active:hover {
+  filter: brightness(0.9);
 }
 
 nav button.active svg {

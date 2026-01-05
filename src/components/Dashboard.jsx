@@ -12,6 +12,7 @@ import {
 import AppIcon from './ui/AppIcon';
 import DatePicker from './ui/DatePicker';
 import { BarChart3 } from 'lucide-react';
+import { THEME_COLORS } from '../theme';
 
 const formatDuration = (minutes) => {
     if (!minutes) return '0m';
@@ -41,9 +42,9 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
             categories.forEach(c => map[c.id] = c.color);
         }
         // 如果需要，为旧键名提供后备
-        map['Dev'] = map['dev'] || '#a7f3d0';
-        map['Work'] = map['work'] || '#fde68a';
-        map['Entertainment'] = map['entertainment'] || '#fbcfe8';
+        map['Dev'] = map['dev'] || THEME_COLORS.Dev;
+        map['Work'] = map['work'] || THEME_COLORS.Work;
+        map['Entertainment'] = map['entertainment'] || THEME_COLORS.Entertainment;
         return map;
     }, [categories]);
 
@@ -196,15 +197,13 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', opacity: 0.5, fontWeight: 700 }}>No Data</div>
                     )}
                 </div>
-            </div>
-
-            <div className="charts-row">
-                <div className="chart-card" style={{ height: '350px' }}>
+                {/* Row 3: Charts */}
+                {/* Chart 1: Time Distribution (Span 2) */}
+                <div className="chart-card" style={{ height: '350px', gridColumn: 'span 2' }}>
                     <h4>{t.timeDist}</h4>
                     <ResponsiveContainer width="100%" height="90%">
                         <BarChart data={stats.trend || []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                             <XAxis dataKey="label" stroke="var(--text-main)" fontSize={10} tickLine={false} axisLine={false} fontWeight={700} />
-                            {/* 根据用户请求隐藏 Y 轴标签/线 */}
                             <YAxis width={0} stroke="none" />
                             <Tooltip
                                 contentStyle={{
@@ -218,7 +217,6 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                             {categories && categories.map(cat => (
                                 <Bar key={cat.id} dataKey={cat.id} stackId="a" fill={cat.color} stroke="#000" strokeWidth={1} />
                             ))}
-                            {/* 如果分类逻辑混合，则使用后备条形图 */}
                             {!categories && (
                                 <>
                                     <Bar dataKey="Dev" stackId="a" fill={COLORS.Dev} stroke="#000" strokeWidth={1} />
@@ -229,7 +227,9 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                         </BarChart>
                     </ResponsiveContainer>
                 </div>
-                <div className="chart-card" style={{ height: '350px' }}>
+
+                {/* Chart 2: Energy Radar (Span 1 - Aligns with Top App) */}
+                <div className="chart-card" style={{ height: '350px', gridColumn: 'span 1' }}>
                     <h4>{t.energyRadar}</h4>
                     <ResponsiveContainer width="100%" height="90%">
                         <RadarChart outerRadius="65%" data={radarData}>
@@ -246,8 +246,6 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                                 isAnimationActive={true}
                                 animationDuration={400}
                             />
-                            {/* 修复雷达图比例 */}
-
                         </RadarChart>
                     </ResponsiveContainer>
                 </div>

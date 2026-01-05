@@ -7,14 +7,14 @@
 ---
 
 ## 🚀 当前阶段 (Current Stage)
-- **版本 (Version)**: v3.0 (Tai Replication)
-- **聚焦 (Focus)**: 核心功能复刻 & 长期运行稳定性
+- **版本 (Version)**: v4.0 (Functionality Perfection)
+- **聚焦 (Focus)**: 核心数据能力 & 体验闭环
 - **状态 (Status)**: 
-    - [x] 统计页 (Statistics): 热力图、趋势图、雷达图已实装。
-    - [x] 内存优化: 实现了可见性轮询控制、图标缓存与 DB 紧凑序列化 (v3.1)。
-    - [x] 字体优化: 本地化集成思源黑体与 JetBrains Mono (v3.2)。
-    - [x] 仪表盘重构: 全面对齐 Neubrutalism 设计稿，实现像素级网格对齐 (v3.3)。
-    - [x] 内存泄漏修复: 实现缓存上限、缓冲区保护与定期清理机制，稳定在500MB以内 (v3.4)。
+    - [x] **P1 离线回归弹窗**: 实现闲置检测与活动补录 (v3.5)。
+    - [x] **P2 UI 重构**: 实施 "E-Ink / Paper" 电子墨水主题，统一语义化配色与图标系统 (v3.9)。
+    - [x] **P0 数据导入系统**: 支持 CSV/Excel 历史数据导入与智能去重 (v4.0)。
+    - [ ] **P3 网站追踪**: (Planned)
+    - [ ] **P4 目标追踪**: (Planned)
 
 ---
 
@@ -27,23 +27,27 @@
 - **系统层**：Electron (v33+)
 - **追踪引擎**：PowerShell Native Script (Monitor.ps1) - 事件驱动触发，低功耗。
 - **存储中心**：JSON (Low-Code Friendly, 直接读写文本)
-- **用户界面**：React + Recharts (Neubrutalism Style)
+- **数据交换**：Importer Strategy (CSV/XLSX Parser + Deduplication Logic)
+- **用户界面**：React + Recharts (E-Ink Theme)
 
 ## 🎨 特性概览 (Features)
-- **新拟态野兽派 UI**：黑白高对比、硬阴影、大圆角。
+- **电子墨水美学 (E-Ink)**：
+  - 橄榄绿/陶土色/纸白色的功能性配色。
+  - 极简边框与高可读性字体。
+- **智能离线补录**：
+  - 自动检测离座行为，归来时智能询问去向。
+- **无缝数据迁移**：
+  - 兼容 Tai/Seedo 历史数据一键导入。
 - **自适应图标中心**：
   - **动态提取**：自动抓取当前应用图标。
   - **网络兜底**：集成 50+ 常用应用标准图标。
 - **全能仪表盘与统计**：
   - **多维切换**：按天、周、月、年精准回溯。
   - **独立统计页**：深度分析应用使用习惯。
-- **高度自定义**：
-  - **分类管理**：自由创建分类、分配颜色与规则。
-  - **设置中心**：开机自启、睡眠监测、过滤清单管理。
 
 ## 📁 目录蓝图
-- `/electron`: 主进程大脑，负责监控、IPC 通信与设置持久层。
-- `/src`: 渲染进程皮肤，包含 Dashboard, Statistics 与 Settings 组件。
+- `/electron`: 主进程大脑，负责监控、IPC 通信、数据导入导出与设置持久层。
+- `/src`: 渲染进程皮肤，包含 Dashboard, Statistics, Settings 与 ReturnPopup 组件。
 - `/data`: **[核心数据]** 存放本地 JSON 记录 (`db.json`, `settings.json`, `categories.json`)。
 - `/docs`: 精确同步的 PRD、Spec 与变更记录。
 - `/scripts`: 工具箱，含 Excel 导入、批处理等辅助脚本。
@@ -53,3 +57,4 @@
 - **[DR-002] 事件驱动同步**：弃用传统轮询，仅在窗口焦点切换时触发打点。
 - **[DR-003] 三级图标回退**：本地缓存 > 网络库 > 首字母，确保 100% 视觉覆盖。
 - **[DR-004] 独立设置分层**：引入 `settings.js` 管理非业务配置，解耦数据交互。
+- **[DR-005] 批量导入策略**：采用复合键 (`process_time_duration`) 进行 O(1) 查重，支持万级数据秒级导入。

@@ -6,6 +6,7 @@
 */
 import React, { useState, useEffect } from 'react';
 import { Plus, X, Check, Trash2, Edit2 } from 'lucide-react';
+import { THEME_COLORS } from '../theme';
 
 const EMOJI_LIST = [
     '📅', '✅', '❌', '⏰', '🛌', '🧘', '🍳', '🧹',
@@ -21,7 +22,7 @@ const CategoryManager = ({ t, onUpdate }) => {
     const [isEditing, setIsEditing] = useState(null); // ID of category being edited
     const [newCategory, setNewCategory] = useState({
         name: '',
-        color: '#a7f3d0',
+        color: THEME_COLORS.primary,
         iconImage: null,
         description: '',
         iconType: 'emoji', // 'image', 'emoji'
@@ -91,7 +92,7 @@ const CategoryManager = ({ t, onUpdate }) => {
     };
 
     const resetForm = () => {
-        setNewCategory({ name: '', color: '#a7f3d0', iconImage: null, description: '', iconType: 'emoji', iconValue: '📦' });
+        setNewCategory({ name: '', color: THEME_COLORS.primary, iconImage: null, description: '', iconType: 'emoji', iconValue: '📦' });
         setIsEditing(null);
         setShowAdd(false);
         setShowEmojiPicker(false);

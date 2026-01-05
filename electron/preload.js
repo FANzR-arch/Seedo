@@ -34,4 +34,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     minimize: () => ipcRenderer.send('window-minimize'),
     maximize: () => ipcRenderer.send('window-maximize'),
     close: () => ipcRenderer.send('window-close'),
+
+    // Return Popup
+    popupSelectTag: (tag, idleData) => ipcRenderer.send('popup-select-tag', tag, idleData),
+    popupSkip: () => ipcRenderer.send('popup-skip'),
+    popupClose: () => ipcRenderer.send('popup-close'),
+    onIdleData: (callback) => ipcRenderer.on('idle-data', (event, data) => callback(data)),
 });

@@ -28,6 +28,66 @@ class Tracker {
         this.cleanupInterval = setInterval(() => {
             this.cleanupCaches();
         }, 3600000);
+
+        // Idle Detection
+        this.lastIdleTime = 0;
+        this.idleStartTime = null;
+        this.lastIdleDuration = 0;
+        this.idleScriptPath = path.join(__dirname, 'get_idle_time.ps1');
+        this.idleCheckInterval = null;
+    }
+
+    startIdleMonitor() {
+        // Check idle every 6 seconds to reduce resource usage
+        this.idleCheckInterval = setInterval(() => {
+            this.checkIdleStatus();
+        }, 6000);
+    }
+
+    checkIdleStatus() {
+        const { spawn } = require('child_process');
+        const ps = spawn('powershell', [
+            '-ExecutionPolicy', 'Bypass',
+            '-File', this.idleScriptPath
+        ], { windowsHide: true });
+
+        let output = '';
+        ps.stdout.on('data', (data) => {
+            output += data.toString();
+        });
+
+        ps.on('close', () => {
+            const idleSeconds = parseInt(output.trim()) || 0;
+            const IDLE_THRESHOLD = 900; // 15 minutes
+
+            // State Transition: Active -> Idle
+            // If idle time exceeds threshold and we haven't marked start time yet
+            if (idleSeconds > IDLE_THRESHOLD && !this.idleStartTime) {
+                this.idleStartTime = new Date(Date.now() - idleSeconds * 1000).toISOString();
+                this.lastIdleDuration = idleSeconds; // Track max idle time
+                console.log(`[IDLE] User went idle at ${this.idleStartTime}`);
+            } else if (idleSeconds > IDLE_THRESHOLD && this.idleStartTime) {
+                // Update max duration while staying in idle
+                this.lastIdleDuration = idleSeconds;
+            }
+
+            // State Transition: Idle -> Active
+            // If idle time drops near 0 (user active) AND we were previously idle
+            if (idleSeconds < 10 && this.idleStartTime) {
+                // User allowed back within small buffer
+                console.log(`[IDLE] User returned after ${Math.round(this.lastIdleDuration / 60)}min`);
+
+                // Trigger popup
+                const returnPopup = require('./return-popup');
+                returnPopup.showReturnPopup(this.idleStartTime, this.lastIdleDuration);
+
+                // Reset State
+                this.idleStartTime = null;
+                this.lastIdleDuration = 0;
+            }
+
+            this.lastIdleTime = idleSeconds;
+        });
     }
 
     cleanupCaches() {
@@ -88,6 +148,9 @@ class Tracker {
             console.log(`[TRACKER] Monitor exited with code ${code}. Restarting in 3s...`);
             setTimeout(() => this.start(), 3000);
         });
+
+        // Start idle monitoring
+        this.startIdleMonitor();
     }
 
     handleWinEvent(event) {
@@ -194,6 +257,10 @@ class Tracker {
         if (this.cleanupInterval) {
             clearInterval(this.cleanupInterval);
             this.cleanupInterval = null;
+        }
+        if (this.idleCheckInterval) {
+            clearInterval(this.idleCheckInterval);
+            this.idleCheckInterval = null;
         }
         if (this.monitorProcess) {
             this.monitorProcess.kill();

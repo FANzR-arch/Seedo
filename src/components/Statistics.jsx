@@ -4,13 +4,14 @@
 [POS]    ：New main view component
 [DECISION]：Separated from Dashboard to focus on long-term analysis. Optimized for memory by using visibility detection in App.jsx to pause background rendering.
 */
+import { THEME_COLORS } from '../theme';
 import React, { useMemo, useState, useEffect } from 'react';
 import {
     BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
     Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis
 } from 'recharts';
 
-const Statistics = ({ stats, categories, t, lang, heatmapMode }) => {
+const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode }) => {
     const [heatmapData, setHeatmapData] = useState({});
     const [dayData, setDayData] = useState([]);
     const [maxVal, setMaxVal] = useState(0);
@@ -21,9 +22,9 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode }) => {
         if (categories && Array.isArray(categories)) {
             categories.forEach(c => map[c.id] = c.color);
         }
-        map['Dev'] = map['dev'] || '#a7f3d0';
-        map['Work'] = map['work'] || '#fde68a';
-        map['Entertainment'] = map['entertainment'] || '#fbcfe8';
+        map['Dev'] = map['dev'] || THEME_COLORS.Dev;
+        map['Work'] = map['work'] || THEME_COLORS.Work;
+        map['Entertainment'] = map['entertainment'] || THEME_COLORS.Entertainment;
         return map;
     }, [categories]);
 
@@ -131,10 +132,10 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode }) => {
                     return (
                         <div key={h} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
                             <div
-                                title={`${hLabel}:00 - ${(val / 60).toFixed(0)}m`}
+                                title={`${hLabel}:00 - ${(val / 60).toFixed(0)} m`}
                                 style={{
                                     width: '100%',
-                                    height: `${height}%`,
+                                    height: `${height}% `,
                                     background: val > 0 ? getColorLevel(val) : 'var(--bg-tertiary)',
                                     borderRadius: '0px',
                                     transition: 'height 0.3s ease'
@@ -167,7 +168,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode }) => {
                     return (
                         <div key={k} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
                             <div
-                                title={`${k}: ${(val / 60).toFixed(0)}m`}
+                                title={`${k}: ${(val / 60).toFixed(0)} m`}
                                 style={{
                                     width: '40px',
                                     height: '40px',
@@ -213,7 +214,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode }) => {
                         return (
                             <div
                                 key={k}
-                                title={`${k}: ${(val / 60).toFixed(0)}m`}
+                                title={`${k}: ${(val / 60).toFixed(0)} m`}
                                 style={{
                                     aspectRatio: '1',
                                     background: getColorLevel(val),
@@ -261,7 +262,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode }) => {
                     const val = heatmapData[k] || 0;
                     const h = Math.floor(val / 3600);
                     const m = Math.floor((val % 3600) / 60);
-                    const title = `${k}: ${h}h ${m}m`;
+                    const title = `${k}: ${h}h ${m} m`;
 
                     // Month Border Logic: If this day is the 1st of a month, maybe highlight?
                     // Or we just rely on standard look.
@@ -290,8 +291,24 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode }) => {
 
     const renderHeatmap = () => (
         <div className="brutalist-card" style={{ padding: '24px', overflowX: 'auto', minHeight: '220px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
                 <h3 style={{ fontWeight: 800 }}>{t.activityHeatmap} ({heatmapMode.toUpperCase()})</h3>
+
+                {/* TimeTabs for Statistics */}
+                <div className="time-tabs-container" style={{ width: '280px', height: '36px' }}>
+                    <div className="time-tabs" style={{ display: 'flex', width: '100%', height: '100%', borderRadius: 0 }}>
+                        {['day', 'week', 'month', 'year'].map(range => (
+                            <button
+                                key={range}
+                                style={{ flex: 1, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                className={heatmapMode === range ? 'active' : ''}
+                                onClick={() => setHeatmapMode(range)}
+                            >
+                                {t[range] || range.charAt(0).toUpperCase() + range.slice(1)}
+                            </button>
+                        ))}
+                    </div>
+                </div>
             </div>
 
             <div style={{ marginTop: '10px' }}>
