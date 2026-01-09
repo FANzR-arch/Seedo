@@ -1,5 +1,10 @@
 # Changelog
 
+## [4.1.0-planned]
+- **feat(viz)**: 仪表盘对接 Rust 数据，支持"聚焦刷新"。
+- **feat(data)**: 启动自动迁移旧版 JSON 数据至 SQLite。
+- **feat(privacy)**: 黑名单模式记录完整 Window Title 和 URL。
+
 ## [4.0.0-draft] - 2026-01-09
 ### Planned (Documentation Locked)
 - **全域数据追踪 (Omni-Tracking)**:

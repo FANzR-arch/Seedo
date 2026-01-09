@@ -13,6 +13,21 @@ const returnPopup = require('./return-popup');
 const isDev = process.env.NODE_ENV === 'development';
 
 let mainWindow;
+
+// Listen to Sidecar
+sidecar.onMessage = (msg) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+        // Forward to frontend
+        // If msg.result is the stats array
+        mainWindow.webContents.send('data-update', {
+            stats: msg.result,
+            // Mock other fields expected by frontend
+            categories: {},
+            hourly: new Array(24).fill(0),
+            total: msg.result.reduce((acc, cur) => acc + cur.duration, 0)
+        });
+    }
+};
 let tray;
 
 function createWindow() {
@@ -57,6 +72,13 @@ function createWindow() {
         if (isDev && errorCode === -106) {
             console.error('Connection refused. Is Vite dev server running?');
         }
+    });
+
+    // Focus Refresh (v4.1)
+    mainWindow.on('focus', () => {
+        // Send async request to Rust
+        // We'll broadcast the result to renderer when it arrives
+        sidecar.send('get_today_stats');
     });
 
     mainWindow.on('closed', () => {

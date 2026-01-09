@@ -6,6 +6,8 @@
 */
 mod db;
 mod monitor;
+mod legacy_import;
+mod browser; // [NEW]
 
 use std::io::{self, BufRead, Write};
 use std::sync::{Arc, Mutex};
@@ -35,9 +37,27 @@ struct ResponseError {
     message: String,
 }
 
+// ...
+
+
 fn main() {
     // 1. Initialize DB
     let db = Arc::new(Mutex::new(Database::init("seedo.db").expect("Failed to init DB")));
+
+    // 1.5 Legacy Migration (Auto)
+    // Assuming data/db.json relative to execute path
+    // In production, execute path is resources/, data/ is parallel?
+    // In dev, execute path is target/release/, data/ is ../../data/
+    // Let's try flexible paths or just hardcode for dev MVP.
+    let legacy_paths = ["data/db.json", "../../data/db.json", "../data/db.json"];
+    for path in legacy_paths.iter() {
+        if std::path::Path::new(path).exists() {
+            let _ = legacy_import::migrate(&db, path);
+            break; 
+        }
+    }
+
+    // 2. Start Monitor
 
     // 2. Start Monitor
     let monitor = Monitor::new(db.clone());
@@ -70,11 +90,17 @@ fn main() {
     }
 }
 
-fn process_request(req: Request, _db: &Arc<Mutex<Database>>) {
-    // Mock Response
+fn process_request(req: Request, db: &Arc<Mutex<Database>>) {
+    let result = match req.method.as_str() {
+        "get_today_stats" => {
+             db.lock().unwrap().get_today_stats().unwrap_or(serde_json::json!([]))
+        },
+        _ => serde_json::json!({ "status": "ok", "echo": req.method })
+    };
+
     let response = Response {
         jsonrpc: "2.0".to_string(),
-        result: Some(serde_json::json!({ "status": "ok", "echo": req.method })),
+        result: Some(result),
         error: None,
         id: req.id,
     };

@@ -16,6 +16,10 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use crate::db::Database;
+use crate::browser;
+
+// [NEW] Blacklist Configuration
+const BLACKLIST: &[&str] = &["bank", "password", "porn", "wallet", "secret"];
 
 pub struct Monitor {
     db: Arc<Mutex<Database>>,
@@ -82,7 +86,7 @@ fn get_foreground_info() -> (String, String, Option<String>) {
         // 1. Get Window Title
         let mut title_buf = [0u16; 512];
         let len = GetWindowTextW(hwnd, &mut title_buf);
-        let title = String::from_utf16_lossy(&title_buf[..len as usize]);
+        let mut title = String::from_utf16_lossy(&title_buf[..len as usize]);
 
         // 2. Get Process Name
         let mut process_id = 0;
@@ -91,21 +95,42 @@ fn get_foreground_info() -> (String, String, Option<String>) {
         
         let mut process_name = "Unknown".to_string();
         if let Ok(handle) = process_handle {
-             // TODO: Need Psapi or ToolHelp to get name from handle. 
-             // For MVP simplification: use window title or enhance later.
-             // Actually, let's try to get it properly using a simpler approach later if needed.
-             // For now, we'll placeholder.
-             // Correction: To get process name easily without extra deps, we might need to add `Win32_System_ProcessStatus` to Cargo.toml
              process_name = format!("Process_{}", process_id);
         }
 
-        // 3. Web Tracking (Simulated/Placeholder for now as UIAutomation is complex)
-        let url = if title.contains("Google Chrome") || title.contains("Edge") {
-             // get_browser_url(hwnd) // Requires complex UIA implementation
-             Some("https://detected.url".to_string()) 
-        } else {
-            None
-        };
+        // 3. Web Tracking (Precision)
+        let mut url = None;
+        if title.contains("Google Chrome") || title.contains("Edge") {
+             url = browser::get_url(hwnd);
+        }
+
+        // 4. Privacy Shield (Blacklist)
+        let mut sensitive = false;
+        
+        // Check Title
+        for &keyword in BLACKLIST {
+            if title.to_lowercase().contains(keyword) {
+                sensitive = true;
+                break;
+            }
+        }
+        
+        // Check URL
+        if !sensitive {
+            if let Some(ref u) = url {
+                for &keyword in BLACKLIST {
+                    if u.to_lowercase().contains(keyword) {
+                        sensitive = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if sensitive {
+            title = "Restricted Content".to_string();
+            url = None; // Hide URL completely
+        }
 
         (process_name, title, url)
     }

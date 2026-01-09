@@ -27,8 +27,32 @@ function start() {
         sidecarProcess = spawn(binaryPath);
 
         sidecarProcess.stdout.on('data', (data) => {
-            console.log(`[Sidecar Output]: ${data}`);
-            // TODO: Parse JSON-RPC 2.0 notifications here
+            const str = data.toString().trim();
+            // Might receive multiple lines
+            str.split('\n').forEach(line => {
+                if (!line) return;
+                try {
+                    const msg = JSON.parse(line);
+                    // Broadcast to renderer if it's a result
+                    // For now, assume any result with `duration` in it is today-stats
+                    // Better: check ID or map IDs.
+                    // For MVP: blindly forward details to renderer.
+
+                    if (msg.result && Array.isArray(msg.result)) {
+                        // Assumption: this is the payload for 'today-stats'
+                        // Need access to mainWindow to send.
+                        // Refactor: allow registering callback or pass mainWindow to start
+
+                        // Quick fix: emit global event or require main?
+                        // Better: `sidecar.on('message', ...)` in main.js
+                        if (module.exports.onMessage) {
+                            module.exports.onMessage(msg);
+                        }
+                    }
+                } catch (e) {
+                    console.log(`[Sidecar Raw]: ${line}`);
+                }
+            });
         });
 
         sidecarProcess.stderr.on('data', (data) => {
@@ -66,4 +90,4 @@ function send(method, params = {}) {
     sidecarProcess.stdin.write(request + '\n');
 }
 
-module.exports = { start, stop, send };
+module.exports = { start, stop, send, onMessage: null };

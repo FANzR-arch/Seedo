@@ -60,4 +60,35 @@ impl Database {
         )?;
         Ok(())
     }
+
+    pub fn get_today_stats(&self) -> Result<serde_json::Value> {
+        let now = Local::now();
+        let start_of_day = now.date_naive().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp();
+
+        let mut stmt = self.conn.prepare(
+            "SELECT process_name, SUM(duration) as total_seconds
+             FROM activities
+             WHERE start_time >= ?1
+             GROUP BY process_name
+             ORDER BY total_seconds DESC"
+        )?;
+
+        let rows = stmt.query_map([start_of_day], |row| {
+             Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, i64>(1)?
+            ))
+        })?;
+
+        let mut stats = Vec::new();
+        for row in rows {
+            let (name, duration) = row?;
+            stats.push(serde_json::json!({
+                "processName": name, // Keep camelCase for frontend compatibility
+                "duration": duration
+            }));
+        }
+
+        Ok(serde_json::json!(stats))
+    }
 }

@@ -9,11 +9,11 @@
 ### 1.1 进程通信 (IPC Protocol)
 - **模式**: Stdio (Standard Input/Output).
 - **格式**: JSON-RPC 2.0.
-- **通道**:
-    - `Electron -> Rust`: 发送命令 (e.g., `{"jsonrpc": "2.0", "method": "get_today_stats", "id": 1}`)
-    - `Rust -> Electron`:
-        - 响应 (Response): `{"jsonrpc": "2.0", "result": {...}, "id": 1}`
-        - 通知 (Notification): `{"jsonrpc": "2.0", "method": "activity_update", "params": {...}}` (无 ID)
+- **核心命令**:
+    - `get_today_stats`: 前端 `onFocus` 时调用，获取今日分类统计。
+    - `sync_legacy_data`: 启动时调用，触发迁移。
+    - `update_config`: 更新黑名单列表。
+    - `Notification::activity_changed`: (Optional) 仅在调试模式下推送，生产环境由前端主动拉取。
 
 ### 1.2 数据存储 (SQLite)
 放弃 JSON 文本存储，迁移至 SQLite。
@@ -72,11 +72,21 @@ CREATE TABLE apps (
     - 触发 `UIAutomation` Walker，查找 `Address Bar`。
     - **Privacy**: 匹配黑名单 -> 脱敏 -> 存库。
 
-## 4. 迁移计划 (Migration)
-1. **环境准备**: 安装 Rust (`rustup`).
-2. **Sidecar 开发**: 初始化 `seedo-core` crate.
-3. **数据迁移**: 编写脚本将旧 `db.json` -> `sqlite.db`.
-4. **前端适配**: 重写 `electron/ipc.js`，从调用 Node 逻辑改为读写 Stdio.
+## 4. 迁移计划 (Migration Strategy)
+### 4.1 json-to-sqlite (Auto on Startup)
+- **Rust 模块**: `legacy_import.rs`.
+- **流程**:
+    1. `main.rs` 启动时，检查 `data/db.json`。
+    2. 若存在 `db.json` 且无 `seedo.db` (或标志位):
+    3. 解析 JSON 数组，分批 (Batch Size: 1000) 插入 `activities` 表。
+    4. 转换规则:
+        - `duration` -> (Calculating `end_time` based on accumulation).
+        - `appName` -> `process_name`.
+    5. 完成后 `fs::rename("db.json", "db.json.bak")`.
+
+### 4.2 前端适配
+- `electron/main.js` 监听 `browser-window-focus` 事件，发送 `get_today_stats` IPC 请求。
+- Dashboard 组件移除 `setInterval` 轮询，改为被动接收 props 更新。
 
 ## 5. 验收标准
 - [ ] 连续运行 24h，Rust 进程内存不随时间增长。

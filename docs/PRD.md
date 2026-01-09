@@ -56,7 +56,30 @@
     - **雷达图**: 技能/兴趣分布（Dev vs Design vs Entertainment）。
     - **桑基图 (Sankey)**: (后期规划) 时间流向分析。
 
-## 4. 非功能性需求 (NFR)
+## 4.1 核心数据与可视化 (v4.1)
+> **Goal**: 让数据“看得见”（前端对接）且“看得懂”（高精度追踪+历史迁移）。
+
+### 4.1.1 仪表盘可视化 (Dashboard)
+- **刷新机制**: **聚焦刷新 (Focus Refresh)**。仅当 Seedo 窗口获得焦点时，前端才向 Rust 请求最新数据。后台保持静默记录，减少 IPC 开销。
+- **展示内容**:
+    - "今日概览": 实时同步 Rust 统计的今日总时长。
+    - "时间轴": (Placeholder) 稍后对接。
+
+### 4.1.2 隐私与追踪精度 (Tracking & Privacy)
+- **追踪粒度**: 全量记录。包括 `Window Title` 和 `Browser URL` (e.g. "Github - seedo/PRD.md").
+- **隐私策略**: **黑名单模式 (Blacklist)**。
+    - 默认记录所有内容。
+    - 用户配置 `blacklist` (e.g., ["bank", "password"])，匹配到的 Title/URL 将被脱敏为 "Restricted".
+
+### 4.1.3 历史数据迁移 (Legacy Migration)
+- **触发时机**: **App 启动自动迁移 (Auto-Migration)**。
+- **逻辑**:
+    1. Rust 启动时检查是否存在 `data/db.json`。
+    2. 如果存在且未迁移，阻塞式读取并转换至 `sqlite.db`。
+    3. 成功后，将旧文件重命名为 `db.json.bak`。
+    4. 只有迁移完成后，才允许 App 进入主界面。
+
+## 5. 项目规划 (Roadmap)
 - **性能**: CPU < 1%, 内存 < 100MB (常驻)。
 - **网络**: 
     - 核心记录功能 **完全离线**。
