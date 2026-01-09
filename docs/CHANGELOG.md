@@ -1,25 +1,22 @@
 # Changelog
 
-## [4.0-planning] - 2026-01-05
-### Planned
-- **数据互联 (Data Interop)**:
-    - 数据导入：支持从 Tai CSV/XLSX 导入历史数据，带去重逻辑
-    - 数据导出：导出为 CSV/XLSX 格式，兼容 Excel 2019+
-- **网站追踪 (Web Tracking)**:
-    - 域名级别追踪（github.com, bilibili.com）
-    - 3秒低频轮询，性能熔断机制
-- **离线补偿 (Return Popup)**:
-    - 离座>5分钟回归时弹窗
-    - 自定义快捷标签（健身、手机、社交、灵感）
-    - 15秒倒计时自动关闭
-- **目标追踪 (Goal Tracking)**:
-    - 每周/每月目标设置
-    - Dashboard 进度卡片展示
-    - 应用内轻量提醒
+## [4.0.0-draft] - 2026-01-09
+### Planned (Documentation Locked)
+- **全域数据追踪 (Omni-Tracking)**:
+    - [New] **Web Precision**: 浏览器 (Chrome/Edge) 域名+标题级追踪。
+    - [New] **Privacy Shield**: 支持敏感词/域名黑名单（如 Bank, Pay），自动脱敏记录。
+- **智能洞察 (AI Insights)**:
+    - [New] **Cloud Weekly Report**: 基于 DeepSeek API (Optional) 的周报生成。
+- **目标系统 (Goal System)**:
+    - [New] **Anti-Addiction**: “限制型”目标（如游戏 < 5h），超时强提醒。
+    - [New] **Investment**: “投入型”目标（如开发 > 40h），可视化进度。
+- **数据互联**:
+    - [Update] 确定本地无限存储策略。
+    - [Update] 确认暂无移动端计划。
 
 ### Notes
-- 基于用户访谈确定优先级：P0(数据导入) > P1(离线弹窗) > P2(网站追踪) > P3(数据导出) > P4(目标追踪)
-- 预计工期：8周
+- PRD & Spec 已更新至 v4.0。
+- 技术决策：Web 采用 UIAutomation；AI 采用云端 API (Opt-in)。
 
 
 ## [3.2] - 2026-01-04

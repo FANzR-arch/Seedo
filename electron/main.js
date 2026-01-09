@@ -6,7 +6,8 @@
 */
 const { app, BrowserWindow, ipcMain, Tray, Menu } = require('electron');
 const path = require('path');
-const tracker = require('./tracker');
+const sidecar = require('./sidecar'); // [NEW] Sidecar Manager
+// const tracker = require('./tracker'); // [DEPRECATED]
 const memoryMonitor = require('./memory-monitor');
 const returnPopup = require('./return-popup');
 const isDev = process.env.NODE_ENV === 'development';
@@ -100,8 +101,9 @@ app.whenReady().then(() => {
     createWindow();
     createTray();
 
-    // 启动追踪器
-    tracker.start();
+    // 启动追踪器 (Sidecar)
+    // tracker.start();
+    sidecar.start();
 
     // 启动内存监控
     memoryMonitor.startMonitoring();
@@ -114,7 +116,8 @@ app.whenReady().then(() => {
 // Clean Exit
 app.on('will-quit', () => {
     console.log('App closing, flushing data...');
-    tracker.stop();
+    sidecar.stop();
+    // tracker.stop();
     require('./db').flushData();
 });
 
