@@ -1,5 +1,17 @@
+/*
+[INPUT]  : Stdin (JSON-RPC 2.0 Requests)
+[OUTPUT] : Stdout (JSON-RPC 2.0 Responses)
+[POS]    : Sidecar Entry Point
+[DECISION]: 使用单线程 event loop 模型处理 IPC，简单可靠且易于调试。
+*/
+mod db;
+mod monitor;
+
 use std::io::{self, BufRead, Write};
+use std::sync::{Arc, Mutex};
 use serde::{Deserialize, Serialize};
+use crate::db::Database;
+use crate::monitor::Monitor;
 
 #[derive(Serialize, Deserialize, Debug)]
 struct Request {
@@ -24,7 +36,14 @@ struct ResponseError {
 }
 
 fn main() {
-    // Basic Stdio Loop
+    // 1. Initialize DB
+    let db = Arc::new(Mutex::new(Database::init("seedo.db").expect("Failed to init DB")));
+
+    // 2. Start Monitor
+    let monitor = Monitor::new(db.clone());
+    monitor.start();
+
+    // 3. IPC Loop
     let stdin = io::stdin();
     let mut handle = stdin.lock();
     let mut buffer = String::new();
@@ -37,9 +56,8 @@ fn main() {
                 let input = buffer.trim();
                 if input.is_empty() { continue; }
                 
-                // Echo for now (MVP)
                 if let Ok(req) = serde_json::from_str::<Request>(input) {
-                    process_request(req);
+                    process_request(req, &db);
                 } else {
                     eprintln!("Invalid JSON: {}", input);
                 }
@@ -52,7 +70,7 @@ fn main() {
     }
 }
 
-fn process_request(req: Request) {
+fn process_request(req: Request, _db: &Arc<Mutex<Database>>) {
     // Mock Response
     let response = Response {
         jsonrpc: "2.0".to_string(),

@@ -6,4 +6,10 @@ data/*
 !data/.folder.md
 !data/.keep
 *.sqlite
+*.db
+*.exe
 .env
+
+# Rust
+src-native/target/
+

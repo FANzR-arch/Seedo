@@ -1,3 +1,9 @@
+/**
+ * [INPUT]  : Electron Main Process Events
+ * [OUTPUT] : Rust Sidecar Process & IPC Messages
+ * [POS]    : Electron <-> Rust Bridge
+ * [DECISION]: 使用 Node.js spawn 管理子进程，通过 Stdio 管道通信，避免引入复杂 HTTP/Socket 依赖。
+ */
 const { spawn } = require('child_process');
 const path = require('path');
 const { app } = require('electron');

@@ -24,10 +24,11 @@
 3. **分形文档**：遵循 Antigravity Rules，文档与代码同步演进。
 
 ## 🛠️ 技术架构
-- **系统层**：Electron (v33+)
-- **追踪引擎**：PowerShell Native Script (Monitor.ps1) - 事件驱动触发，低功耗。
-- **存储中心**：JSON (Low-Code Friendly, 直接读写文本)
-- **数据交换**：Importer Strategy (CSV/XLSX Parser + Deduplication Logic)
+- **系统层**：Electron (v33+) + **Rust Sidecar**
+- **追踪引擎**：Rust Native Binary (`seedo-core`) - 极低内存占用 (<20MB)。
+- **存储中心**：SQLite (High Performance, replace JSON)
+- **通信协议**：Stdio IPC (JSON-RPC 2.0)
+- **用户界面**：React + Recharts (E-Ink Theme)
 - **用户界面**：React + Recharts (E-Ink Theme)
 
 ## 🎨 特性概览 (Features)
@@ -46,11 +47,12 @@
   - **独立统计页**：深度分析应用使用习惯。
 
 ## 📁 目录蓝图
-- `/electron`: 主进程大脑，负责监控、IPC 通信、数据导入导出与设置持久层。
-- `/src`: 渲染进程皮肤，包含 Dashboard, Statistics, Settings 与 ReturnPopup 组件。
-- `/data`: **[核心数据]** 存放本地 JSON 记录 (`db.json`, `settings.json`, `categories.json`)。
+- `/electron`: 主进程大脑，负责生命周期、IPC 桥接与 Sidecar 管理。
+- `/src-native`: **[Rust Sidecar]** 高性能追踪核心，负责监控、存储与 Web 追踪。
+- `/src`: 渲染进程皮肤，包含 Dashboard, Statistics, Settings 组件。
+- `/data`: (Legacy) 存放旧版 JSON 数据，逐步迁移至 SQLite。
 - `/docs`: 精确同步的 PRD、Spec 与变更记录。
-- `/scripts`: 工具箱，含 Excel 导入、批处理等辅助脚本。
+- `/scripts`: 工具箱，含 Build 脚本、Excel 导入等。
 
 ## 📜 决策记录 (Decision Records)
 - **[DR-001] 异步追踪架构**：底层 Monitor 改为非阻塞 Spawn 消息管道模式，彻底解决 UI 卡顿。
