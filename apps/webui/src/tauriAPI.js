@@ -73,6 +73,17 @@ export const tauriAPI = {
             console.error('[Tauri] save_categories error:', err);
             return false;
         }
+    },
+
+    setCategoryRule: async (appOrDomain, categoryId) => {
+        try {
+            const result = await invoke('set_category_rule', { appOrDomain, categoryId });
+            console.log('[Tauri] set_category_rule result:', result);
+            return result;
+        } catch (err) {
+            console.error('[Tauri] set_category_rule error:', err);
+            return false;
+        }
     }
 };
 

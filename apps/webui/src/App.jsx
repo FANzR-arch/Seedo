@@ -43,7 +43,8 @@ function App() {
 
     useEffect(() => {
         fetchCategories();
-    }, []);
+    }, [activeTab]); // Reload when switching tabs
+
 
     // Sync timeRange with heatmapMode when in statistics view
     useEffect(() => {
@@ -218,21 +219,24 @@ function App() {
             </div>
 
             {/* Title Bar - Simplified */}
-            <div className="title-bar" style={{
-                borderBottom: 'none',
-                height: '32px',
-                paddingTop: '8px'
+            {/* Title Bar - Simplified */}
+            <div className="title-bar" data-tauri-drag-region style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                right: 0,
+                height: '40px',
+                zIndex: 9998, // Below controls, above content
+                borderBottom: 'none'
             }}>
-                {/* Logo or Title if needed, currently sidebar has logo. Let's keep it clean or just show title if sidebar collapsed. Sidebar is always visible so maybe empty title bar area for drag?
-                    Actually, we need the drag region.
-                */}
+                {/* Drag Region */}
             </div>
 
             {/* Main Layout */}
             <div className="app-container" onClick={() => setContextMenu(null)}>
                 {renderSidebar()}
 
-                <main className="content">
+                <main className="content" style={{ paddingTop: '48px' }}>
                     {activeTab !== 'dashboard' && (
                         <header className="view-header" style={{ position: 'relative', marginBottom: '24px', alignItems: 'flex-start' }}>
                             <div className="view-title-group" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>

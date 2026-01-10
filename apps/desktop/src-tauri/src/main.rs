@@ -84,6 +84,17 @@ fn save_categories(state: State<AppState>, categories: Vec<serde_json::Value>) -
     }
 }
 
+#[tauri::command]
+fn set_category_rule(state: State<AppState>, app_or_domain: String, category_id: String) -> Result<bool, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.set_category_rule(&app_or_domain, &category_id).map_err(|e| e.to_string())?;
+        Ok(true)
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState { db: Arc::new(Mutex::new(None)) })
@@ -103,7 +114,8 @@ fn main() {
             get_today_stats,
             get_stats_by_range,
             get_categories,
-            save_categories
+            save_categories,
+            set_category_rule
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

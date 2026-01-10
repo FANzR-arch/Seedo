@@ -44,6 +44,7 @@ export const setupMockElectron = async () => {
             // Categories & Settings  
             getCategories: async () => tauriAPI.getCategories(),
             saveCategories: async (cats) => tauriAPI.saveCategories(cats),
+            setCategory: async (appOrDomain, categoryId) => tauriAPI.setCategoryRule(appOrDomain, categoryId),
             getOfflineTags: async () => [],
             saveOfflineTags: async () => true,
 

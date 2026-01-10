@@ -79,6 +79,16 @@ impl DbManager {
             [],
         )?;
         
+        // Category rules table (app_or_domain -> category_id mapping)
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS category_rules (
+                app_or_domain TEXT PRIMARY KEY,
+                category_id TEXT NOT NULL,
+                FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+            )",
+            [],
+        )?;
+        
         Ok(())
     }
     
@@ -124,6 +134,16 @@ impl DbManager {
         tx.commit()?;
         Ok(())
     }
+    
+    pub fn set_category_rule(&self, app_or_domain: &str, category_id: &str) -> Result<()> {
+        let conn = self.connect()?;
+        conn.execute(
+            "INSERT OR REPLACE INTO category_rules (app_or_domain, category_id) VALUES (?1, ?2)",
+            params![app_or_domain, category_id],
+        )?;
+        Ok(())
+    }
+
 
     pub fn insert_events_batch(&self, events: &Vec<Event>) -> Result<usize> {
         let mut conn = self.connect()?;
@@ -201,12 +221,13 @@ impl DbManager {
         
         let conn = self.connect()?;
         
-        // Get per-app stats
+        // Get per-app stats with category info
         let mut stmt = conn.prepare(
-            "SELECT app_or_domain, SUM(end_ts - start_ts) / 1000 as total_duration
-             FROM events 
-             WHERE start_ts >= ?1 AND source = 'desktop'
-             GROUP BY app_or_domain 
+            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category
+             FROM events e
+             LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
+             WHERE e.start_ts >= ?1 AND e.source = 'desktop'
+             GROUP BY e.app_or_domain 
              ORDER BY total_duration DESC"
         )?;
         
@@ -214,11 +235,12 @@ impl DbManager {
             Ok(serde_json::json!({
                 "process_name": row.get::<_, String>(0)?,
                 "total_duration": row.get::<_, i64>(1)?,
-                "category": "Unclassified"
+                "category": row.get::<_, String>(2)?
             }))
         })?;
         
         let stats: Vec<serde_json::Value> = stats_iter.filter_map(|r| r.ok()).collect();
+
         
         // Get hourly distribution
         let mut hourly: Vec<serde_json::Value> = (0..24)
@@ -287,12 +309,13 @@ impl DbManager {
 
         let conn = self.connect()?;
 
-        // 1. Total & App Stats (Same logic)
+        // 1. Total & App Stats with category info
         let mut stmt = conn.prepare(
-            "SELECT app_or_domain, SUM(end_ts - start_ts) / 1000 as total_duration
-             FROM events 
-             WHERE start_ts >= ?1 AND source = 'desktop'
-             GROUP BY app_or_domain 
+            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category
+             FROM events e
+             LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
+             WHERE e.start_ts >= ?1 AND e.source = 'desktop'
+             GROUP BY e.app_or_domain 
              ORDER BY total_duration DESC"
         )?;
         
@@ -300,7 +323,7 @@ impl DbManager {
             Ok(serde_json::json!({
                 "process_name": row.get::<_, String>(0)?,
                 "total_duration": row.get::<_, i64>(1)?,
-                "category": "Unclassified"
+                "category": row.get::<_, String>(2)?
             }))
         })?;
         let stats: Vec<serde_json::Value> = stats_iter.filter_map(|r| r.ok()).collect();
