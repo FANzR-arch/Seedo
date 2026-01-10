@@ -1,10 +1,110 @@
+/*
+[INPUT]  ：Tauri Core, DbManager, Windows API
+[OUTPUT] ：Tauri Application Entry Point
+[POS]    ：Rust Backend Root
+[DECISION]：Use Arc<Mutex<Option<DbManager>>> for thread-safe shared state between UI commands and background collector.
+*/
 #![cfg_attr(
     all(not(debug_assertions), target_os = "windows"),
     windows_subsystem = "windows"
 )]
 
+mod db;
+mod collector;
+mod windows_api;
+
+use crate::db::DbManager;
+use crate::collector::start_collector;
+use tauri::{Manager, State};
+use std::sync::{Arc, Mutex};
+
+struct AppState {
+    db: Arc<Mutex<Option<DbManager>>>,
+}
+
+#[tauri::command]
+fn list_events(state: State<AppState>) -> Result<Vec<db::Event>, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.list_events(50).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn debug_insert_fake_data(state: State<AppState>) -> Result<String, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.debug_insert_fake_data().map_err(|e| e.to_string())?;
+        Ok("Inserted fake data".to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn get_today_stats(state: State<AppState>) -> Result<serde_json::Value, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.get_today_stats().map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn get_stats_by_range(state: State<AppState>, range: String) -> Result<serde_json::Value, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.get_stats_by_range(&range).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn get_categories(state: State<AppState>) -> Result<Vec<serde_json::Value>, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.get_categories().map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn save_categories(state: State<AppState>, categories: Vec<serde_json::Value>) -> Result<bool, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.save_categories(categories).map_err(|e| e.to_string())?;
+        Ok(true)
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
+        .manage(AppState { db: Arc::new(Mutex::new(None)) })
+        .setup(|app| {
+            let db_manager = DbManager::new(app.handle());
+            let state = app.state::<AppState>();
+            *state.db.lock().unwrap() = Some(db_manager);
+            
+            // Start activity collector
+            start_collector(Arc::clone(&state.db));
+            
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            list_events, 
+            debug_insert_fake_data, 
+            get_today_stats,
+            get_stats_by_range,
+            get_categories,
+            save_categories
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

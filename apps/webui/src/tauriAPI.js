@@ -1,0 +1,82 @@
+/*
+[INPUT]  ：@tauri-apps/api/core, Rust Backend Commands
+[OUTPUT] ：Unified Frontend API for Tauri
+[POS]    ：Frontend <-> Backend Bridge
+[DECISION]：Encapsulate all Tauri invoke calls here to keep UI components unaware of IPC details.
+*/
+import { invoke } from '@tauri-apps/api/core';
+
+// Tauri Command Adapter
+export const tauriAPI = {
+    // Database Commands
+    listEvents: async () => {
+        try {
+            const result = await invoke('list_events');
+            console.log('[Tauri] list_events result:', result);
+            return result;
+        } catch (err) {
+            console.error('[Tauri] list_events error:', err);
+            return [];
+        }
+    },
+
+    debugInsertFakeData: async () => {
+        try {
+            const result = await invoke('debug_insert_fake_data');
+            console.log('[Tauri] debug_insert_fake_data result:', result);
+            return result;
+        } catch (err) {
+            console.error('[Tauri] debug_insert_fake_data error:', err);
+            return null;
+        }
+    },
+
+    getTodayStats: async () => {
+        try {
+            const result = await invoke('get_today_stats');
+            console.log('[Tauri] get_today_stats result:', result);
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_today_stats error:', err);
+            return { stats: [], categories: {}, hourly: [], total: 0 };
+        }
+    },
+
+    getStatsByRange: async (range) => {
+        try {
+            const result = await invoke('get_stats_by_range', { range });
+            console.log('[Tauri] get_stats_by_range result:', result);
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_stats_by_range error:', err);
+            return { stats: [], categories: {}, trend: [], total: 0 };
+        }
+    },
+
+    getCategories: async () => {
+        try {
+            const result = await invoke('get_categories');
+            console.log('[Tauri] get_categories result:', result);
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_categories error:', err);
+            return [];
+        }
+    },
+
+    saveCategories: async (categories) => {
+        try {
+            const result = await invoke('save_categories', { categories });
+            console.log('[Tauri] save_categories result:', result);
+            return result;
+        } catch (err) {
+            console.error('[Tauri] save_categories error:', err);
+            return false;
+        }
+    }
+};
+
+// Expose to window for debugging
+if (typeof window !== 'undefined') {
+    window.tauriAPI = tauriAPI;
+}

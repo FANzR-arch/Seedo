@@ -7,9 +7,14 @@
 ---
 
 ## 🚀 当前阶段 (Current Stage)
-- **版本 (Version)**: v4.0 (Functionality Perfection)
-- **聚焦 (Focus)**: 核心数据能力 & 体验闭环
+- **版本 (Version)**: v4.1 (Tauri Migration Phase)
+- **聚焦 (Focus)**: 可以在 Windows 上稳定运行的基础版本
 - **状态 (Status)**: 
+    - [x] **Core**: Tauri 2 + React Monorepo 架构搭建完成
+    - [x] **Backend**: Rust 采集器 + SQLite 存储实现
+    - [x] **Frontend**: 每日数据与活动列表展示修复
+    - [ ] **P0**: 完整统计分析（周/月/年）
+    - [ ] **P1**: 托盘与自动启动支持
     - [x] **P1 离线回归弹窗**: 实现闲置检测与活动补录 (v3.5)。
     - [x] **P2 UI 重构**: 实施 "E-Ink / Paper" 电子墨水主题，统一语义化配色与图标系统 (v3.9)。
     - [x] **P0 数据导入系统**: 支持 CSV/Excel 历史数据导入与智能去重 (v4.0)。
@@ -24,11 +29,10 @@
 3. **分形文档**：遵循 Antigravity Rules，文档与代码同步演进。
 
 ## 🛠️ 技术架构
-- **系统层**：Electron (v33+)
-- **追踪引擎**：JavaScript Tracker (Stable Mode) - *Rust Sidecar (Standby/Dev)*
-- **存储中心**：JSON (Legacy) / SQLite (Planned Migration)
-- **存储中心**：SQLite (High Performance, replace JSON)
-- **通信协议**：Stdio IPC (JSON-RPC 2.0)
+- **系统层**：Tauri v2 (Rust Core)
+- **追踪引擎**：Rust Native Collector (High Performance)
+- **存储中心**：SQLite (Local Database)
+- **通信协议**：Tauri IPC (Invoke/Event)
 - **用户界面**：React + Recharts (E-Ink Theme)
 - **用户界面**：React + Recharts (E-Ink Theme)
 

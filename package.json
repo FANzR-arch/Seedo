@@ -1,37 +1,17 @@
 {
-  "name": "20251231_seedo",
-  "version": "3.9.0",
-  "description": "",
-  "main": "electron/main.js",
+  "name": "seedo-monorepo",
+  "version": "4.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
   "scripts": {
-    "dev": "concurrently \"npm run vite-dev\" \"npm run electron-dev\"",
-    "build-native": "cd src-native && cargo build --release",
-    "vite-dev": "vite",
-    "electron-dev": "wait-on http://localhost:3000 && cross-env NODE_ENV=development electron ."
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "type": "commonjs",
-  "dependencies": {
-    "@fontsource/jetbrains-mono": "^5.2.8",
-    "@fontsource/lxgw-wenkai": "^5.2.5",
-    "@fontsource/noto-sans-sc": "^5.2.8",
-    "electron": "^33.2.1",
-    "exceljs": "^4.4.0",
-    "lucide-react": "^0.462.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "recharts": "^3.6.0"
+    "dev:web": "npm run dev --workspace=seedo-webui",
+    "dev:desktop": "npm run tauri dev --workspace=seedo-desktop",
+    "build": "npm run build --workspaces",
+    "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,md}\""
   },
   "devDependencies": {
-    "@electron/rebuild": "^4.0.2",
-    "@vitejs/plugin-react": "^5.1.2",
-    "concurrently": "^9.2.1",
-    "cross-env": "^10.1.0",
-    "react": "^19.2.3",
-    "react-dom": "^19.2.3",
-    "vite": "^7.3.0",
-    "wait-on": "^9.0.3"
+    "prettier": "^3.0.0"
   }
 }

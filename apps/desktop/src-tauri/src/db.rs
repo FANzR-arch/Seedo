@@ -1,0 +1,423 @@
+/*
+[INPUT]  ：rusqlite, serde_json
+[OUTPUT] ：SQLite Database Manager
+[POS]    ：Data Persistence Layer
+[DECISION]：Use Rusqlite bounded mode for simple, synchronous SQLite access. Store aggregated stats in JSON for flexible schema.
+*/
+use rusqlite::{params, Connection, Result};
+use chrono::{Local, TimeZone, Timelike, Datelike};
+use serde::{Deserialize, Serialize};
+use tauri::AppHandle;
+use tauri::Manager;
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Event {
+    pub id: Option<i64>,
+    pub source: String,
+    pub start_ts: i64,
+    pub end_ts: i64,
+    pub app_or_domain: String,
+    pub title: String,
+    pub url: Option<String>,
+    pub is_redacted: bool,
+}
+
+pub struct DbManager {
+    path: String,
+}
+
+impl DbManager {
+    pub fn new(app: &AppHandle) -> Self {
+        let app_dir = app.path().app_data_dir().expect("failed to get app data dir");
+        let path = app_dir.join("seedo.db");
+        // Ensure dir exists
+        if !app_dir.exists() {
+            std::fs::create_dir_all(&app_dir).expect("failed to create app data dir");
+        }
+        
+        let manager = Self { 
+            path: path.to_string_lossy().to_string() 
+        };
+        manager.init().expect("failed to init db");
+        manager
+    }
+
+    fn connect(&self) -> Result<Connection> {
+        Connection::open(&self.path)
+    }
+
+    pub fn init(&self) -> Result<()> {
+        let conn = self.connect()?;
+        
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                source TEXT NOT NULL,
+                start_ts INTEGER NOT NULL,
+                end_ts INTEGER NOT NULL,
+                app_or_domain TEXT NOT NULL,
+                title TEXT NOT NULL,
+                url TEXT,
+                is_redacted INTEGER DEFAULT 0,
+                created_at INTEGER DEFAULT (cast(strftime('%s','now') as int))
+            )",
+            [],
+        )?;
+
+        // Indexes
+        let _ = conn.execute("CREATE INDEX IF NOT EXISTS idx_events_start_ts ON events(start_ts DESC)", []);
+        let _ = conn.execute("CREATE INDEX IF NOT EXISTS idx_events_source_start_ts ON events(source, start_ts DESC)", []);
+        
+        // Categories table
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS categories (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                color TEXT NOT NULL,
+                icon TEXT NOT NULL
+            )",
+            [],
+        )?;
+        
+        Ok(())
+    }
+    
+    pub fn get_categories(&self) -> Result<Vec<serde_json::Value>> {
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare("SELECT id, name, color, icon FROM categories ORDER BY name")?;
+        
+        let cats_iter = stmt.query_map([], |row| {
+            Ok(serde_json::json!({
+                "id": row.get::<_, String>(0)?,
+                "name": row.get::<_, String>(1)?,
+                "color": row.get::<_, String>(2)?,
+                "icon": row.get::<_, String>(3)?
+            }))
+        })?;
+        
+        let cats: Vec<serde_json::Value> = cats_iter.filter_map(|r| r.ok()).collect();
+        Ok(cats)
+    }
+    
+    pub fn save_categories(&self, categories: Vec<serde_json::Value>) -> Result<()> {
+        let mut conn = self.connect()?;
+        let tx = conn.transaction()?;
+        
+        // Clear existing
+        tx.execute("DELETE FROM categories", [])?;
+        
+        // Insert new
+        {
+            let mut stmt = tx.prepare("INSERT INTO categories (id, name, color, icon) VALUES (?1, ?2, ?3, ?4)")?;
+            for cat in categories {
+                if let (Some(id), Some(name), Some(color), Some(icon)) = (
+                    cat.get("id").and_then(|v| v.as_str()),
+                    cat.get("name").and_then(|v| v.as_str()),
+                    cat.get("color").and_then(|v| v.as_str()),
+                    cat.get("icon").and_then(|v| v.as_str())
+                ) {
+                    stmt.execute(params![id, name, color, icon])?;
+                }
+            }
+        }
+        
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn insert_events_batch(&self, events: &Vec<Event>) -> Result<usize> {
+        let mut conn = self.connect()?;
+        let tx = conn.transaction()?;
+        let mut count = 0;
+
+        {
+            let mut stmt = tx.prepare(
+                "INSERT INTO events (source, start_ts, end_ts, app_or_domain, title, url, is_redacted)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)"
+            )?;
+
+            for evt in events {
+                stmt.execute(params![
+                    evt.source,
+                    evt.start_ts,
+                    evt.end_ts,
+                    evt.app_or_domain,
+                    evt.title,
+                    evt.url,
+                    evt.is_redacted as i32
+                ])?;
+                count += 1;
+            }
+        }
+
+        tx.commit()?;
+        Ok(count)
+    }
+
+    pub fn list_events(&self, limit: i32) -> Result<Vec<Event>> {
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, source, start_ts, end_ts, app_or_domain, title, url, is_redacted 
+             FROM events 
+             ORDER BY start_ts DESC 
+             LIMIT ?1"
+        )?;
+
+        let event_iter = stmt.query_map([limit], |row| {
+            Ok(Event {
+                id: row.get(0)?,
+                source: row.get(1)?,
+                start_ts: row.get(2)?,
+                end_ts: row.get(3)?,
+                app_or_domain: row.get(4)?,
+                title: row.get(5)?,
+                url: row.get(6)?,
+                is_redacted: row.get::<_, i32>(7)? != 0,
+            })
+        })?;
+
+        let mut events = Vec::new();
+        for event in event_iter {
+            events.push(event?);
+        }
+        Ok(events)
+    }
+    
+    // Debug Helper
+    pub fn debug_insert_fake_data(&self) -> Result<()> {
+        let now = Local::now().timestamp_millis();
+        let events = vec![
+            Event { id: None, source: "desktop".to_string(), start_ts: now - 5000, end_ts: now, app_or_domain: "Code.exe".to_string(), title: "db.rs - seedo".to_string(), url: None, is_redacted: false },
+            Event { id: None, source: "web".to_string(), start_ts: now - 10000, end_ts: now - 5000, app_or_domain: "github.com".to_string(), title: "Pull Request".to_string(), url: Some("https://github.com".to_string()), is_redacted: false }
+        ];
+        self.insert_events_batch(&events)?;
+        Ok(())
+    }
+
+    // Statistics: Today's aggregated data
+    pub fn get_today_stats(&self) -> Result<serde_json::Value> {
+        let now = Local::now();
+        let today_start = now.date_naive().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+        
+        let conn = self.connect()?;
+        
+        // Get per-app stats
+        let mut stmt = conn.prepare(
+            "SELECT app_or_domain, SUM(end_ts - start_ts) / 1000 as total_duration
+             FROM events 
+             WHERE start_ts >= ?1 AND source = 'desktop'
+             GROUP BY app_or_domain 
+             ORDER BY total_duration DESC"
+        )?;
+        
+        let stats_iter = stmt.query_map([today_start], |row| {
+            Ok(serde_json::json!({
+                "process_name": row.get::<_, String>(0)?,
+                "total_duration": row.get::<_, i64>(1)?,
+                "category": "Unclassified"
+            }))
+        })?;
+        
+        let stats: Vec<serde_json::Value> = stats_iter.filter_map(|r| r.ok()).collect();
+        
+        // Get hourly distribution
+        let mut hourly: Vec<serde_json::Value> = (0..24)
+            .map(|i| serde_json::json!({"hour": i, "label": format!("{}:00", i), "Unclassified": 0}))
+            .collect();
+        
+        let mut stmt = conn.prepare(
+            "SELECT start_ts, end_ts FROM events WHERE start_ts >= ?1 AND source = 'desktop'"
+        )?;
+        
+        let events_iter = stmt.query_map([today_start], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
+        })?;
+        
+        for event in events_iter.filter_map(|r| r.ok()) {
+            // Convert timestamp to Local timezone to get correct hour
+            let hour = Local.timestamp_millis_opt(event.0)
+                .single()
+                .map(|dt| dt.hour() as usize)
+                .unwrap_or(0);
+            let duration_seconds = (event.1 - event.0) / 1000;
+            if let Some(h) = hourly.get_mut(hour) {
+                if let Some(obj) = h.as_object_mut() {
+                    let current = obj.get("Unclassified")
+                        .and_then(|v| v.as_i64())
+                        .unwrap_or(0);
+                    obj.insert("Unclassified".to_string(), serde_json::json!(current + duration_seconds));
+                }
+            }
+        }
+        
+        let total: i64 = stats.iter()
+            .filter_map(|s| s.get("total_duration").and_then(|v| v.as_i64()))
+            .sum();
+        
+        Ok(serde_json::json!({
+            "stats": stats,
+            "categories": {"Unclassified": total},
+            "hourly": hourly,
+            "total": total
+        }))
+    }
+
+    pub fn get_stats_by_range(&self, range: &str) -> Result<serde_json::Value> {
+        let now = Local::now();
+        let (start_ts, _end_ts) = match range {
+            "week" => {
+                let weekday = now.weekday().num_days_from_monday();
+                let start = (now - chrono::Duration::days(weekday as i64))
+                    .date_naive().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
+                (start.timestamp_millis(), now.timestamp_millis())
+            },
+            "month" => {
+                let start = now.date_naive().with_day(1).unwrap()
+                    .and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
+                (start.timestamp_millis(), now.timestamp_millis())
+            },
+            "year" => {
+                let start = now.date_naive().with_month(1).unwrap().with_day(1).unwrap()
+                    .and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
+                (start.timestamp_millis(), now.timestamp_millis())
+            },
+             // Default to today
+            _ => return self.get_today_stats()
+        };
+
+        let conn = self.connect()?;
+
+        // 1. Total & App Stats (Same logic)
+        let mut stmt = conn.prepare(
+            "SELECT app_or_domain, SUM(end_ts - start_ts) / 1000 as total_duration
+             FROM events 
+             WHERE start_ts >= ?1 AND source = 'desktop'
+             GROUP BY app_or_domain 
+             ORDER BY total_duration DESC"
+        )?;
+        
+        let stats_iter = stmt.query_map([start_ts], |row| {
+            Ok(serde_json::json!({
+                "process_name": row.get::<_, String>(0)?,
+                "total_duration": row.get::<_, i64>(1)?,
+                "category": "Unclassified"
+            }))
+        })?;
+        let stats: Vec<serde_json::Value> = stats_iter.filter_map(|r| r.ok()).collect();
+        let total: i64 = stats.iter()
+            .filter_map(|s| s.get("total_duration").and_then(|v| v.as_i64()))
+            .sum();
+
+        // 2. Trend Analysis
+        // We need to fetch all events and aggregate in Rust to ensure timezone correctness
+        // SQLite's 'localtime' modifier depends on OS settings matching the app's understanding
+        let mut stmt = conn.prepare(
+            "SELECT start_ts, end_ts FROM events WHERE start_ts >= ?1 AND source = 'desktop' ORDER BY start_ts ASC"
+        )?;
+        
+        let events_iter = stmt.query_map([start_ts], |row| {
+            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
+        })?;
+
+        // Use a BTreeMap to keep keys sorted
+        use std::collections::BTreeMap;
+        let mut trend_map: BTreeMap<String, i64> = BTreeMap::new();
+
+        // Initialize trend keys based on range
+        match range {
+            "week" => {
+                 let weekday = now.weekday().num_days_from_monday() as i64;
+                 let start_date = now - chrono::Duration::days(weekday);
+                 for i in 0..7 {
+                     let d = start_date + chrono::Duration::days(i);
+                     trend_map.insert(d.format("%Y-%m-%d").to_string(), 0);
+                 }
+            },
+            "month" => {
+                let current_day = now.day();
+                // Show all days up to today in current month
+                for i in 1..=current_day {
+                    if let Some(d) = now.date_naive().with_day(i) {
+                         trend_map.insert(d.format("%Y-%m-%d").to_string(), 0);
+                    }
+                }
+            },
+            "year" => {
+                // Show months 01 to 12
+                for i in 1..=12 {
+                     trend_map.insert(format!("{:04}-{:02}", now.year(), i), 0);
+                }
+            },
+            _ => {}
+        }
+        
+        for event in events_iter.filter_map(|r| r.ok()) {
+            let dt = Local.timestamp_millis_opt(event.0).single().unwrap_or(now);
+            let duration = (event.1 - event.0) / 1000;
+            
+            let key = match range {
+                "year" => dt.format("%Y-%m").to_string(),
+                _ => dt.format("%Y-%m-%d").to_string(),
+            };
+            
+            // Only aggregate if key exists (within range) or insert if we want dynamic
+            // For now, update if exists to keep structure clean, or insert if simple
+            // Using entry to sum up
+            *trend_map.entry(key).or_insert(0) += duration;
+        }
+
+        // Convert Map to Vec for frontend with custom labels
+        let trend: Vec<serde_json::Value> = trend_map.into_iter().map(|(key, duration)| {
+            let label = match range {
+                "week" => {
+                    // key is YYYY-MM-DD
+                    if let Ok(date) = chrono::NaiveDate::parse_from_str(&key, "%Y-%m-%d") {
+                        match date.weekday() {
+                            chrono::Weekday::Mon => "周一",
+                            chrono::Weekday::Tue => "周二",
+                            chrono::Weekday::Wed => "周三",
+                            chrono::Weekday::Thu => "周四",
+                            chrono::Weekday::Fri => "周五",
+                            chrono::Weekday::Sat => "周六",
+                            chrono::Weekday::Sun => "周日",
+                        }.to_string()
+                    } else {
+                        key.clone()
+                    }
+                },
+                "month" => {
+                    // key is YYYY-MM-DD, we want "01", "02"
+                     if let Ok(date) = chrono::NaiveDate::parse_from_str(&key, "%Y-%m-%d") {
+                        format!("{:02}", date.day())
+                    } else {
+                        key.clone()
+                    }
+                },
+                "year" => {
+                    // key is YYYY-MM, we want "1月", "12月"
+                    // Parse loosely
+                    if let Ok(year_month) = chrono::NaiveDate::parse_from_str(&format!("{}-01", key), "%Y-%m-%d") {
+                        format!("{}月", year_month.month())
+                    } else {
+                        key.clone()
+                    }
+                },
+                _ => key.clone()
+            };
+
+            serde_json::json!({
+                "label": label,
+                "Unclassified": duration,
+                "total": duration
+            })
+        }).collect();
+
+        Ok(serde_json::json!({
+            "stats": stats,
+            "categories": {"Unclassified": total},
+            "trend": trend,
+            "hourly": [], // Not needed for range view usually
+            "total": total
+        }))
+    }
+}

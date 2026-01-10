@@ -1,0 +1,78 @@
+/*
+[INPUT]  ：windows crate (Win32 API)
+[OUTPUT] ：Foreground Window Information
+[POS]    ：OS Integration Layer
+[DECISION]：Use Unsafe Rust to interact with Win32 FFI. Return Option<string> to handle cases where window info is unavailable safely.
+*/
+#[cfg(windows)]
+use windows::{
+    core::PWSTR,
+    Win32::{
+        Foundation::{HWND, MAX_PATH},
+        System::Threading::{GetCurrentProcessId, OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION},
+        UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId},
+    },
+};
+
+#[cfg(windows)]
+pub fn get_foreground_window_info() -> Option<(String, String)> {
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.0.is_null() {
+            return None;
+        }
+
+        // Get window title
+        let mut title_buffer = [0u16; 512];
+        let len = GetWindowTextW(hwnd, &mut title_buffer);
+        let title = if len > 0 {
+            String::from_utf16_lossy(&title_buffer[..len as usize])
+        } else {
+            String::from("(No Title)")
+        };
+
+        // Get process name
+        let mut process_id = 0u32;
+        GetWindowThreadProcessId(hwnd, Some(&mut process_id));
+        
+        if process_id == GetCurrentProcessId() {
+            return None; // Ignore self
+        }
+
+        let process_name = get_process_name(process_id).unwrap_or_else(|| "Unknown".to_string());
+
+        Some((process_name, title))
+    }
+}
+
+#[cfg(windows)]
+fn get_process_name(process_id: u32) -> Option<String> {
+    unsafe {
+        let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id).ok()?;
+        
+        let mut path_buffer = vec![0u16; MAX_PATH as usize];
+        let mut size = path_buffer.len() as u32;
+        
+        let result = QueryFullProcessImageNameW(
+            handle,
+            windows::Win32::System::Threading::PROCESS_NAME_WIN32,
+            PWSTR(path_buffer.as_mut_ptr()),
+            &mut size,
+        );
+        
+        if result.is_ok() && size > 0 {
+            let path = String::from_utf16_lossy(&path_buffer[..size as usize]);
+            // Extract filename from path
+            if let Some(filename) = path.rsplit('\\').next() {
+                return Some(filename.to_string());
+            }
+        }
+        None
+    }
+}
+
+#[cfg(not(windows))]
+pub fn get_foreground_window_info() -> Option<(String, String)> {
+    // Placeholder for non-Windows systems
+    None
+}

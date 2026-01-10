@@ -199,9 +199,9 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                 </div>
                 {/* Row 3: Charts */}
                 {/* Chart 1: Time Distribution (Span 2) */}
-                <div className="chart-card" style={{ height: '350px', gridColumn: 'span 2' }}>
+                <div className="chart-card" style={{ height: '350px', gridColumn: 'span 2', minHeight: '350px', position: 'relative' }}>
                     <h4>{t.timeDist}</h4>
-                    <ResponsiveContainer width="100%" height="90%">
+                    <ResponsiveContainer width="100%" height={280}>
                         <BarChart data={stats.trend || []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                             <XAxis dataKey="label" stroke="var(--text-main)" fontSize={10} tickLine={false} axisLine={false} fontWeight={700} />
                             <YAxis width={0} stroke="none" />
@@ -230,9 +230,9 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                 </div>
 
                 {/* Chart 2: Energy Radar (Span 1 - Aligns with Top App) */}
-                <div className="chart-card" style={{ height: '350px', gridColumn: 'span 1' }}>
+                <div className="chart-card" style={{ height: '350px', gridColumn: 'span 1', minHeight: '350px', position: 'relative' }}>
                     <h4>{t.energyRadar}</h4>
-                    <ResponsiveContainer width="100%" height="90%">
+                    <ResponsiveContainer width="100%" height={280}>
                         <RadarChart outerRadius="65%" data={radarData}>
                             <PolarGrid stroke="#000" strokeWidth={1} />
                             <PolarAngleAxis dataKey="subject" tick={{ fill: '#000', fontSize: 11, fontWeight: 800 }} />
