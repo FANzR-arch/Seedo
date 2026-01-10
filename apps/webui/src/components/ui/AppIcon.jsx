@@ -6,7 +6,7 @@
 */
 import React, { useState, useEffect, memo } from 'react';
 import iconMap from '../../assets/icon_map.json';
-import { THEME_COLORS } from '../../theme';
+import { UIcolor } from '../../UIcolor';
 
 
 const iconCache = new Map(); // Global cache for base64 icons
@@ -120,8 +120,8 @@ const AppIcon = memo(({ processName, path, category, colors, categories, size = 
             width: size,
             height: size,
             flexShrink: 0,
-            background: (colors && colors[category]) || THEME_COLORS.Social,
-            color: '#000',
+            background: (colors && colors[category]) || '#b7b7a4',
+            color: UIcolor.基础色.纯黑,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',

@@ -5,36 +5,37 @@
 [DECISION]：Color values below are FALLBACKS. Actual values are injected dynamically from `@/UIcolor.js` by `ThemeInjector`.
 */
 :root {
-  /* 背景：清透暖白 */
-  --bg-primary: #FCFBF9;
+  /* 背景：复古纸张 (Vintage Paper) */
+  --bg-primary: #F5F1E8;
   --bg-secondary: #FFFFFF;
-  --bg-tertiary: #F2F0E9;
+  /* 纸张底3 */
+  --bg-tertiary: #EFE9DD;
 
-  /* 文字：Slate 灰 */
-  --text-main: #1E293B;
-  --text-dim: #64748B;
+  /* 文字：柔和黑 (Soft Black) */
+  --text-main: #111111;
+  --text-dim: #6B6B6B;
 
-  /* 功能色板：Fresh Pop 系列 */
-  /* [主色] 鲜活草绿 */
-  --color-mint: #4ADE80;
-  /* [次色] 珊瑚红 */
-  --color-pink: #F87171;
-  /* [辅色] 向日葵黄 */
-  --color-yellow: #FACC15;
-  /* [辅色] 天空蓝 */
-  --color-blue: #60A5FA;
-  /* [辅色] 紫 */
-  --color-purple: #A78BFA;
+  /* 功能色板：复古工具手册 (Vintage Manual) */
+  /* [主色] 鼠尾草绿 */
+  --color-mint: #7BAA7A;
+  /* [次色] 朱红 */
+  --color-pink: #E64A2E;
+  /* [辅色] 警告黄 */
+  --color-yellow: #F2C94C;
+  /* [辅色] 蓝灰 */
+  --color-blue: #6E86B6;
+  /* [辅色] 蓝紫 */
+  --color-purple: #9D8DB5;
 
   --accent-primary: var(--color-mint);
   /* 默认强调色 */
 
   /* 新野性主义特征 */
   --border-width: 2px;
-  --border-color: #000000;
-  --shadow-hard: 5px 5px 0 0 #000000;
-  --shadow-hover: 8px 8px 0px #000000;
-  --shadow-active: 2px 2px 0px #000000;
+  --border-color: #111111;
+  --shadow-hard: 5px 5px 0 0 #111111;
+  --shadow-hover: 8px 8px 0px #111111;
+  --shadow-active: 2px 2px 0px #111111;
 
   --radius-main: 0px;
   --radius-pill: 9999px;
@@ -46,30 +47,24 @@
 }
 
 [data-theme='dark'] {
-  /* 暗色新野性主义 */
-  --bg-primary: #0F172A;
-  /* Slate-900 */
-  --bg-secondary: #1E293B;
-  /* Slate-800 */
-  --bg-tertiary: #334155;
-  /* Slate-700 */
+  /* 暗色新野性主义 (Dark Mode Fallbacks) */
+  --bg-primary: #1C1C1E;
+  --bg-secondary: #2C2C2E;
+  --bg-tertiary: #3A3A3C;
 
-  --text-main: #F8FAFC;
-  /* Slate-50 */
-  --text-dim: #94A3B8;
-  /* Slate-400 */
+  --text-main: #F2F2F7;
+  --text-dim: #AEAEB2;
   --text-inverted: #000000;
 
-  --border-color: #475569;
-  /* Slate-600 */
-  /* White borders for dark mode */
+  --border-color: #636366;
+
   --shadow-hard: 4px 4px 0px #000000;
   --shadow-hover: 6px 6px 0px #000000;
   --shadow-active: 2px 2px 0px #000000;
 
   /* 暗色模式下的按钮对比度调优 */
   .brutalist-btn {
-    border-color: #64748B;
+    border-color: #8E8E93;
   }
 }
 
@@ -132,7 +127,7 @@ body {
   border: var(--border-width) solid var(--border-color);
   box-shadow: var(--shadow-hard);
   border-radius: var(--radius-sm);
-  color: #000;
+  color: var(--基础色-纯黑);
   font-weight: 700;
   padding: 8px 16px;
   cursor: pointer;
@@ -176,13 +171,13 @@ body {
 .win-btn {
   width: 32px;
   height: 32px;
-  background: #FFFFFF;
-  border: 2px solid #000000;
-  box-shadow: 3px 3px 0 0 #000000;
+  background: var(--基础色-纯白);
+  border: 2px solid var(--基础色-纯黑);
+  box-shadow: 3px 3px 0 0 var(--基础色-纯黑);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #000;
+  color: var(--基础色-纯黑);
   cursor: pointer;
   transition: all 0.1s ease;
   -webkit-app-region: no-drag;
@@ -190,8 +185,8 @@ body {
 
 .win-btn:hover {
   transform: translate(1px, 1px);
-  box-shadow: 2px 2px 0 0 #000000;
-  background: #f0f0f0;
+  box-shadow: 2px 2px 0 0 var(--基础色-纯黑);
+  background: var(--状态-悬浮-背景);
 }
 
 .win-btn:active {
@@ -200,7 +195,7 @@ body {
 }
 
 .win-btn.close:hover {
-  background: #ff6b6b;
+  background: var(--基础色-红-主);
   color: white;
 }
 
@@ -232,8 +227,8 @@ body {
 .logo-container {
   width: 48px;
   height: 48px;
-  border: 2px solid #000;
-  background: #f9f8f3;
+  border: 2px solid var(--基础色-纯黑);
+  background: var(--基础色-纸张底);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -241,7 +236,7 @@ body {
 }
 
 .logo-icon {
-  color: #000;
+  color: var(--基础色-纯黑);
 }
 
 nav {
@@ -256,7 +251,7 @@ nav button {
   border-radius: 0px;
   border: 1px solid transparent;
   background: transparent;
-  color: #64748b;
+  color: var(--基础色-灰-三级);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -271,8 +266,8 @@ nav button:hover {
 nav button.active {
   border: 1px solid #000;
   background: var(--accent-primary);
-  box-shadow: 4px 4px 0 0 #000 inset;
-  color: #000;
+  box-shadow: 4px 4px 0 0 var(--基础色-纯黑) inset;
+  color: var(--基础色-纯黑);
 }
 
 nav button.active:hover {
@@ -284,7 +279,7 @@ nav button.active svg {
 }
 
 nav button.active:hover {
-  background: #81F797;
+  background: var(--基础色-绿-高亮);
 }
 
 .sidebar button {
@@ -292,7 +287,7 @@ nav button.active:hover {
   height: 44px;
   border-radius: 0px;
   background: transparent;
-  color: #64748b;
+  color: var(--基础色-灰-三级);
   border: 1px solid transparent;
   display: flex;
   align-items: center;
@@ -362,10 +357,10 @@ nav button.active:hover {
 }
 
 .time-tabs button.active {
-  background: #8BAA7C;
-  color: #000;
+  background: var(--基础色-绿-主);
+  color: var(--基础色-纯黑);
   border: 1px solid #000;
-  box-shadow: 4px 4px 0 0 #000 inset;
+  box-shadow: 4px 4px 0 0 var(--基础色-纯黑) inset;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -449,7 +444,7 @@ nav button.active:hover {
   font-size: 0.85rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: #000;
+  color: var(--基础色-纯黑);
   margin-bottom: 8px;
   opacity: 0.7;
 }
@@ -458,7 +453,7 @@ nav button.active:hover {
   font-family: var(--font-heading);
   font-size: 2.2rem;
   font-weight: 800;
-  color: #000;
+  color: var(--基础色-纯黑);
   text-shadow: 2px 2px 0px rgba(255, 255, 255, 0.5);
 }
 
@@ -496,7 +491,7 @@ nav button.active:hover {
   width: 12px;
   height: 12px;
   background: var(--color-mint);
-  border: 2px solid #000;
+  border: 2px solid var(--基础色-纯黑);
   border-radius: 0px;
 }
 
@@ -578,11 +573,11 @@ nav button.active:hover {
   font-size: 0.7rem;
   font-weight: 800;
   padding: 4px 10px;
-  border: 2px solid #000;
+  border: 2px solid var(--基础色-纯黑);
   border-radius: 0px;
   text-transform: uppercase;
   background: #fff;
-  color: #000;
+  color: var(--基础色-纯黑);
   box-shadow: 2px 2px 0px #000;
 }
 
@@ -661,12 +656,12 @@ nav button.active:hover {
 
 ::-webkit-scrollbar-track {
   background: var(--bg-secondary);
-  border-left: 2px solid black;
+  border-left: 2px solid var(--基础色-纯黑);
 }
 
 ::-webkit-scrollbar-thumb {
   background: var(--text-dim);
-  border: 2px solid black;
+  border: 2px solid var(--基础色-纯黑);
   border-right: none;
 }
 

@@ -12,7 +12,7 @@ import {
 import AppIcon from './ui/AppIcon';
 import DatePicker from './ui/DatePicker';
 import { BarChart3 } from 'lucide-react';
-import { THEME_COLORS } from '../theme';
+import { UIcolor } from '../UIcolor';
 
 const formatDuration = (minutes) => {
     if (!minutes) return '0m';
@@ -42,9 +42,9 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
             categories.forEach(c => map[c.id] = c.color);
         }
         // 如果需要，为旧键名提供后备
-        map['Dev'] = map['dev'] || THEME_COLORS.Dev;
-        map['Work'] = map['work'] || THEME_COLORS.Work;
-        map['Entertainment'] = map['entertainment'] || THEME_COLORS.Entertainment;
+        map['Dev'] = map['dev'] || UIcolor.基础色.绿.主;
+        map['Work'] = map['work'] || UIcolor.基础色.红.主;
+        map['Entertainment'] = map['entertainment'] || UIcolor.基础色.黄.主;
         return map;
     }, [categories]);
 
@@ -153,7 +153,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                 {/* Row 2: Stats Cards */}
 
                 {/* Card 1: Focus Time */}
-                <div className="stat-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px', background: 'var(--color-blue)', height: '140px' }}>
+                <div className="stat-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px', background: 'var(--基础色-蓝-主)', height: '140px' }}>
                     <h3 style={{ fontSize: '2.2rem', margin: 0, opacity: 1, fontWeight: 500 }}>{t.totalFocus}</h3>
                     <p className="big-num" style={{ fontSize: '2.5rem', margin: 0 }}>
                         {Math.floor((stats.total || 0) / 3600)}<span style={{ fontSize: '1.2rem', margin: '0 4px', fontWeight: 600 }}>h</span>
@@ -162,7 +162,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                 </div>
 
                 {/* Card 2: Counts */}
-                <div className="stat-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '24px', background: 'var(--color-pink)', height: '140px' }}>
+                <div className="stat-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '24px', background: 'var(--基础色-红-主)', height: '140px' }}>
                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
                         <h3 style={{ fontSize: '2.2rem', margin: 0, opacity: 1, fontWeight: 500 }}>{t.appsCount || '应用'}</h3>
                         <p className="big-num" style={{ fontSize: '2.5rem', margin: 0 }}>{stats.stats?.length || 0}</p>
@@ -174,7 +174,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                 </div>
 
                 {/* Card 3: Top App Hero */}
-                <div className="stat-card" style={{ padding: '0', display: 'flex', overflow: 'hidden', position: 'relative', background: 'var(--color-yellow)', height: '140px' }}>
+                <div className="stat-card" style={{ padding: '0', display: 'flex', overflow: 'hidden', position: 'relative', background: 'var(--基础色-黄-主)', height: '140px' }}>
                     {stats.stats && stats.stats.length > 0 ? (() => {
                         const topApp = stats.stats[0];
                         return (
@@ -222,8 +222,8 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                                 contentStyle={{
                                     background: 'var(--bg-secondary)',
                                     borderRadius: '8px',
-                                    border: '2px solid #000',
-                                    boxShadow: '4px 4px 0 #000'
+                                    border: `2px solid ${UIcolor.基础色.纯黑}`,
+                                    boxShadow: `4px 4px 0 ${UIcolor.基础色.纯黑}`
                                 }}
                                 itemStyle={{ fontWeight: 700 }}
                                 formatter={(value, name) => {
@@ -252,8 +252,8 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                     <h4>{t.energyRadar}</h4>
                     <ResponsiveContainer width="100%" height={280}>
                         <RadarChart outerRadius="65%" data={radarData}>
-                            <PolarGrid stroke="#000" strokeWidth={1} />
-                            <PolarAngleAxis dataKey="subject" tick={{ fill: '#000', fontSize: 11, fontWeight: 800 }} />
+                            <PolarGrid stroke={UIcolor.基础色.纯黑} strokeWidth={1} />
+                            <PolarAngleAxis dataKey="subject" tick={{ fill: UIcolor.基础色.纯黑, fontSize: 11, fontWeight: 800 }} />
                             <PolarRadiusAxis angle={30} domain={[0, 'auto']} tick={false} axisLine={false} />
                             <Radar
                                 name="Duration"
@@ -305,9 +305,9 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                             top: contextMenu.y,
                             left: contextMenu.x,
                             background: 'var(--bg-secondary)',
-                            border: '2px solid #000',
+                            border: `2px solid ${UIcolor.基础色.纯黑}`,
                             borderRadius: '0px',
-                            boxShadow: '5px 5px 0 0 #000',
+                            boxShadow: `5px 5px 0 0 ${UIcolor.基础色.纯黑}`,
                             padding: '8px',
                             zIndex: 9999,
                             minWidth: '150px'
@@ -333,7 +333,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                                 }}
                                 className="context-menu-item"
                             >
-                                <div style={{ width: 12, height: 12, borderRadius: '50%', background: cat.color, border: '2px solid #000' }} />
+                                <div style={{ width: 12, height: 12, borderRadius: '50%', background: cat.color, border: `2px solid ${UIcolor.基础色.纯黑}` }} />
                                 {cat.name}
                             </button>
                         ))}

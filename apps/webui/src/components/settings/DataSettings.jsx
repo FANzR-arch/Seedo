@@ -5,6 +5,7 @@
 */
 import React, { useState } from 'react';
 import { Database, FileUp, FileDown, Trash2, Save, AlertTriangle } from 'lucide-react';
+import { UIcolor } from '../../UIcolor';
 
 const DataSettings = ({ t }) => {
     const [importing, setImporting] = useState(false);
@@ -56,7 +57,7 @@ const DataSettings = ({ t }) => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
 
                 {/* Import Section */}
-                <div style={{ padding: '16px', border: '2px dashed #ccc', borderRadius: '0px' }}>
+                <div style={{ padding: '16px', border: `2px dashed ${UIcolor.基础色.灰.六级}`, borderRadius: '0px' }}>
                     <h4 style={{ margin: '0 0 12px 0', fontSize: '1rem' }}>{t.importData || 'Import History'}</h4>
                     <p style={{ fontSize: '0.9rem', color: 'var(--text-dim)', marginBottom: '16px' }}>
                         Import historical data from <b>Tai</b> or <b>Seedo</b> (CSV/Excel). Duplicates will be skipped automatically.

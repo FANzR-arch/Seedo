@@ -6,7 +6,7 @@
 */
 import React, { useState, useEffect } from 'react';
 import { Plus, X, Check, Trash2, Edit2 } from 'lucide-react';
-import { THEME_COLORS } from '../theme';
+import { UIcolor } from '../UIcolor';
 
 const EMOJI_LIST = [
     '📅', '✅', '❌', '⏰', '🛌', '🧘', '🍳', '🧹',
@@ -22,7 +22,7 @@ const CategoryManager = ({ t, onUpdate }) => {
     const [isEditing, setIsEditing] = useState(null); // ID of category being edited
     const [newCategory, setNewCategory] = useState({
         name: '',
-        color: THEME_COLORS.primary,
+        color: UIcolor.基础色.绿.主,
         iconImage: null,
         description: '',
         iconType: 'emoji', // 'image', 'emoji'
@@ -92,7 +92,7 @@ const CategoryManager = ({ t, onUpdate }) => {
     };
 
     const resetForm = () => {
-        setNewCategory({ name: '', color: THEME_COLORS.primary, iconImage: null, description: '', iconType: 'emoji', iconValue: '📦' });
+        setNewCategory({ name: '', color: UIcolor.基础色.绿.主, iconImage: null, description: '', iconType: 'emoji', iconValue: '📦' });
         setIsEditing(null);
         setShowAdd(false);
         setShowEmojiPicker(false);
@@ -196,7 +196,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                                     style={{
                                         width: '100%',
                                         padding: '12px', // Slightly reduced
-                                        border: '2px solid #000',
+                                        border: `2px solid ${UIcolor.基础色.纯黑}`,
                                         borderRadius: '8px',
                                         fontWeight: 800,
                                         fontSize: '1.1rem', // Smaller than before
@@ -215,7 +215,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                                             width: 32, height: 32,
                                             borderRadius: '50%',
                                             background: c,
-                                            border: newCategory.color === c ? '2px solid #000' : '2px solid rgba(0,0,0,0.1)',
+                                            border: newCategory.color === c ? `2px solid ${UIcolor.基础色.纯黑}` : '2px solid rgba(0,0,0,0.1)',
                                             cursor: 'pointer',
                                             transform: newCategory.color === c ? 'scale(1.1)' : 'scale(1)',
                                             transition: 'all 0.2s ease'
@@ -233,7 +233,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                                 style={{
                                     width: '100%',
                                     padding: '10px 16px',
-                                    border: '2px solid #000',
+                                    border: `2px solid ${UIcolor.基础色.纯黑}`,
                                     borderRadius: '0px',
                                     fontWeight: 600,
                                     fontSize: '0.9rem',
@@ -251,21 +251,21 @@ const CategoryManager = ({ t, onUpdate }) => {
                                     <div style={{ display: 'flex', gap: '8px' }}>
                                         <button
                                             className="brutalist-btn"
-                                            style={{ padding: '6px 12px', fontSize: '0.8rem', background: newCategory.iconType === 'emoji' ? '#fff' : 'transparent' }}
+                                            style={{ padding: '6px 12px', fontSize: '0.8rem', background: newCategory.iconType === 'emoji' ? UIcolor.基础色.纯白 : 'transparent' }}
                                             onClick={() => setNewCategory({ ...newCategory, iconType: 'emoji' })}
                                         >
                                             {t.emoji || "Emoji"}
                                         </button>
                                         <button
                                             className="brutalist-btn"
-                                            style={{ padding: '6px 12px', fontSize: '0.8rem', background: newCategory.iconType === 'image' ? '#fff' : 'transparent' }}
+                                            style={{ padding: '6px 12px', fontSize: '0.8rem', background: newCategory.iconType === 'image' ? UIcolor.基础色.纯白 : 'transparent' }}
                                             onClick={() => setNewCategory({ ...newCategory, iconType: 'image' })}
                                         >
                                             {t.image || "Image"}
                                         </button>
                                     </div>
 
-                                    <div style={{ width: '2px', height: '24px', background: '#000', opacity: 0.2 }} />
+                                    <div style={{ width: '2px', height: '24px', background: UIcolor.基础色.纯黑, opacity: 0.2 }} />
 
                                     {/* Input Area based on Type */}
                                     {newCategory.iconType === 'image' ? (
@@ -284,7 +284,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                                                 <Edit2 size={14} /> {t.upload || "Upload"}
                                             </label>
                                             {newCategory.iconImage && (
-                                                <div style={{ width: 32, height: 32, borderRadius: 6, border: '2px solid #000', overflow: 'hidden' }}>
+                                                <div style={{ width: 32, height: 32, borderRadius: 6, border: `2px solid ${UIcolor.基础色.纯黑}`, overflow: 'hidden' }}>
                                                     <img src={newCategory.iconImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                                                 </div>
                                             )}
@@ -294,8 +294,8 @@ const CategoryManager = ({ t, onUpdate }) => {
                                             <button
                                                 onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                                                 style={{
-                                                    width: '100%', padding: '8px', borderRadius: '6px', border: '2px solid #000',
-                                                    textAlign: 'center', fontSize: '1.2rem', background: '#fff',
+                                                    width: '100%', padding: '8px', borderRadius: '6px', border: `2px solid ${UIcolor.基础色.纯黑}`,
+                                                    textAlign: 'center', fontSize: '1.2rem', background: UIcolor.基础色.纯白,
                                                     cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'
                                                 }}
                                             >
@@ -349,8 +349,8 @@ const CategoryManager = ({ t, onUpdate }) => {
 
                             {/* Actions */}
                             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '12px' }}>
-                                <button className="brutalist-btn" style={{ background: '#fff' }} onClick={resetForm}>{t.cancel || 'Cancel'}</button>
-                                <button className="brutalist-btn" onClick={saveCategory} style={{ background: '#000', color: '#fff' }}>{t.save || 'Save'}</button>
+                                <button className="brutalist-btn" style={{ background: UIcolor.基础色.纯白 }} onClick={resetForm}>{t.cancel || 'Cancel'}</button>
+                                <button className="brutalist-btn" onClick={saveCategory} style={{ background: UIcolor.基础色.纯黑, color: UIcolor.基础色.纯白 }}>{t.save || 'Save'}</button>
                             </div>
                         </div>
                     </div>
@@ -370,8 +370,8 @@ const CategoryManager = ({ t, onUpdate }) => {
                             <div style={{
                                 width: 36, height: 36,
                                 borderRadius: '0px',
-                                background: '#fff',
-                                border: '2px solid #000',
+                                background: UIcolor.基础色.纯白,
+                                border: `2px solid ${UIcolor.基础色.纯黑}`,
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                                 overflow: 'hidden',
                                 flexShrink: 0
@@ -396,7 +396,7 @@ const CategoryManager = ({ t, onUpdate }) => {
 
                         {/* Status Dot */}
                         <div style={{
-                            width: 10, height: 10, borderRadius: '0px', background: cat.color, border: '1.5px solid #000',
+                            width: 10, height: 10, borderRadius: '0px', background: cat.color, border: `1.5px solid ${UIcolor.基础色.纯黑}`,
                             position: 'absolute', top: 12, right: 12
                         }} />
 
@@ -404,8 +404,8 @@ const CategoryManager = ({ t, onUpdate }) => {
                             <button
                                 onClick={() => deleteCategory(cat.id)}
                                 style={{
-                                    padding: '8px', border: '2px solid #000', borderRadius: '0px',
-                                    background: '#ff6b6b', color: '#fff', cursor: 'pointer',
+                                    padding: '8px', border: `2px solid ${UIcolor.基础色.纯黑}`, borderRadius: '0px',
+                                    background: UIcolor.基础色.红.主, color: UIcolor.基础色.纯白, cursor: 'pointer',
                                     marginTop: 'auto',
                                     marginLeft: 'auto' // Push to right
                                 }}
@@ -418,50 +418,52 @@ const CategoryManager = ({ t, onUpdate }) => {
             </div>
 
             {/* Delete Confirmation Modal */}
-            {showDeleteConfirm && (
-                <div style={{
-                    position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-                    background: 'rgba(0,0,0,0.5)', zIndex: 3000,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    backdropFilter: 'blur(4px)'
-                }}>
-                    <div
-                        className="brutalist-card"
-                        style={{
-                            padding: '32px',
-                            background: '#fff',
-                            width: '320px',
-                            textAlign: 'center',
-                            animation: 'fadeIn 0.2s ease-out'
-                        }}
-                    >
-                        <Trash2 size={48} style={{ color: '#ff6b6b', marginBottom: '16px' }} />
-                        <h3 style={{ marginBottom: '12px', fontWeight: 800, fontSize: '1.2rem' }}>
-                            {t.deleteConfirmTitle || 'Confirm Delete'}
-                        </h3>
-                        <p style={{ marginBottom: '24px', fontWeight: 600, opacity: 0.7, fontSize: '0.9rem' }}>
-                            {t.deleteConfirmDesc || 'Are you sure you want to delete this category?'}
-                        </p>
-                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-                            <button
-                                className="brutalist-btn"
-                                style={{ background: '#fff', flex: 1 }}
-                                onClick={() => setShowDeleteConfirm(false)}
-                            >
-                                {t.cancel || 'Cancel'}
-                            </button>
-                            <button
-                                className="brutalist-btn"
-                                style={{ background: '#ff6b6b', color: '#fff', flex: 1 }}
-                                onClick={confirmDelete}
-                            >
-                                {t.confirmDelete || 'Delete'}
-                            </button>
+            {
+                showDeleteConfirm && (
+                    <div style={{
+                        position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+                        background: 'rgba(0,0,0,0.5)', zIndex: 3000,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        backdropFilter: 'blur(4px)'
+                    }}>
+                        <div
+                            className="brutalist-card"
+                            style={{
+                                padding: '32px',
+                                background: '#fff',
+                                width: '320px',
+                                textAlign: 'center',
+                                animation: 'fadeIn 0.2s ease-out'
+                            }}
+                        >
+                            <Trash2 size={48} style={{ color: '#ff6b6b', marginBottom: '16px' }} />
+                            <h3 style={{ marginBottom: '12px', fontWeight: 800, fontSize: '1.2rem' }}>
+                                {t.deleteConfirmTitle || 'Confirm Delete'}
+                            </h3>
+                            <p style={{ marginBottom: '24px', fontWeight: 600, opacity: 0.7, fontSize: '0.9rem' }}>
+                                {t.deleteConfirmDesc || 'Are you sure you want to delete this category?'}
+                            </p>
+                            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                                <button
+                                    className="brutalist-btn"
+                                    style={{ background: '#fff', flex: 1 }}
+                                    onClick={() => setShowDeleteConfirm(false)}
+                                >
+                                    {t.cancel || 'Cancel'}
+                                </button>
+                                <button
+                                    className="brutalist-btn"
+                                    style={{ background: '#ff6b6b', color: '#fff', flex: 1 }}
+                                    onClick={confirmDelete}
+                                >
+                                    {t.confirmDelete || 'Delete'}
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
-        </div>
+                )
+            }
+        </div >
     );
 };
 

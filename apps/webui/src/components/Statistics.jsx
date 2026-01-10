@@ -188,7 +188,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                                     height: '40px',
                                     background: getColorLevel(val),
                                     borderRadius: '0px',
-                                    border: '1px solid rgba(0,0,0,0.1)'
+                                    border: `1px solid ${UIcolor.基础色.灰.七级}`
                                 }}
                             />
                             <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>{dayName}</span>
@@ -237,7 +237,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     fontSize: '0.7rem',
-                                    color: val > 3600 ? '#fff' : '#000',
+                                    color: val > 3600 ? UIcolor.基础色.纯白 : UIcolor.基础色.纯黑,
                                     fontWeight: 700
                                 }}
                             >
@@ -292,7 +292,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                                 height: '10px',
                                 background: getColorLevel(val),
                                 borderRadius: '0px',
-                                border: isFirst ? '1px solid #000' : (val > 0 ? '1px solid rgba(0,0,0,0.1)' : 'none'),
+                                border: isFirst ? `1px solid ${UIcolor.基础色.纯黑}` : (val > 0 ? `1px solid ${UIcolor.基础色.灰.七级}` : 'none'),
                                 opacity: isFirst ? 1 : 0.9
                             }}
                         />
@@ -362,8 +362,8 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                                 contentStyle={{
                                     background: 'var(--bg-secondary)',
                                     borderRadius: '0px',
-                                    border: '2px solid #000',
-                                    boxShadow: '5px 5px 0 0 #000'
+                                    border: `2px solid ${UIcolor.基础色.纯黑}`,
+                                    boxShadow: `5px 5px 0 0 ${UIcolor.基础色.纯黑}`
                                 }}
                                 itemStyle={{ fontWeight: 700 }}
                             />

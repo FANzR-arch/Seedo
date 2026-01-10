@@ -43,21 +43,26 @@ export function injectThemeVariables() {
     // 2. Map Legacy variable names to New Token paths (Backwards Compatibility)
     // This bridges the gap between old index.css names and new UIcolor structure
     const legacyMap = {
-        '--bg-primary': flatColors['基础色-纸张底'],
-        '--bg-secondary': flatColors['基础色-纸张底2'],
-        '--bg-tertiary': flatColors['基础色-纸张底3'],
+        '--bg-primary': flatColors['基础色-纸张底'],   // Vintage Paper
+        '--bg-secondary': flatColors['基础色-纸张底2'], // White Card
+        '--bg-tertiary': flatColors['基础色-纸张底3'],  // Darker Paper
 
-        '--text-main': flatColors['基础色-灰-一级'],
-        '--text-dim': flatColors['基础色-灰-三级'],
+        '--text-main': flatColors['基础色-灰-一级'],    // Soft Black
+        '--text-dim': flatColors['基础色-灰-三级'],     // Grey Text
 
-        '--color-mint': flatColors['基础色-绿-主'],
-        '--color-pink': flatColors['基础色-红-主'],
-        '--color-yellow': flatColors['基础色-黄-主'],
-        '--color-blue': flatColors['基础色-蓝-主'],
-        '--color-purple': flatColors['基础色-紫-主'],
+        // Map old "Pop" colors to new "Vintage" palette
+        '--color-mint': flatColors['基础色-绿-主'],     // Sage Green
+        '--color-pink': flatColors['基础色-红-主'],     // Vermilion
+        '--color-yellow': flatColors['基础色-黄-主'],   // Mustard Yellow
+        '--color-blue': flatColors['基础色-蓝-主'],     // Blue Grey
+        '--color-purple': flatColors['基础色-紫-主'],   // Muted Purple
 
         '--border-color': flatColors['基础色-纯黑'],
-        // Add more legacy mappings if needed
+        '--shadow-hard': `5px 5px 0 0 ${flatColors['基础色-纯黑']}`,
+        '--shadow-hover': `8px 8px 0px ${flatColors['基础色-纯黑']}`,
+        '--shadow-active': `2px 2px 0px ${flatColors['基础色-纯黑']}`,
+
+        '--accent-primary': flatColors['基础色-绿-主'], // Ensure accent matches primary
     };
 
     Object.entries(legacyMap).forEach(([key, value]) => {

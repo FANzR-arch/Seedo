@@ -45,7 +45,7 @@
 /* 导航按钮激活状态：主色调背景与硬阴影 */
 .settings-tab-btn.active {
     background: var(--accent-primary);
-    color: #000;
+    color: var(--基础色-纯黑);
     box-shadow: var(--shadow-hard);
     transform: translate(-2px, -2px);
 }
@@ -113,8 +113,8 @@
     /* 默认关闭状态颜色 */
     transition: .25s cubic-bezier(0.4, 0, 0.2, 1);
     border-radius: 0px;
-    border: 2px solid #000;
-    box-shadow: 4px 4px 0px #000 inset;
+    border: 2px solid var(--基础色-纯黑);
+    box-shadow: 4px 4px 0px var(--基础色-纯黑) inset;
     /* 关键：模拟内凹深度感 */
     overflow: hidden;
 }
@@ -128,17 +128,17 @@
     width: 26px;
     left: 4px;
     top: 5px;
-    background-color: #fff;
+    background-color: var(--基础色-纯白);
     transition: .25s cubic-bezier(0.4, 0, 0.2, 1);
     border-radius: 0px;
-    border: 1px solid #000;
-    box-shadow: 2px 2px 0px #000;
+    border: 1px solid var(--基础色-纯黑);
+    box-shadow: 2px 2px 0px var(--基础色-纯黑);
     /* 滑块的 Neubrutalism 硬阴影 */
 }
 
 /* 开启状态：背景色切换为薄荷绿 */
 input:checked+.slider {
-    background-color: #C1F3D2;
+    background-color: var(--组件-开关-轨道-激活);
 }
 
 /* 开启状态：滑块平滑横移 */

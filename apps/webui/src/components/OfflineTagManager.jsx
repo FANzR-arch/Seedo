@@ -6,6 +6,7 @@
 */
 import React, { useState, useEffect } from 'react';
 import { Plus, X, Tag } from 'lucide-react';
+import { UIcolor } from '../UIcolor';
 
 const OfflineTagManager = ({ t }) => {
     const [tags, setTags] = useState([]);
@@ -60,7 +61,7 @@ const OfflineTagManager = ({ t }) => {
                     style={{
                         flex: 1,
                         padding: '10px 16px',
-                        border: '2px solid #000',
+                        border: `2px solid ${UIcolor.基础色.纯黑}`,
                         borderRadius: '0px',
                         fontWeight: 600,
                         outline: 'none'
@@ -80,9 +81,9 @@ const OfflineTagManager = ({ t }) => {
                     <div key={tag} style={{
                         display: 'flex', alignItems: 'center', gap: '8px',
                         padding: '6px 14px',
-                        background: '#fff',
-                        border: '2px solid #000',
-                        boxShadow: '3px 3px 0 #000',
+                        background: UIcolor.基础色.纯白,
+                        border: `2px solid ${UIcolor.基础色.纯黑}`,
+                        boxShadow: `3px 3px 0 ${UIcolor.基础色.纯黑}`,
                         borderRadius: '0px',
                         fontWeight: 700
                     }}>

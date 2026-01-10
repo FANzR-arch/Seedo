@@ -52,12 +52,11 @@
   - **独立统计页**：深度分析应用使用习惯。
 
 ## 📁 目录蓝图
-- `/electron`: 主进程大脑，负责生命周期、IPC 桥接与 Sidecar 管理。
-- `/src-native`: **[Rust Sidecar]** 高性能追踪核心，负责监控、存储与 Web 追踪。
-- `/src`: 渲染进程皮肤，包含 Dashboard, Statistics, Settings 组件。
-- `/data`: (Legacy) 存放旧版 JSON 数据，逐步迁移至 SQLite。
-- `/docs`: 精确同步的 PRD、Spec 与变更记录。
-- `/scripts`: 工具箱，含 Build 脚本、Excel 导入等。
+- `/apps/desktop`: **[Tauri Core]** 主进程大脑，负责 Rust/Frontend 通信与应用生命周期。
+- `/apps/webui`: **[Frontend]** 渲染进程皮肤，包含 Dashboard, Settings 等 React 组件。
+- `/src-native`: **[Rust Sidecar]** 高性能追踪核心，负责监控用户行为与数据库交互。
+- `/scripts`: 工具箱，含 Build 脚本、数据迁移工具等。
+- `/docs`: 精确同步的 PRD、Spec 与 API 文档。
 
 ## 📜 决策记录 (Decision Records)
 - **[DR-001] 异步追踪架构**：底层 Monitor 改为非阻塞 Spawn 消息管道模式，彻底解决 UI 卡顿。
