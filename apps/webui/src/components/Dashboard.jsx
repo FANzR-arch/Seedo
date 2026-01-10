@@ -109,10 +109,23 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
             {/* Main Grid Layout for Alignment */}
             <div className="dashboard-layout" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr)', gap: '20px' }}>
 
-                {/* Row 1, Col 1-2: Title */}
+                {/* Row 1, Col 1-2: Title - REMOVED (Handled by App.jsx) */}
                 <div style={{ gridColumn: 'span 2', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <BarChart3 size={28} strokeWidth={2.5} />
-                    <h2 style={{ fontSize: '1.8rem', fontWeight: 800, margin: 0 }}>{t.dashboard || 'Dashboard'}</h2>
+                    {/* Placeholder to keep grid alignment if needed, or better yet, remove this div and let Stats Cards move up? 
+                        The user wants alignment. The App.jsx header is OUTSIDE dashboard-grid. 
+                        So Dashboard content starts row 1. 
+                        But we have a 3-col grid logic. 
+                        If we remove this div, the Controls will be in Col 1? No, Controls are explicit.
+                        Wait, layout is `gridTemplateColumns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr)`.
+                        
+                        Row 1 Col 1-2 was Title. Row 1 Col 3 was Controls.
+                        If we remove Title, we have empty space or we should move Controls to be independent?
+                        Actually, the App.jsx Header is above the content container.
+                        So inside Dashboard, we just have content.
+                        
+                        Option A: Keep Controls in top right, but maybe just flex them? 
+                        Option B: Keep this div empty to push Controls to right?
+                    */}
                 </div>
 
 
@@ -207,7 +220,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                             </div>
                         );
                     })() : (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', opacity: 0.5, fontWeight: 700 }}>No Data</div>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', opacity: 0.5, fontWeight: 700 }}>{t.noData || 'No Data'}</div>
                     )}
                 </div>
                 {/* Row 3: Charts */}

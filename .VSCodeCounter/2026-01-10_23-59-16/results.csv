@@ -1,0 +1,88 @@
+"filename", "language", "JSON", "Markdown", "JavaScript", "PowerShell", "Batch", "Rust", "JSON with Comments", "HTML", "XML", "JavaScript JSX", "CSS", "comment", "blank", "total"
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\.agent\workflows\fixrule.md", "Markdown", 0, 66, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 63, 129
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\.folder.md", "Markdown", 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 15
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\README.md", "Markdown", 0, 56, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 67
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\UXdesign\.folder.md", "Markdown", 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 6
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\.folder.md", "Markdown", 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 7
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\.folder.md", "Markdown", 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\package.json", "JSON", 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\.folder.md", "Markdown", 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 9
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\build.rs", "Rust", 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 1, 4
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\gen\schemas\acl-manifests.json", "JSON", 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\gen\schemas\capabilities.json", "JSON", 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\gen\schemas\desktop-schema.json", "JSON", 2244, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2244
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\gen\schemas\windows-schema.json", "JSON", 2244, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2244
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\src\.folder.md", "Markdown", 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 9
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\src\collector.rs", "Rust", 0, 0, 0, 0, 0, 91, 0, 0, 0, 0, 0, 6, 13, 110
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\src\db.rs", "Rust", 0, 0, 0, 0, 0, 381, 0, 0, 0, 0, 0, 29, 56, 466
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\src\main.rs", "Rust", 0, 0, 0, 0, 0, 108, 0, 0, 0, 0, 0, 1, 14, 123
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\src\windows_api.rs", "Rust", 0, 0, 0, 0, 0, 63, 0, 0, 0, 0, 0, 4, 12, 79
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\tauri.conf.json", "JSON", 50, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\.folder.md", "Markdown", 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\index.html", "HTML", 0, 0, 0, 0, 0, 0, 0, 18, 0, 0, 0, 0, 3, 21
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\package.json", "JSON", 28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 29
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\public\.folder.md", "Markdown", 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 8
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\public\icon.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 4, 0, 0, 0, 1, 5
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\public\icons\.folder.md", "Markdown", 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 6
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\public\icons\cache\.folder.md", "Markdown", 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 7
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\public\return-popup.html", "HTML", 0, 0, 0, 0, 0, 0, 0, 171, 0, 0, 0, 0, 28, 199
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\public\seedling.svg", "XML", 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\.folder.md", "Markdown", 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 7
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\App.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 251, 0, 22, 36, 309
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\UIcolor.js", "JavaScript", 0, 0, 188, 0, 0, 0, 0, 0, 0, 0, 0, 9, 15, 212
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\assets\.folder.md", "Markdown", 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\assets\icon_map.json", "JSON", 51, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 51
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\.folder.md", "Markdown", 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\CategoryManager.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 414, 0, 20, 37, 471
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\Dashboard.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 291, 0, 27, 30, 348
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\ErrorBoundary.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 36, 0, 0, 7, 43
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\OfflineTagManager.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 93, 0, 0, 11, 104
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\Settings.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 82, 0, 2, 13, 97
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\Statistics.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 336, 0, 37, 37, 410
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\settings\.folder.md", "Markdown", 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 10
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\settings\AboutSettings.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 0, 0, 3, 24
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\settings\BehaviorSettings.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 30, 0, 0, 3, 33
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\settings\DataSettings.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 90, 0, 13, 11, 114
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\settings\GeneralSettings.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 68, 0, 3, 5, 76
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\settings\Settings.css", "CSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 132, 0, 15, 147
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\settings\SettingsNav.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 0, 0, 4, 35
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\ui\.folder.md", "Markdown", 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 7
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\ui\AppIcon.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 109, 0, 12, 17, 138
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\ui\DatePicker.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 222, 0, 4, 20, 246
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\index.css", "CSS", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 578, 0, 92, 670
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\locales.js", "JavaScript", 0, 0, 167, 0, 0, 0, 0, 0, 0, 0, 0, 6, 7, 180
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\main.jsx", "JavaScript JSX", 0, 0, 0, 0, 0, 0, 0, 0, 0, 31, 0, 5, 7, 43
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\mockElectron.js", "JavaScript", 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 0, 17, 17, 157
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\tauriAPI.js", "JavaScript", 0, 0, 106, 0, 0, 0, 0, 0, 0, 0, 0, 4, 12, 122
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\utils\.folder.md", "Markdown", 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\utils\ThemeInjector.js", "JavaScript", 0, 0, 55, 0, 0, 0, 0, 0, 0, 0, 0, 6, 13, 74
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\tsconfig.json", "JSON with Comments", 0, 0, 0, 0, 0, 0, 34, 0, 0, 0, 0, 0, 0, 34
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\tsconfig.node.json", "JSON", 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\vite.config.js", "JavaScript", 0, 0, 22, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 25
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\data\.folder.md", "Markdown", 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 6
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\docs\.folder.md", "Markdown", 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 8
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\docs\CHANGELOG.md", "Markdown", 0, 64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 77
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\docs\PRD.md", "Markdown", 0, 95, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 113
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\docs\Spec.md", "Markdown", 0, 102, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20, 122
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\docs\Tai_Replication_Audit.md", "Markdown", 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 21, 96
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\docs\db_schema.md", "Markdown", 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 31
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\docs\implementation_plan.md", "Markdown", 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 46
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\package-lock.json", "JSON", 2592, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2593
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\package.json", "JSON", 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 17
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\scripts\.folder.md", "Markdown", 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 9
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\scripts\build_sidecar.bat", "Batch", 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 1, 7
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\scripts\build_sidecar.ps1", "PowerShell", 0, 0, 0, 15, 0, 0, 0, 0, 0, 0, 0, 0, 4, 19
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\scripts\check_compiler.bat", "Batch", 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 0, 0, 2, 19
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\scripts\check_data.js", "JavaScript", 0, 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 2, 5, 28
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\scripts\import_tai_data.js", "JavaScript", 0, 0, 94, 0, 0, 0, 0, 0, 0, 0, 0, 11, 26, 131
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\scripts\import_tai_data_batch.js", "JavaScript", 0, 0, 190, 0, 0, 0, 0, 0, 0, 0, 0, 19, 39, 248
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\scripts\png2ico.js", "JavaScript", 0, 0, 24, 0, 0, 0, 0, 0, 0, 0, 0, 2, 8, 34
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\seed_data.js", "JavaScript", 0, 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 16
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\src-native\.folder.md", "Markdown", 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\src-native\src\.folder.md", "Markdown", 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\src-native\src\browser.rs", "Rust", 0, 0, 0, 0, 0, 4, 0, 0, 0, 0, 0, 2, 2, 8
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\src-native\src\db.rs", "Rust", 0, 0, 0, 0, 0, 266, 0, 0, 0, 0, 0, 22, 51, 339
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\src-native\src\legacy_import.rs", "Rust", 0, 0, 0, 0, 0, 93, 0, 0, 0, 0, 0, 9, 21, 123
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\src-native\src\main.rs", "Rust", 0, 0, 0, 0, 0, 122, 0, 0, 0, 0, 0, 7, 18, 147
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\src-native\src\monitor.rs", "Rust", 0, 0, 0, 0, 0, 125, 0, 0, 0, 0, 0, 13, 30, 168
+"Total", "-", 7255, 632, 1003, 15, 23, 1256, 34, 189, 5, 2105, 710, 315, 963, 14505

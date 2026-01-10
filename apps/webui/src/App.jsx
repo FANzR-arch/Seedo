@@ -43,6 +43,7 @@ function App() {
 
     useEffect(() => {
         fetchCategories();
+        fetchData(); // Trigger data refresh when switching tabs
     }, [activeTab]); // Reload when switching tabs
 
 
@@ -87,7 +88,12 @@ function App() {
     }, [timeRange, selectedDate]);
 
     useEffect(() => {
-        fetchData();
+        const loadInitialData = async () => {
+            await fetchData();
+            // Retry once after 500ms to ensure backend readiness (fixes blank start)
+            setTimeout(fetchData, 500);
+        };
+        loadInitialData();
 
         // High frequency polling only when visible and "today" selected
         const startPolling = () => {
@@ -235,7 +241,7 @@ function App() {
                 {renderSidebar()}
 
                 <main className="content" style={{ paddingTop: '48px' }}>
-                    {activeTab !== 'dashboard' && (
+                    {true && (
                         <header className="view-header" style={{ position: 'relative', marginBottom: '24px', alignItems: 'flex-start' }}>
                             <div className="view-title-group" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                 {activeTab === 'dashboard' && <BarChart3 size={28} strokeWidth={2.5} />}

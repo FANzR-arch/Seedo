@@ -13,7 +13,8 @@ export const translations = {
         language: 'Language',
         updated: 'UPDATED',
         totalFocus: 'Total Focus',
-        appsActive: 'Apps Active',
+        appsCount: 'Apps',
+        webCount: 'Websites',
         topActivity: 'Top Activity',
         timeDist: '24H Distribution',
         energyRadar: 'Energy Radar',
@@ -23,6 +24,9 @@ export const translations = {
         code: 'Dev',
         work: 'Work',
         entertainment: 'Entertainment',
+        entertainment: 'Entertainment',
+        social: 'Social',
+        other: 'Other',
         light: 'Light',
         dark: 'Dark',
         day: 'Today',
@@ -87,7 +91,9 @@ export const translations = {
         more: 'More',
 
         // Context Menu
-        setCategory: 'Set Category'
+        setCategory: 'Set Category',
+        categoryExists: 'Category already exists!',
+        noData: 'No Data'
     },
     zh: {
         dashboard: '概 览',
@@ -97,7 +103,9 @@ export const translations = {
         language: '语 言',
         updated: '更新于',
         totalFocus: '专注时长',
-        appsActive: '活跃应用',
+        totalFocus: '专注时长',
+        appsCount: '应用',
+        webCount: '网站',
         topActivity: '最长专注',
         timeDist: '24H 时间分布',
         energyRadar: '精力雷达',
@@ -174,6 +182,9 @@ export const translations = {
         more: '多',
 
         // Context Menu
-        setCategory: '设置分类'
+        // Context Menu
+        setCategory: '设置分类',
+        categoryExists: '分类已存在！',
+        noData: '暂无数据'
     }
 };

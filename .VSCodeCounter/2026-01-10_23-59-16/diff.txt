@@ -1,0 +1,94 @@
+Date : 2026-01-10 23:59:16
+Directory : d:\00_Formula\03_Coding\20260110_Seedo_v2
+Total : 43 files,  -1265 codes, -128 comments, -256 blanks, all -1649 lines
+
+Languages
++----------------+------------+------------+------------+------------+------------+
+| language       | files      | code       | comment    | blank      | total      |
++----------------+------------+------------+------------+------------+------------+
+| Rust           |          2 |         46 |          2 |          6 |         54 |
+| JavaScript JSX |          8 |         31 |          5 |          6 |         42 |
+| Markdown       |          9 |         23 |          0 |          1 |         24 |
+| CSS            |          1 |         22 |          0 |          6 |         28 |
+| JSON           |          1 |         17 |          0 |          0 |         17 |
+| HTML           |          1 |          8 |          0 |         20 |         28 |
+| PowerShell     |          6 |       -282 |        -15 |        -50 |       -347 |
+| JavaScript     |         15 |     -1,130 |       -120 |       -245 |     -1,495 |
++----------------+------------+------------+------------+------------+------------+
+
+Directories
++-----------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                                          | files      | code       | comment    | blank      | total      |
++-----------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                                             |         43 |     -1,265 |       -128 |       -256 |     -1,649 |
+| . (Files)                                                                                     |          1 |         -1 |          0 |          0 |         -1 |
+| apps                                                                                          |         22 |        405 |         19 |         66 |        490 |
+| apps\desktop                                                                                  |          4 |         62 |          2 |          5 |         69 |
+| apps\desktop (Files)                                                                          |          1 |         -1 |          0 |         -1 |         -2 |
+| apps\desktop\src-tauri                                                                        |          3 |         63 |          2 |          6 |         71 |
+| apps\desktop\src-tauri (Files)                                                                |          1 |         17 |          0 |          0 |         17 |
+| apps\desktop\src-tauri\src                                                                    |          2 |         46 |          2 |          6 |         54 |
+| apps\webui                                                                                    |         18 |        343 |         17 |         61 |        421 |
+| apps\webui (Files)                                                                            |          1 |         -1 |          0 |         -1 |         -2 |
+| apps\webui\public                                                                             |          1 |          8 |          0 |         20 |         28 |
+| apps\webui\src                                                                                |         16 |        336 |         17 |         42 |        395 |
+| apps\webui\src (Files)                                                                        |          8 |        259 |          3 |         23 |        285 |
+| apps\webui\src\components                                                                     |          6 |         18 |          8 |          4 |         30 |
+| apps\webui\src\components (Files)                                                             |          4 |         16 |          8 |          4 |         28 |
+| apps\webui\src\components\settings                                                            |          1 |          1 |          0 |          0 |          1 |
+| apps\webui\src\components\ui                                                                  |          1 |          1 |          0 |          0 |          1 |
+| apps\webui\src\utils                                                                          |          2 |         59 |          6 |         15 |         80 |
+| docs                                                                                          |          2 |         41 |          0 |          5 |         46 |
+| electron                                                                                      |         17 |     -1,708 |       -147 |       -326 |     -2,181 |
+| src-native                                                                                    |          1 |         -2 |          0 |         -1 |         -3 |
++-----------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++-----------------------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| filename                                                                                      | language       | code       | comment    | blank      | total      |
++-----------------------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\README.md                                           | Markdown       |         -1 |          0 |          0 |         -1 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\.folder.md                             | Markdown       |         -1 |          0 |         -1 |         -2 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\src\db.rs                    | Rust           |         35 |          2 |          5 |         42 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\src\main.rs                  | Rust           |         11 |          0 |          1 |         12 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\tauri.conf.json              | JSON           |         17 |          0 |          0 |         17 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\.folder.md                               | Markdown       |         -1 |          0 |         -1 |         -2 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\public\return-popup.html                 | HTML           |          8 |          0 |         20 |         28 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\.folder.md                           | Markdown       |         -2 |          0 |         -1 |         -3 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\App.jsx                              | JavaScript JSX |          5 |         -4 |          1 |          2 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\UIcolor.js                           | JavaScript     |        188 |          9 |         15 |        212 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\CategoryManager.jsx       | JavaScript JSX |          2 |          0 |          0 |          2 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\Dashboard.jsx             | JavaScript JSX |         14 |          3 |          3 |         20 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\OfflineTagManager.jsx     | JavaScript JSX |          1 |          0 |          0 |          1 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\Statistics.jsx            | JavaScript JSX |         -1 |          5 |          1 |          5 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\settings\DataSettings.jsx | JavaScript JSX |          1 |          0 |          0 |          1 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\ui\DatePicker.jsx         | JavaScript JSX |          1 |          0 |          0 |          1 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\index.css                            | CSS            |         22 |          0 |          6 |         28 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\main.jsx                             | JavaScript JSX |          8 |          1 |          1 |         10 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\mockElectron.js                      | JavaScript     |         19 |          0 |          1 |         20 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\tauriAPI.js                          | JavaScript     |         34 |          1 |          4 |         39 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\theme.js                             | JavaScript     |        -15 |         -4 |         -4 |        -23 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\utils\.folder.md                     | Markdown       |          4 |          0 |          2 |          6 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\utils\ThemeInjector.js               | JavaScript     |         55 |          6 |         13 |         74 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\docs\PRD.md                                         | Markdown       |         18 |          0 |          1 |         19 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\docs\Spec.md                                        | Markdown       |         23 |          0 |          4 |         27 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\.folder.md                                 | Markdown       |        -15 |          0 |         -2 |        -17 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\db.js                                      | JavaScript     |       -612 |        -53 |       -110 |       -775 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\get_active_window.ps1                      | PowerShell     |        -42 |         -2 |         -5 |        -49 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\get_browser_url.ps1                        | PowerShell     |       -101 |         -6 |        -12 |       -119 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\get_icon.ps1                               | PowerShell     |        -27 |         -1 |         -7 |        -35 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\get_idle_time.ps1                          | PowerShell     |        -30 |         -1 |         -6 |        -37 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\get_window_id.ps1                          | PowerShell     |        -37 |         -2 |         -5 |        -44 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\importer.js                                | JavaScript     |        -87 |         -6 |        -20 |       -113 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\main.js                                    | JavaScript     |       -124 |         -9 |        -19 |       -152 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\memory-monitor.js                          | JavaScript     |        -29 |         -1 |         -6 |        -36 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\mock_data_generator.js                     | JavaScript     |        -51 |         -9 |        -14 |        -74 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\monitor.ps1                                | PowerShell     |        -45 |         -3 |        -15 |        -63 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\preload.js                                 | JavaScript     |        -37 |         -5 |         -7 |        -49 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\return-popup.js                            | JavaScript     |        -95 |         -5 |        -18 |       -118 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\settings.js                                | JavaScript     |        -77 |         -5 |        -10 |        -92 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\sidecar.js                                 | JavaScript     |       -102 |         -8 |        -22 |       -132 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\tracker.js                                 | JavaScript     |       -197 |        -31 |        -48 |       -276 |
+| d:\00_Formula\03_Coding\20260110_Seedo_v2\src-native\.folder.md                               | Markdown       |         -2 |          0 |         -1 |         -3 |
+| Total                                                                                         |                |     -1,265 |       -128 |       -256 |     -1,649 |
++-----------------------------------------------------------------------------------------------+----------------+------------+------------+------------+------------+

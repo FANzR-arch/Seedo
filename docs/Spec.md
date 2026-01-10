@@ -11,8 +11,11 @@
 - **格式**: JSON-RPC 2.0.
 - **核心命令**:
     - `get_today_stats`: 前端 `onFocus` 时调用，获取今日分类统计。
+    - `get_stats_summary`: 获取指定时间范围内的汇总数据 (Bar/Line Chart)。
+        - Args: `{ start: u64, end: u64, dimension: "day" | "week" | "month" }`
     - `sync_legacy_data`: 启动时调用，触发迁移。
     - `update_config`: 更新黑名单列表。
+    - `toggle_tray`: 控制托盘显示/隐藏。
     - `Notification::activity_changed`: (Optional) 仅在调试模式下推送，生产环境由前端主动拉取。
 
 ### 1.2 数据存储 (SQLite)
@@ -88,7 +91,31 @@ CREATE TABLE apps (
 - `electron/main.js` 监听 `browser-window-focus` 事件，发送 `get_today_stats` IPC 请求。
 - Dashboard 组件移除 `setInterval` 轮询，改为被动接收 props 更新。
 
-## 5. 验收标准
+## 6. 系统集成 (System Integration)
+
+### 6.1 系统托盘 (System Tray)
+- **Crate**: `tauri::SystemTray`
+- **Menu Items**:
+    - `Show/Hide`: 切换主窗口可见性。
+    - `Pause/Resume`: 暂停/恢复记录 (Updates `is_paused` in Rust state).
+    - `Quit`: 真正退出应用。
+- **Event Handling**:
+    - `SystemTrayEvent::LeftClick`: Toggle window visibility.
+    - `WindowEvent::CloseRequested`: Intercept and hide window instead of exiting (unless quitting from Tray).
+
+### 6.2 开机自启 (Auto-start)
+- **Plugin**: `tauri-plugin-autostart`.
+- **Logic**:
+    - 前端 Settings 页面 toggle 开关 -> Invoke `plugin:autostart|enable` / `disable`.
+    - 启动参数处理: 检查 `std::env::args()` 是否包含 `--silent` (需在 autostart 配置中添加)，如果包含则不显示主窗口。
+
+## 7. 统计查询性能优化
+- **聚合查询**: SQL `GROUP BY` 代替应用层遍历。
+- **预计算 (Optional)**: 如果数据量 > 100万行，考虑建立 `daily_stats` 中间表。本次迭代暂不引入，先做索引优化。
+    - `CREATE INDEX idx_start_time ON activities(start_time);`
+
+## 8. 验收标准
 - [ ] 连续运行 24h，Rust 进程内存不随时间增长。
 - [ ] 能够在 100ms 内查询出“过去一年的总热力图数据”。
-- [ ] Web 追踪准确记录 URL。
+- [ ] 托盘菜单响应灵敏，< 200ms。
+- [ ] 重启并在任务管理器中确认 seedo.exe 自动启动。

@@ -91,6 +91,9 @@ impl DbManager {
             [],
         )?;
         
+        // Ensure no orphaned rules exist on startup
+        conn.execute("DELETE FROM category_rules WHERE category_id NOT IN (SELECT id FROM categories)", [])?;
+        
         Ok(())
     }
     
@@ -117,25 +120,57 @@ impl DbManager {
         let mut conn = self.connect()?;
         let tx = conn.transaction()?;
         
-        // Clear existing
-        tx.execute("DELETE FROM categories", [])?;
-        
-        // Insert new
+        // 1. Collect IDs that should exist
+        let mut new_ids = Vec::new();
+
+        // 2. UPSERT existing/new categories
         {
-            let mut stmt = tx.prepare("INSERT INTO categories (id, name, color, icon, icon_type, icon_value) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")?;
-            for cat in categories {
+            let mut stmt = tx.prepare(
+                "INSERT INTO categories (id, name, color, icon, icon_type, icon_value) 
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6) 
+                 ON CONFLICT(id) DO UPDATE SET 
+                    name=excluded.name, 
+                    color=excluded.color, 
+                    icon=excluded.icon, 
+                    icon_type=excluded.icon_type, 
+                    icon_value=excluded.icon_value"
+            )?;
+
+            for cat in &categories {
                 let id = cat.get("id").and_then(|v| v.as_str()).unwrap_or("");
                 let name = cat.get("name").and_then(|v| v.as_str()).unwrap_or("");
-                let color = cat.get("color").and_then(|v| v.as_str()).unwrap_or("#ffffff");
-                let icon = cat.get("icon").and_then(|v| v.as_str()).unwrap_or("");
-                let icon_type = cat.get("iconType").and_then(|v| v.as_str()).unwrap_or("emoji");
-                let icon_value = cat.get("iconValue").and_then(|v| v.as_str()).unwrap_or("📦");
                 
                 if !id.is_empty() && !name.is_empty() {
+                    new_ids.push(id.to_string());
+                    
+                    let color = cat.get("color").and_then(|v| v.as_str()).unwrap_or("#ffffff");
+                    let icon = cat.get("icon").and_then(|v| v.as_str()).unwrap_or("");
+                    let icon_type = cat.get("iconType").and_then(|v| v.as_str()).unwrap_or("emoji");
+                    let icon_value = cat.get("iconValue").and_then(|v| v.as_str()).unwrap_or("📦");
+                    
                     stmt.execute(params![id, name, color, icon, icon_type, icon_value])?;
                 }
             }
         }
+
+        // 3. Delete categories that are no longer in the list
+        // Safest approach: query all IDs, check if in new_ids, delete if not.
+        {
+            let mut id_stmt = tx.prepare("SELECT id FROM categories")?;
+            let existing_ids: Vec<String> = id_stmt.query_map([], |row| row.get(0))?
+                .filter_map(|r| r.ok())
+                .collect();
+
+            let mut delete_stmt = tx.prepare("DELETE FROM categories WHERE id = ?")?;
+            for existing_id in existing_ids {
+                if !new_ids.contains(&existing_id) {
+                    delete_stmt.execute(params![existing_id])?;
+                }
+            }
+        }
+
+        // 4. Cleanup orphaned rules
+        tx.execute("DELETE FROM category_rules WHERE category_id NOT IN (SELECT id FROM categories)", [])?;
         
         tx.commit()?;
         Ok(())
@@ -303,6 +338,92 @@ impl DbManager {
         }))
     }
 
+    pub fn get_stats_by_date(&self, date_str: &str) -> Result<serde_json::Value> {
+        let date = chrono::NaiveDate::parse_from_str(date_str, "%Y-%m-%d")
+            .unwrap_or_else(|_| Local::now().date_naive());
+            
+        let start_ts = date.and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+        // End of the day is start of next day for logic, but here we just need start_ts for filtering >= start
+        // Wait, get_today_stats filters >= start_ts. For a specific historical date, we need >= start AND < end (next day).
+        let next_day = date.succ_opt().unwrap().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+
+        let conn = self.connect()?;
+        
+        // 1. App Stats
+        let mut stmt = conn.prepare(
+            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category
+             FROM events e
+             LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source = 'desktop'
+             GROUP BY e.app_or_domain 
+             ORDER BY total_duration DESC"
+        )?;
+        
+        let stats_iter = stmt.query_map([start_ts, next_day], |row| {
+            Ok(serde_json::json!({
+                "process_name": row.get::<_, String>(0)?,
+                "total_duration": row.get::<_, i64>(1)?,
+                "category": row.get::<_, String>(2)?
+            }))
+        })?;
+        
+        let stats: Vec<serde_json::Value> = stats_iter.filter_map(|r| r.ok()).collect();
+
+        // 2. Category Map
+        let mut categories_map: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+        for s in &stats {
+            if let (Some(cat), Some(dur)) = (s.get("category").and_then(|v| v.as_str()), s.get("total_duration").and_then(|v| v.as_i64())) {
+                *categories_map.entry(cat.to_string()).or_insert(0) += dur;
+            }
+        }
+        
+        // 3. Hourly
+        let mut hourly: Vec<serde_json::Value> = (0..24)
+            .map(|i| serde_json::json!({"hour": i, "label": format!("{}:00", i), "Unclassified": 0}))
+            .collect();
+        
+        let mut stmt_hourly = conn.prepare(
+            "SELECT strftime('%H', datetime(e.start_ts/1000, 'unixepoch', 'localtime')) as hour, 
+                    SUM(e.end_ts - e.start_ts) / 1000 as duration,
+                    COALESCE(r.category_id, 'Unclassified') as category
+             FROM events e
+             LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source = 'desktop'
+             GROUP BY hour, category"
+        )?;
+        
+        let hourly_iter = stmt_hourly.query_map([start_ts, next_day], |row| {
+            Ok((
+                row.get::<_, String>(0)?.parse::<usize>().unwrap_or(0),
+                row.get::<_, i64>(1)?,
+                row.get::<_, String>(2)?
+            ))
+        })?;
+        
+        for item in hourly_iter.filter_map(|r| r.ok()) {
+            let (hour, duration, category) = item;
+            if let Some(h) = hourly.get_mut(hour) {
+                if let Some(obj) = h.as_object_mut() {
+                    let current = obj.get(&category)
+                        .and_then(|v| v.as_i64())
+                        .unwrap_or(0);
+                    obj.insert(category, serde_json::json!(current + duration));
+                }
+            }
+        }
+        
+        let total: i64 = stats.iter()
+            .filter_map(|s| s.get("total_duration").and_then(|v| v.as_i64()))
+            .sum();
+        
+        Ok(serde_json::json!({
+            "stats": stats,
+            "categories": categories_map,
+            "hourly": hourly,
+            "total": total
+        }))
+    }
+
     pub fn get_stats_by_range(&self, range: &str) -> Result<serde_json::Value> {
         let now = Local::now();
         let (start_ts, _end_ts) = match range {
@@ -352,18 +473,27 @@ impl DbManager {
 
         // 2. Trend Analysis
         // We need to fetch all events and aggregate in Rust to ensure timezone correctness
-        // SQLite's 'localtime' modifier depends on OS settings matching the app's understanding
+        // Update: Join category rules to get breakdowns
         let mut stmt = conn.prepare(
-            "SELECT start_ts, end_ts FROM events WHERE start_ts >= ?1 AND source = 'desktop' ORDER BY start_ts ASC"
+            "SELECT e.start_ts, e.end_ts, COALESCE(r.category_id, 'Unclassified') 
+             FROM events e
+             LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
+             WHERE e.start_ts >= ?1 AND e.source = 'desktop' 
+             ORDER BY e.start_ts ASC"
         )?;
         
         let events_iter = stmt.query_map([start_ts], |row| {
-            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
+            Ok((
+                row.get::<_, i64>(0)?, 
+                row.get::<_, i64>(1)?,
+                row.get::<_, String>(2)?
+            ))
         })?;
 
         // Use a BTreeMap to keep keys sorted
         use std::collections::BTreeMap;
-        let mut trend_map: BTreeMap<String, i64> = BTreeMap::new();
+        use std::collections::HashMap;
+        let mut trend_map: BTreeMap<String, HashMap<String, i64>> = BTreeMap::new();
 
         // Initialize trend keys based on range
         match range {
@@ -372,7 +502,7 @@ impl DbManager {
                  let start_date = now - chrono::Duration::days(weekday);
                  for i in 0..7 {
                      let d = start_date + chrono::Duration::days(i);
-                     trend_map.insert(d.format("%Y-%m-%d").to_string(), 0);
+                     trend_map.insert(d.format("%Y-%m-%d").to_string(), HashMap::new());
                  }
             },
             "month" => {
@@ -380,14 +510,14 @@ impl DbManager {
                 // Show all days up to today in current month
                 for i in 1..=current_day {
                     if let Some(d) = now.date_naive().with_day(i) {
-                         trend_map.insert(d.format("%Y-%m-%d").to_string(), 0);
+                         trend_map.insert(d.format("%Y-%m-%d").to_string(), HashMap::new());
                     }
                 }
             },
             "year" => {
                 // Show months 01 to 12
                 for i in 1..=12 {
-                     trend_map.insert(format!("{:04}-{:02}", now.year(), i), 0);
+                     trend_map.insert(format!("{:04}-{:02}", now.year(), i), HashMap::new());
                 }
             },
             _ => {}
@@ -396,20 +526,20 @@ impl DbManager {
         for event in events_iter.filter_map(|r| r.ok()) {
             let dt = Local.timestamp_millis_opt(event.0).single().unwrap_or(now);
             let duration = (event.1 - event.0) / 1000;
+            let category = event.2;
             
             let key = match range {
                 "year" => dt.format("%Y-%m").to_string(),
                 _ => dt.format("%Y-%m-%d").to_string(),
             };
             
-            // Only aggregate if key exists (within range) or insert if we want dynamic
-            // For now, update if exists to keep structure clean, or insert if simple
-            // Using entry to sum up
-            *trend_map.entry(key).or_insert(0) += duration;
+            // Integrate into map
+             let day_buckets = trend_map.entry(key).or_insert_with(HashMap::new);
+             *day_buckets.entry(category).or_insert(0) += duration;
         }
 
         // Convert Map to Vec for frontend with custom labels
-        let trend: Vec<serde_json::Value> = trend_map.into_iter().map(|(key, duration)| {
+        let trend: Vec<serde_json::Value> = trend_map.into_iter().map(|(key, cats_map)| {
             let label = match range {
                 "week" => {
                     // key is YYYY-MM-DD
@@ -447,11 +577,19 @@ impl DbManager {
                 _ => key.clone()
             };
 
-            serde_json::json!({
-                "label": label,
-                "Unclassified": duration,
-                "total": duration
-            })
+            // Calculate daily total
+            let total_day: i64 = cats_map.values().sum();
+            
+            // Construct JSON object: { label: "...", total: 100, "Dev": 50, ... }
+            let mut json_obj = serde_json::Map::new();
+            json_obj.insert("label".to_string(), serde_json::json!(label));
+            json_obj.insert("total".to_string(), serde_json::json!(total_day));
+            
+            for (cat, dur) in cats_map {
+                json_obj.insert(cat, serde_json::json!(dur));
+            }
+
+            serde_json::Value::Object(json_obj)
         }).collect();
 
         Ok(serde_json::json!({

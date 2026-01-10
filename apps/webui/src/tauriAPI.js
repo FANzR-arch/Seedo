@@ -53,6 +53,17 @@ export const tauriAPI = {
         }
     },
 
+    getStatsByDate: async (date) => {
+        try {
+            const result = await invoke('get_stats_by_date', { date });
+            console.log('[Tauri] get_stats_by_date result:', result);
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_stats_by_date error:', err);
+            return { stats: [], categories: {}, hourly: [], total: 0 };
+        }
+    },
+
     getCategories: async () => {
         try {
             const result = await invoke('get_categories');

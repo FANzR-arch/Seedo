@@ -605,7 +605,7 @@ nav button.active:hover {
 }
 
 .app-duration {
-  font-family: monospace;
+  font-family: var(--font-main);
   font-weight: 700;
   font-size: 0.95rem;
   color: var(--text-main);

@@ -1,0 +1,45 @@
+"filename", "language", "Markdown", "HTML", "JavaScript", "JavaScript JSX", "CSS", "Rust", "JSON", "PowerShell", "comment", "blank", "total"
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\README.md", "Markdown", -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\.folder.md", "Markdown", -1, 0, 0, 0, 0, 0, 0, 0, 0, -1, -2
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\src\db.rs", "Rust", 0, 0, 0, 0, 0, 35, 0, 0, 2, 5, 42
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\src\main.rs", "Rust", 0, 0, 0, 0, 0, 11, 0, 0, 0, 1, 12
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri\tauri.conf.json", "JSON", 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 17
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\.folder.md", "Markdown", -1, 0, 0, 0, 0, 0, 0, 0, 0, -1, -2
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\public\return-popup.html", "HTML", 0, 8, 0, 0, 0, 0, 0, 0, 0, 20, 28
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\.folder.md", "Markdown", -2, 0, 0, 0, 0, 0, 0, 0, 0, -1, -3
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\App.jsx", "JavaScript JSX", 0, 0, 0, 5, 0, 0, 0, 0, -4, 1, 2
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\UIcolor.js", "JavaScript", 0, 0, 188, 0, 0, 0, 0, 0, 9, 15, 212
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\CategoryManager.jsx", "JavaScript JSX", 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 2
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\Dashboard.jsx", "JavaScript JSX", 0, 0, 0, 14, 0, 0, 0, 0, 3, 3, 20
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\OfflineTagManager.jsx", "JavaScript JSX", 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\Statistics.jsx", "JavaScript JSX", 0, 0, 0, -1, 0, 0, 0, 0, 5, 1, 5
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\settings\DataSettings.jsx", "JavaScript JSX", 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\components\ui\DatePicker.jsx", "JavaScript JSX", 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\index.css", "CSS", 0, 0, 0, 0, 22, 0, 0, 0, 0, 6, 28
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\main.jsx", "JavaScript JSX", 0, 0, 0, 8, 0, 0, 0, 0, 1, 1, 10
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\mockElectron.js", "JavaScript", 0, 0, 19, 0, 0, 0, 0, 0, 0, 1, 20
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\tauriAPI.js", "JavaScript", 0, 0, 34, 0, 0, 0, 0, 0, 1, 4, 39
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\theme.js", "JavaScript", 0, 0, -15, 0, 0, 0, 0, 0, -4, -4, -23
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\utils\.folder.md", "Markdown", 4, 0, 0, 0, 0, 0, 0, 0, 0, 2, 6
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\apps\webui\src\utils\ThemeInjector.js", "JavaScript", 0, 0, 55, 0, 0, 0, 0, 0, 6, 13, 74
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\docs\PRD.md", "Markdown", 18, 0, 0, 0, 0, 0, 0, 0, 0, 1, 19
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\docs\Spec.md", "Markdown", 23, 0, 0, 0, 0, 0, 0, 0, 0, 4, 27
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\.folder.md", "Markdown", -15, 0, 0, 0, 0, 0, 0, 0, 0, -2, -17
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\db.js", "JavaScript", 0, 0, -612, 0, 0, 0, 0, 0, -53, -110, -775
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\get_active_window.ps1", "PowerShell", 0, 0, 0, 0, 0, 0, 0, -42, -2, -5, -49
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\get_browser_url.ps1", "PowerShell", 0, 0, 0, 0, 0, 0, 0, -101, -6, -12, -119
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\get_icon.ps1", "PowerShell", 0, 0, 0, 0, 0, 0, 0, -27, -1, -7, -35
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\get_idle_time.ps1", "PowerShell", 0, 0, 0, 0, 0, 0, 0, -30, -1, -6, -37
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\get_window_id.ps1", "PowerShell", 0, 0, 0, 0, 0, 0, 0, -37, -2, -5, -44
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\importer.js", "JavaScript", 0, 0, -87, 0, 0, 0, 0, 0, -6, -20, -113
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\main.js", "JavaScript", 0, 0, -124, 0, 0, 0, 0, 0, -9, -19, -152
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\memory-monitor.js", "JavaScript", 0, 0, -29, 0, 0, 0, 0, 0, -1, -6, -36
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\mock_data_generator.js", "JavaScript", 0, 0, -51, 0, 0, 0, 0, 0, -9, -14, -74
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\monitor.ps1", "PowerShell", 0, 0, 0, 0, 0, 0, 0, -45, -3, -15, -63
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\preload.js", "JavaScript", 0, 0, -37, 0, 0, 0, 0, 0, -5, -7, -49
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\return-popup.js", "JavaScript", 0, 0, -95, 0, 0, 0, 0, 0, -5, -18, -118
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\settings.js", "JavaScript", 0, 0, -77, 0, 0, 0, 0, 0, -5, -10, -92
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\sidecar.js", "JavaScript", 0, 0, -102, 0, 0, 0, 0, 0, -8, -22, -132
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\electron\tracker.js", "JavaScript", 0, 0, -197, 0, 0, 0, 0, 0, -31, -48, -276
+"d:\00_Formula\03_Coding\20260110_Seedo_v2\src-native\.folder.md", "Markdown", -2, 0, 0, 0, 0, 0, 0, 0, 0, -1, -3
+"Total", "-", 23, 8, -1130, 31, 22, 46, 17, -282, -128, -256, -1649

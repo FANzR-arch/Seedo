@@ -5,10 +5,14 @@
 [DECISION]：Separated from Dashboard to focus on long-term analysis. Optimized for memory by using visibility detection in App.jsx to pause background rendering.
 */
 import { UIcolor } from '../UIcolor';
-import { THEME_COLORS } from '../theme';
+const THEME_COLORS = {
+    Dev: UIcolor.基础色.绿.主,
+    Work: UIcolor.基础色.蓝.主,
+    Entertainment: UIcolor.基础色.黄.主,
+};
 import React, { useMemo, useState, useEffect } from 'react';
 import {
-    BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+    BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
     Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
     LineChart, Line
 } from 'recharts';
@@ -51,11 +55,14 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
         // Debug Log
         console.log("Radar Logic:", { catsMap, baseCategories });
 
-        return baseCategories.map(catId => ({
-            subject: t[catId.toLowerCase()] || catId,
-            A: catsMap[catId] || 0,
-            fullMark: Math.max(...Object.values(catsMap), 1)
-        }));
+        return baseCategories.map(catId => {
+            const cat = safeCats.find(c => c.id === catId);
+            return {
+                subject: cat ? cat.name : (t[catId.toLowerCase()] || catId),
+                A: catsMap[catId] || 0,
+                fullMark: Math.max(...Object.values(catsMap), 1)
+            };
+        });
     }, [safeStats.categories, safeCats, t]);
 
     useEffect(() => {
@@ -348,13 +355,52 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
         <div className="dashboard-grid">
             {renderHeatmap()}
 
-            <div className="charts-row">
-                <div className="chart-card" style={{ height: '350px' }}>
-                    <h4>{t.trends || 'Trends'}</h4>
+            <div className="charts-row" style={{ marginTop: '20px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+                {/* Bar Chart - Top Apps */}
+                <div className="chart-card" style={{ height: '350px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)' }}>
+                    <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.topApps || 'Top Apps'}</h4>
+                    <ResponsiveContainer width="100%" height="90%">
+                        <BarChart
+                            data={safeStats.stats ? safeStats.stats.slice(0, 10) : []}
+                            layout="vertical"
+                            margin={{ top: 5, right: 30, left: 40, bottom: 5 }}
+                        >
+                            <XAxis type="number" hide />
+                            <YAxis
+                                type="category"
+                                dataKey="process_name"
+                                width={100}
+                                tick={{ fontSize: 11, fill: 'var(--text-main)', fontWeight: 600 }}
+                                tickLine={false}
+                                axisLine={false}
+                            />
+                            <Tooltip
+                                contentStyle={{
+                                    background: 'var(--bg-primary)',
+                                    border: `2px solid ${UIcolor.基础色.纯黑}`,
+                                    borderRadius: 0,
+                                    fontWeight: 700
+                                }}
+                                cursor={{ fill: 'transparent' }}
+                                formatter={(value) => [`${(value / 60).toFixed(1)} m`, 'Duration']}
+                            />
+                            <Bar dataKey="total_duration" radius={[0, 4, 4, 0]}>
+                                {
+                                    (safeStats.stats || []).slice(0, 10).map((entry, index) => (
+                                        <Cell key={`cell-${index}`} fill={COLORS[entry.category] || COLORS.Unclassified} />
+                                    ))
+                                }
+                            </Bar>
+                        </BarChart>
+                    </ResponsiveContainer>
+                </div>
+
+                <div className="chart-card" style={{ height: '350px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)' }}>
+                    <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.trends || 'Trends'}</h4>
                     <ResponsiveContainer width="100%" height="90%">
                         <LineChart
                             data={safeStats.trend || []}
-                            margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+                            margin={{ top: 10, right: 10, left: 10, bottom: 10 }}
                         >
                             <XAxis dataKey="label" stroke="var(--text-main)" fontSize={10} tickLine={false} axisLine={false} fontWeight={700} />
                             <YAxis width={0} stroke="none" />
@@ -371,18 +417,12 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                                 <Line key={cat.id} type="monotone" dataKey={cat.id} stroke={cat.color} strokeWidth={2} dot={false} />
                             ))}
                             <Line type="monotone" dataKey="Unclassified" stroke={COLORS.Unclassified || '#94a3b8'} strokeWidth={2} dot={false} />
-                            {(!safeCats || safeCats.length === 0) && (
-                                <>
-                                    <Line type="monotone" dataKey="Dev" stroke={COLORS.Dev} strokeWidth={2} dot={false} />
-                                    <Line type="monotone" dataKey="Work" stroke={COLORS.Work} strokeWidth={2} dot={false} />
-                                    <Line type="monotone" dataKey="Entertainment" stroke={COLORS.Entertainment} strokeWidth={2} dot={false} />
-                                </>
-                            )}
                         </LineChart>
                     </ResponsiveContainer>
                 </div>
-                <div className="chart-card" style={{ height: '350px' }}>
-                    <h4>{t.radar || 'Radar'}</h4>
+
+                <div className="chart-card" style={{ height: '350px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)', gridColumn: 'span 2' }}>
+                    <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.radar || 'Radar'}</h4>
                     <ResponsiveContainer width="100%" height="90%">
                         <RadarChart outerRadius="65%" data={radarData}>
                             <PolarGrid stroke={UIcolor.基础色.纯黑} strokeWidth={1} />

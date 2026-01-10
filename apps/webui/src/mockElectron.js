@@ -38,15 +38,7 @@ export const setupMockElectron = async () => {
             // Stats
             getTodayStats: async () => tauriAPI.getTodayStats(),
             getStatsByRange: async (range) => tauriAPI.getStatsByRange(range),
-            getStatsByDate: async (date) => {
-                // Check if date is today
-                const today = new Date().toISOString().split('T')[0];
-                if (date === today) {
-                    return await tauriAPI.getTodayStats();
-                }
-                // For other dates, return empty (not implemented yet)
-                return { stats: [], categories: {}, hourly: [], total: 0 };
-            },
+            getStatsByDate: async (date) => tauriAPI.getStatsByDate(date),
             getHeatmapData: async () => ({}),
 
             // Categories & Settings  
