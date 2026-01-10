@@ -107,13 +107,15 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
 
 
             {/* Main Grid Layout for Alignment */}
-            <div className="dashboard-layout" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr)', gap: '20px', marginBottom: '24px' }}>
+            <div className="dashboard-layout" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr)', gap: '20px' }}>
 
                 {/* Row 1, Col 1-2: Title */}
                 <div style={{ gridColumn: 'span 2', display: 'flex', alignItems: 'center', gap: '12px' }}>
                     <BarChart3 size={28} strokeWidth={2.5} />
                     <h2 style={{ fontSize: '1.8rem', fontWeight: 800, margin: 0 }}>{t.dashboard || 'Dashboard'}</h2>
                 </div>
+
+
 
                 {/* Row 1, Col 3: Header Controls (DatePicker + TimeTabs) */}
                 {/* Fixed container width matches grid column 3 */}
@@ -273,7 +275,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                     <span>{t.activityList}</span>
                     <span style={{ fontSize: '0.7rem', fontWeight: 600, opacity: 0.6 }}>{t.tagHint}</span>
                 </div>
-                <div style={{ paddingBottom: '16px', maxHeight: '400px', overflowY: 'auto' }}>
+                <div className="list-content">
                     {stats.stats && stats.stats.slice(0, settings.general.moreDisplayCount || 10).map((item, idx) => (
                         <div key={idx} className="app-item" onContextMenu={(e) => handleContextMenu(e, item.process_name)}>
                             <div className="app-info">
@@ -294,49 +296,51 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
             </div>
 
             {/* 上下文菜单 */}
-            {contextMenu && (
-                <div
-                    className="context-menu"
-                    style={{
-                        position: 'fixed',
-                        top: contextMenu.y,
-                        left: contextMenu.x,
-                        background: 'var(--bg-secondary)',
-                        border: '2px solid #000',
-                        borderRadius: '0px',
-                        boxShadow: '5px 5px 0 0 #000',
-                        padding: '8px',
-                        zIndex: 9999,
-                        minWidth: '150px'
-                    }}
-                >
-                    <div style={{ fontWeight: 700, fontSize: '0.75rem', padding: '8px', opacity: 0.6 }}>{t.setCategory || 'Set Category'}</div>
-                    {categories && categories.map(cat => (
-                        <button
-                            key={cat.id}
-                            onClick={() => onSetCategory(contextMenu.processName, cat.id)}
-                            style={{
-                                width: '100%',
-                                textAlign: 'left',
-                                padding: '10px 12px',
-                                border: 'none',
-                                background: 'transparent',
-                                cursor: 'pointer',
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '8px',
-                                fontWeight: 700,
-                                fontSize: '0.9rem'
-                            }}
-                            className="context-menu-item"
-                        >
-                            <div style={{ width: 12, height: 12, borderRadius: '50%', background: cat.color, border: '2px solid #000' }} />
-                            {cat.name}
-                        </button>
-                    ))}
-                </div>
-            )}
-        </div>
+            {
+                contextMenu && (
+                    <div
+                        className="context-menu"
+                        style={{
+                            position: 'fixed',
+                            top: contextMenu.y,
+                            left: contextMenu.x,
+                            background: 'var(--bg-secondary)',
+                            border: '2px solid #000',
+                            borderRadius: '0px',
+                            boxShadow: '5px 5px 0 0 #000',
+                            padding: '8px',
+                            zIndex: 9999,
+                            minWidth: '150px'
+                        }}
+                    >
+                        <div style={{ fontWeight: 700, fontSize: '0.75rem', padding: '8px', opacity: 0.6 }}>{t.setCategory || 'Set Category'}</div>
+                        {categories && categories.map(cat => (
+                            <button
+                                key={cat.id}
+                                onClick={() => onSetCategory(contextMenu.processName, cat.id)}
+                                style={{
+                                    width: '100%',
+                                    textAlign: 'left',
+                                    padding: '10px 12px',
+                                    border: 'none',
+                                    background: 'transparent',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    fontWeight: 700,
+                                    fontSize: '0.9rem'
+                                }}
+                                className="context-menu-item"
+                            >
+                                <div style={{ width: 12, height: 12, borderRadius: '50%', background: cat.color, border: '2px solid #000' }} />
+                                {cat.name}
+                            </button>
+                        ))}
+                    </div>
+                )
+            }
+        </div >
     );
 };
 

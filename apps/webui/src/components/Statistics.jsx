@@ -4,6 +4,7 @@
 [POS]    ：New main view component
 [DECISION]：Separated from Dashboard to focus on long-term analysis. Optimized for memory by using visibility detection in App.jsx to pause background rendering.
 */
+import { UIcolor } from '../UIcolor';
 import { THEME_COLORS } from '../theme';
 import React, { useMemo, useState, useEffect } from 'react';
 import {
@@ -23,7 +24,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
 
     // Color Map
     const COLORS = useMemo(() => {
-        const map = { Unclassified: '#94a3b8' };
+        const map = { Unclassified: UIcolor.基础色.灰.三级 };
         if (Array.isArray(safeCats)) {
             safeCats.forEach(c => map[c.id] = c.color);
         }
@@ -32,6 +33,12 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
         map['Entertainment'] = map['entertainment'] || THEME_COLORS.Entertainment;
         return map;
     }, [safeCats]);
+
+    // ... (omitted radarData logic for brevity in tool call, but need to be careful not to delete it)
+    // Actually, replace_file_content needs start/end lines. I will target the imports and the getColorLevel function separately or essentially rewrite the top part.
+    // Let's split this into two replacements for safety.
+    // 1. Imports
+    // 2. getColorLevel
 
     // Radar Data
     const radarData = useMemo(() => {
@@ -115,17 +122,15 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
     }, []);
 
     const getColorLevel = (seconds) => {
-        if (!seconds) return 'var(--bg-tertiary)';
-        if (maxVal === 0) return 'var(--bg-tertiary)';
+        if (!seconds) return UIcolor.基础色.纸张底3;
+        if (maxVal === 0) return UIcolor.基础色.纸张底3;
 
         // Non-linear scale for better visibility of low activity
         const ratio = seconds / maxVal;
 
-        if (ratio < 0.1) return '#d1fae5'; // Mint 100
-        if (ratio < 0.3) return '#6ee7b7'; // Mint 300
-        if (ratio < 0.6) return '#34d399'; // Mint 400
-        if (ratio < 0.8) return '#10b981'; // Mint 500
-        return '#059669'; // Mint 600
+        if (ratio < 0.2) return UIcolor.基础色.绿.弱化;
+        if (ratio < 0.5) return UIcolor.基础色.绿.高亮;
+        return UIcolor.基础色.绿.主;
     };
 
     // --- Heatmap Renderers ---
@@ -328,12 +333,12 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
             </div>
 
             {/* Legend */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', marginTop: '16px', color: 'var(--text-dim)', justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', marginTop: '16px', color: UIcolor.文字.次, justifyContent: 'flex-end' }}>
                 <span>{t.less}</span>
-                <div style={{ width: 10, height: 10, background: 'var(--bg-tertiary)' }} />
-                <div style={{ width: 10, height: 10, background: '#d1fae5' }} />
-                <div style={{ width: 10, height: 10, background: '#34d399' }} />
-                <div style={{ width: 10, height: 10, background: '#059669' }} />
+                <div style={{ width: 10, height: 10, background: UIcolor.基础色.纸张底3 }} />
+                <div style={{ width: 10, height: 10, background: UIcolor.基础色.绿.弱化 }} />
+                <div style={{ width: 10, height: 10, background: UIcolor.基础色.绿.高亮 }} />
+                <div style={{ width: 10, height: 10, background: UIcolor.基础色.绿.主 }} />
                 <span>{t.more}</span>
             </div>
         </div>
@@ -380,8 +385,8 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                     <h4>{t.radar || 'Radar'}</h4>
                     <ResponsiveContainer width="100%" height="90%">
                         <RadarChart outerRadius="65%" data={radarData}>
-                            <PolarGrid stroke="#000" strokeWidth={1} />
-                            <PolarAngleAxis dataKey="subject" tick={{ fill: '#000', fontSize: 11, fontWeight: 800 }} />
+                            <PolarGrid stroke={UIcolor.基础色.纯黑} strokeWidth={1} />
+                            <PolarAngleAxis dataKey="subject" tick={{ fill: UIcolor.基础色.纯黑, fontSize: 11, fontWeight: 800 }} />
                             <PolarRadiusAxis angle={30} domain={[0, 'auto']} tick={false} axisLine={false} />
                             <Radar
                                 name="Duration"

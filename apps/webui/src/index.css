@@ -207,11 +207,14 @@ body {
 /* 主布局 */
 .app-container {
   display: flex;
-  height: calc(100vh - 42px);
-  padding: 16px;
-  gap: 16px;
+  height: 100vh;
+  padding: 15px;
+  /* Standardized to 8px to match window controls */
+  gap: 8px;
+  /* Tighter gap for tool-manual feel */
 }
 
+/* Sidebar Styles (Restored) */
 .sidebar {
   width: 72px;
   display: flex;
@@ -223,6 +226,7 @@ body {
   border: var(--border-width) solid var(--border-color);
   box-shadow: 6px 6px 0px #000;
   border-radius: 0px;
+  margin: 10px 0 10px 10px;
 }
 
 .logo-container {
@@ -308,8 +312,8 @@ nav button.active:hover {
   display: flex;
   flex-direction: column;
   overflow-y: auto;
-  padding: 8px;
-  /* 内边距控制 */
+  padding: 10px;
+  /* Remove inner padding to align with edges */
 }
 
 .view-header {
@@ -358,7 +362,7 @@ nav button.active:hover {
 }
 
 .time-tabs button.active {
-  background: #8EF4A1;
+  background: #8BAA7C;
   color: #000;
   border: 1px solid #000;
   box-shadow: 4px 4px 0 0 #000 inset;
@@ -393,11 +397,20 @@ nav button.active:hover {
   /* 这里手动微调垂直位置 */
 }
 
+/* 动画容器：确保占满父容器高度 */
+.fade-slide-enter {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
 /* 仪表盘网格 - 适配新野性主义 */
 .dashboard-grid {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
+  /* Reduced gap slightly */
+  height: 100%;
 }
 
 .stats-grid {
@@ -494,7 +507,20 @@ nav button.active:hover {
   border: var(--border-width) solid var(--border-color);
   box-shadow: var(--shadow-hard);
   overflow: hidden;
-  height: 100%;
+  /* Flex settings to fill remaining vertical space */
+  flex: 1;
+  display: flex;
+  /* Turn into flex column internally */
+  flex-direction: column;
+  min-height: 0;
+  /* Important for nested scroll */
+}
+
+/* The scrollable area inside list-card */
+.list-content {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 16px;
 }
 
 .list-header {

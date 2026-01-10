@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="zh">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,11 +11,13 @@
             padding: 0;
             box-sizing: border-box;
         }
+
         body {
             font-family: 'Noto Sans SC', sans-serif;
             background: transparent;
             overflow: hidden;
         }
+
         .popup-container {
             width: 300px;
             background: #FFFDF7;
@@ -22,37 +25,44 @@
             box-shadow: 6px 6px 0 0 #000;
             padding: 16px;
         }
+
         .popup-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
             margin-bottom: 12px;
         }
+
         .popup-title {
             font-size: 1.1rem;
             font-weight: 800;
         }
+
         .timer {
             font-size: 0.85rem;
             color: #666;
             font-family: 'JetBrains Mono', monospace;
         }
+
         .progress-bar {
             height: 4px;
             background: #e0e0e0;
             margin-bottom: 16px;
         }
+
         .progress-fill {
             height: 100%;
-            background: #8EF4A1;
+            background: #8BAA7C;
             transition: width 0.1s linear;
         }
+
         .tags-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
             margin-bottom: 12px;
         }
+
         .tag-btn {
             display: flex;
             flex-direction: column;
@@ -66,22 +76,38 @@
             font-weight: 700;
             transition: all 0.1s ease;
         }
+
         .tag-btn:hover {
             transform: translate(-2px, -2px);
             box-shadow: 4px 4px 0 0 #000;
         }
+
         .tag-btn:active {
             transform: translate(0, 0);
             box-shadow: none;
         }
-        .tag-btn.fitness { background: #a7f3d0; }
-        .tag-btn.phone { background: #fde68a; }
-        .tag-btn.social { background: #fbcfe8; }
-        .tag-btn.idea { background: #bfdbfe; }
+
+        .tag-btn.fitness {
+            background: #a7f3d0;
+        }
+
+        .tag-btn.phone {
+            background: #fde68a;
+        }
+
+        .tag-btn.social {
+            background: #fbcfe8;
+        }
+
+        .tag-btn.idea {
+            background: #bfdbfe;
+        }
+
         .tag-icon {
             font-size: 1.5rem;
             margin-bottom: 4px;
         }
+
         .skip-btn {
             width: 100%;
             padding: 8px;
@@ -91,11 +117,13 @@
             cursor: pointer;
             font-size: 0.85rem;
         }
+
         .skip-btn:hover {
             background: #f0f0f0;
         }
     </style>
 </head>
+
 <body>
     <div class="popup-container">
         <div class="popup-header">
@@ -142,7 +170,7 @@
                 countdown--;
                 document.getElementById('timer').textContent = countdown + 's';
                 document.getElementById('progress').style.width = (countdown / 15 * 100) + '%';
-                
+
                 if (countdown <= 0) {
                     clearInterval(timer);
                     window.electronAPI.popupClose();
@@ -167,4 +195,5 @@
         startCountdown();
     </script>
 </body>
+
 </html>
