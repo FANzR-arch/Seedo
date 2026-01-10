@@ -45,6 +45,13 @@ function App() {
         fetchCategories();
     }, []);
 
+    // Sync timeRange with heatmapMode when in statistics view
+    useEffect(() => {
+        if (activeTab === 'statistics') {
+            setTimeRange(heatmapMode);
+        }
+    }, [activeTab, heatmapMode]);
+
     const fetchCategories = async () => {
         if (window.electronAPI) {
             const cats = await window.electronAPI.getCategories();
@@ -169,7 +176,7 @@ function App() {
                     <button className={activeTab === 'dashboard' ? 'active' : ''} onClick={() => { setActiveTab('dashboard'); setTimeRange('day'); }}>
                         <BarChart3 size={24} />
                     </button>
-                    <button className={activeTab === 'statistics' ? 'active' : ''} onClick={() => { setActiveTab('statistics'); setTimeRange('week'); }}>
+                    <button className={activeTab === 'statistics' ? 'active' : ''} onClick={() => setActiveTab('statistics')}>
                         <PieChart size={24} />
                     </button>
                     <button className={activeTab === 'categories' ? 'active' : ''} onClick={() => setActiveTab('categories')}>
