@@ -74,7 +74,9 @@ impl DbManager {
                 id TEXT PRIMARY KEY,
                 name TEXT NOT NULL,
                 color TEXT NOT NULL,
-                icon TEXT NOT NULL
+                icon TEXT,
+                icon_type TEXT DEFAULT 'emoji',
+                icon_value TEXT DEFAULT '📦'
             )",
             [],
         )?;
@@ -94,14 +96,16 @@ impl DbManager {
     
     pub fn get_categories(&self) -> Result<Vec<serde_json::Value>> {
         let conn = self.connect()?;
-        let mut stmt = conn.prepare("SELECT id, name, color, icon FROM categories ORDER BY name")?;
+        let mut stmt = conn.prepare("SELECT id, name, color, icon, icon_type, icon_value FROM categories ORDER BY name")?;
         
         let cats_iter = stmt.query_map([], |row| {
             Ok(serde_json::json!({
                 "id": row.get::<_, String>(0)?,
                 "name": row.get::<_, String>(1)?,
                 "color": row.get::<_, String>(2)?,
-                "icon": row.get::<_, String>(3)?
+                "icon": row.get::<_, Option<String>>(3)?.unwrap_or_default(),
+                "iconType": row.get::<_, String>(4)?,
+                "iconValue": row.get::<_, String>(5)?
             }))
         })?;
         
@@ -118,15 +122,17 @@ impl DbManager {
         
         // Insert new
         {
-            let mut stmt = tx.prepare("INSERT INTO categories (id, name, color, icon) VALUES (?1, ?2, ?3, ?4)")?;
+            let mut stmt = tx.prepare("INSERT INTO categories (id, name, color, icon, icon_type, icon_value) VALUES (?1, ?2, ?3, ?4, ?5, ?6)")?;
             for cat in categories {
-                if let (Some(id), Some(name), Some(color), Some(icon)) = (
-                    cat.get("id").and_then(|v| v.as_str()),
-                    cat.get("name").and_then(|v| v.as_str()),
-                    cat.get("color").and_then(|v| v.as_str()),
-                    cat.get("icon").and_then(|v| v.as_str())
-                ) {
-                    stmt.execute(params![id, name, color, icon])?;
+                let id = cat.get("id").and_then(|v| v.as_str()).unwrap_or("");
+                let name = cat.get("name").and_then(|v| v.as_str()).unwrap_or("");
+                let color = cat.get("color").and_then(|v| v.as_str()).unwrap_or("#ffffff");
+                let icon = cat.get("icon").and_then(|v| v.as_str()).unwrap_or("");
+                let icon_type = cat.get("iconType").and_then(|v| v.as_str()).unwrap_or("emoji");
+                let icon_value = cat.get("iconValue").and_then(|v| v.as_str()).unwrap_or("📦");
+                
+                if !id.is_empty() && !name.is_empty() {
+                    stmt.execute(params![id, name, color, icon, icon_type, icon_value])?;
                 }
             }
         }
@@ -241,33 +247,46 @@ impl DbManager {
         
         let stats: Vec<serde_json::Value> = stats_iter.filter_map(|r| r.ok()).collect();
 
+        // Aggregate categories from stats
+        let mut categories_map: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+        for s in &stats {
+            if let (Some(cat), Some(dur)) = (s.get("category").and_then(|v| v.as_str()), s.get("total_duration").and_then(|v| v.as_i64())) {
+                *categories_map.entry(cat.to_string()).or_insert(0) += dur;
+            }
+        }
         
-        // Get hourly distribution
+        // Get hourly distribution with category breakdown
         let mut hourly: Vec<serde_json::Value> = (0..24)
             .map(|i| serde_json::json!({"hour": i, "label": format!("{}:00", i), "Unclassified": 0}))
             .collect();
         
-        let mut stmt = conn.prepare(
-            "SELECT start_ts, end_ts FROM events WHERE start_ts >= ?1 AND source = 'desktop'"
+        // Query hourly with category info
+        let mut stmt_hourly = conn.prepare(
+            "SELECT strftime('%H', datetime(e.start_ts/1000, 'unixepoch', 'localtime')) as hour, 
+                    SUM(e.end_ts - e.start_ts) / 1000 as duration,
+                    COALESCE(r.category_id, 'Unclassified') as category
+             FROM events e
+             LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
+             WHERE e.start_ts >= ?1 AND e.source = 'desktop'
+             GROUP BY hour, category"
         )?;
         
-        let events_iter = stmt.query_map([today_start], |row| {
-            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
+        let hourly_iter = stmt_hourly.query_map([today_start], |row| {
+            Ok((
+                row.get::<_, String>(0)?.parse::<usize>().unwrap_or(0),
+                row.get::<_, i64>(1)?,
+                row.get::<_, String>(2)?
+            ))
         })?;
         
-        for event in events_iter.filter_map(|r| r.ok()) {
-            // Convert timestamp to Local timezone to get correct hour
-            let hour = Local.timestamp_millis_opt(event.0)
-                .single()
-                .map(|dt| dt.hour() as usize)
-                .unwrap_or(0);
-            let duration_seconds = (event.1 - event.0) / 1000;
+        for item in hourly_iter.filter_map(|r| r.ok()) {
+            let (hour, duration, category) = item;
             if let Some(h) = hourly.get_mut(hour) {
                 if let Some(obj) = h.as_object_mut() {
-                    let current = obj.get("Unclassified")
+                    let current = obj.get(&category)
                         .and_then(|v| v.as_i64())
                         .unwrap_or(0);
-                    obj.insert("Unclassified".to_string(), serde_json::json!(current + duration_seconds));
+                    obj.insert(category, serde_json::json!(current + duration));
                 }
             }
         }
@@ -278,7 +297,7 @@ impl DbManager {
         
         Ok(serde_json::json!({
             "stats": stats,
-            "categories": {"Unclassified": total},
+            "categories": categories_map,
             "hourly": hourly,
             "total": total
         }))

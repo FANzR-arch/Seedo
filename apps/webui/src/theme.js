@@ -1,22 +1,24 @@
+import { UIcolor } from './UIcolor';
+
 export const THEME_COLORS = {
     // Earth Tones (Matching index.css E-Ink Theme)
-    primary: '#84a98c',      // var(--color-mint) - Main Action / Dev
-    secondary: '#e29578',    // var(--color-pink) - Warn / Work
-    tertiary: '#ffddd2',     // var(--color-yellow) - Highlight / Entertainment
-    quaternary: '#83c5be',   // var(--color-blue) - Info / Other
+    primary: UIcolor.基础色.绿.主,      // var(--color-mint) - Main Action / Dev
+    secondary: UIcolor.基础色.红.主,    // var(--color-pink) - Warn / Work
+    tertiary: UIcolor.基础色.黄.主,     // var(--color-yellow) - Highlight / Entertainment
+    quaternary: UIcolor.基础色.蓝.主,   // var(--color-blue) - Info / Other
 
     // Backgrounds
-    bgPrimary: '#f7f5ee',
-    bgSecondary: '#fffdf9',
+    bgPrimary: UIcolor.基础色.纸张底,
+    bgSecondary: UIcolor.基础色.纸张底2,
 
     // Text
-    textMain: '#292524',
-    textDim: '#78716c',
+    textMain: UIcolor.基础色.灰.一级,
+    textDim: UIcolor.基础色.灰.三级,
 
     // Semantic Mapping for Charts
-    Dev: '#84a98c',          // Olive Green
-    Work: '#e29578',         // Terracotta
-    Entertainment: '#ffddd2',// Sand
-    Other: '#83c5be',        // Wash Blue
+    Dev: UIcolor.基础色.绿.主,          // Olive Green
+    Work: UIcolor.基础色.红.主,         // Terracotta
+    Entertainment: UIcolor.基础色.黄.主,// Sand
+    Other: UIcolor.基础色.蓝.主,        // Wash Blue
     Social: '#b7b7a4'        // Concrete
 };

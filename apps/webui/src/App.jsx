@@ -201,32 +201,30 @@ function App() {
 
     return (
         <>
-            {/* Title Bar */}
-            {/* Window Controls - Floating Top Right */}
-            {/* Window Controls - Neubrutalism Floating */}
+            {/* Window Controls - Outside drag region */}
             <div className="window-controls" style={{
                 position: 'fixed',
-                top: '12px',
-                right: '16px',
-                zIndex: 9999,
+                top: '4px',
+                right: '8px',
+                zIndex: 10000,
                 display: 'flex',
                 gap: '8px',
-                pointerEvents: 'none' // Allow clicks to pass through empty space
+                height: 'auto', // CRITICAL: Prevent full height blocking
+                pointerEvents: 'auto'
             }}>
-                <button onClick={() => window.electronAPI?.minimize()} className="win-btn" style={{ pointerEvents: 'auto' }}><Minus size={16} strokeWidth={3} /></button>
-                <button onClick={() => window.electronAPI?.maximize()} className="win-btn" style={{ pointerEvents: 'auto' }}><Square size={12} strokeWidth={3} /></button>
-                <button onClick={() => window.electronAPI?.close()} className="win-btn close" style={{ pointerEvents: 'auto' }}><X size={16} strokeWidth={3} /></button>
+                <button onClick={() => window.electronAPI?.minimize()} className="win-btn" data-tauri-drag-region="false"><Minus size={16} strokeWidth={3} /></button>
+                <button onClick={() => window.electronAPI?.maximize()} className="win-btn" data-tauri-drag-region="false"><Square size={12} strokeWidth={3} /></button>
+                <button onClick={() => window.electronAPI?.close()} className="win-btn close" data-tauri-drag-region="false"><X size={16} strokeWidth={3} /></button>
             </div>
 
-            {/* Title Bar - Simplified */}
-            {/* Title Bar - Simplified */}
+            {/* Title Bar - Leave space for buttons */}
             <div className="title-bar" data-tauri-drag-region style={{
                 position: 'fixed',
                 top: 0,
                 left: 0,
-                right: 0,
+                right: '128px', // Leave space for window buttons (3 buttons * 40px + gaps)
                 height: '40px',
-                zIndex: 9998, // Below controls, above content
+                zIndex: 9998,
                 borderBottom: 'none'
             }}>
                 {/* Drag Region */}

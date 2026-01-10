@@ -304,12 +304,12 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                 <h3 style={{ fontWeight: 800 }}>{t.activityHeatmap} ({heatmapMode.toUpperCase()})</h3>
 
                 {/* TimeTabs for Statistics */}
-                <div className="time-tabs-container" style={{ width: '280px', height: '36px' }}>
+                <div className="time-tabs-container" style={{ width: '280px', height: '36px', pointerEvents: 'auto', zIndex: 10, position: 'relative' }}>
                     <div className="time-tabs" style={{ display: 'flex', width: '100%', height: '100%', borderRadius: 0 }}>
                         {['day', 'week', 'month', 'year'].map(range => (
                             <button
                                 key={range}
-                                style={{ flex: 1, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                style={{ flex: 1, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'auto' }}
                                 className={heatmapMode === range ? 'active' : ''}
                                 onClick={() => setHeatmapMode(range)}
                             >

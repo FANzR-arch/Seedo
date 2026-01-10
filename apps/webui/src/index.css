@@ -2,25 +2,30 @@
 [INPUT]  ：CSS 变量 (新野性主义)
 [OUTPUT] ：新野性主义全局样式
 [POS]    ：全局样式表，定义主题变量与组件样式
+[DECISION]：Color values below are FALLBACKS. Actual values are injected dynamically from `@/UIcolor.js` by `ThemeInjector`.
 */
 :root {
-  /* 背景：温暖的米纸色 */
-  --bg-primary: #f7f5ee;
-  --bg-secondary: #fffdf9;
-  --bg-tertiary: #efebe0;
-  /* 文字：柔和的墨黑 */
-  --text-main: #292524;
-  --text-dim: #78716c;
-  /* 功能色板：大地色系 (Earth Tones) */
-  /* [主色] 橄榄绿 - 沉稳 */
-  --color-mint: #84a98c;
-  /* [次色] 陶土红 - 温暖 */
-  --color-pink: #e29578;
-  /* [辅色] 砂石黄 */
-  --color-yellow: #ffddd2;
-  /* [辅色] 洗水蓝 */
-  --color-blue: #83c5be;
-  --color-purple: #b7b7a4;
+  /* 背景：清透暖白 */
+  --bg-primary: #FCFBF9;
+  --bg-secondary: #FFFFFF;
+  --bg-tertiary: #F2F0E9;
+
+  /* 文字：Slate 灰 */
+  --text-main: #1E293B;
+  --text-dim: #64748B;
+
+  /* 功能色板：Fresh Pop 系列 */
+  /* [主色] 鲜活草绿 */
+  --color-mint: #4ADE80;
+  /* [次色] 珊瑚红 */
+  --color-pink: #F87171;
+  /* [辅色] 向日葵黄 */
+  --color-yellow: #FACC15;
+  /* [辅色] 天空蓝 */
+  --color-blue: #60A5FA;
+  /* [辅色] 紫 */
+  --color-purple: #A78BFA;
+
   --accent-primary: var(--color-mint);
   /* 默认强调色 */
 
@@ -42,19 +47,21 @@
 
 [data-theme='dark'] {
   /* 暗色新野性主义 */
-  --bg-primary: #18191c;
-  /* 柔和深灰色 */
-  --bg-secondary: #25262b;
-  /* 稍浅的卡片背景 */
-  --bg-tertiary: #2c2e33;
+  --bg-primary: #0F172A;
+  /* Slate-900 */
+  --bg-secondary: #1E293B;
+  /* Slate-800 */
+  --bg-tertiary: #334155;
+  /* Slate-700 */
 
-  --text-main: #ffffff;
-  /* 纯白色 */
-  --text-dim: #e2e8f0;
+  --text-main: #F8FAFC;
+  /* Slate-50 */
+  --text-dim: #94A3B8;
+  /* Slate-400 */
   --text-inverted: #000000;
 
-  --border-color: #4b5563;
-  /* 暗色模式下更柔和的边框 */
+  --border-color: #475569;
+  /* Slate-600 */
   /* White borders for dark mode */
   --shadow-hard: 4px 4px 0px #000000;
   --shadow-hover: 6px 6px 0px #000000;
@@ -62,7 +69,7 @@
 
   /* 暗色模式下的按钮对比度调优 */
   .brutalist-btn {
-    border-color: #666;
+    border-color: #64748B;
   }
 }
 
@@ -162,7 +169,7 @@ body {
 .window-controls {
   margin-left: auto;
   display: flex;
-  height: 100%;
+  /* height: 100% removed - was blocking clicks on right side */
 }
 
 /* Window Controls - Neubrutalism */

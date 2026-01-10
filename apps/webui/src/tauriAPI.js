@@ -84,6 +84,34 @@ export const tauriAPI = {
             console.error('[Tauri] set_category_rule error:', err);
             return false;
         }
+    },
+
+    // Window Controls
+    minimize: async () => {
+        try {
+            const { getCurrentWindow } = await import('@tauri-apps/api/window');
+            await getCurrentWindow().minimize();
+        } catch (err) {
+            console.error('[Tauri] minimize error:', err);
+        }
+    },
+
+    maximize: async () => {
+        try {
+            const { getCurrentWindow } = await import('@tauri-apps/api/window');
+            await getCurrentWindow().toggleMaximize();
+        } catch (err) {
+            console.error('[Tauri] maximize error:', err);
+        }
+    },
+
+    close: async () => {
+        try {
+            const { getCurrentWindow } = await import('@tauri-apps/api/window');
+            await getCurrentWindow().close();
+        } catch (err) {
+            console.error('[Tauri] close error:', err);
+        }
     }
 };
 

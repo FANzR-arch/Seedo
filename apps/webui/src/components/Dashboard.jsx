@@ -48,19 +48,30 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
         return map;
     }, [categories]);
 
+    // Helper to get category NAME from ID
+    const getCategoryName = (catId) => {
+        if (!catId || catId === 'Unclassified') return t.unclassified || '未分类';
+        const cat = categories?.find(c => c.id === catId);
+        return cat?.name || catId;
+    };
+
     const radarData = useMemo(() => {
         const catsMap = stats.categories || {};
-        // 使用自定义分类列表以获得稳定的键/顺序
+        // 使用自定义分类列表
         const baseCategories = (categories && categories.length > 0)
-            ? categories.map(c => c.id)
-            : ['dev', 'work', 'entertainment', 'social', 'other'];
+            ? categories
+            : [{ id: 'Unclassified', name: '未分类' }];
 
-        return baseCategories.map(catId => ({
-            subject: t[catId.toLowerCase()] || catId,
-            A: catsMap[catId] || 0,
-            fullMark: Math.max(...Object.values(catsMap), 1)
-        }));
-    }, [stats.categories, categories, t]);
+        return baseCategories.map(cat => {
+            // Use category ID to look up value, but display category NAME
+            const value = catsMap[cat.id] || 0;
+            return {
+                subject: cat.name, // Display NAME, not ID
+                A: value,
+                fullMark: Math.max(...Object.values(catsMap), 1)
+            };
+        });
+    }, [stats.categories, categories]);
 
     const handleContextMenu = (e, processName) => {
         e.preventDefault();
@@ -181,7 +192,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                                     <span style={{ fontSize: '0.65rem', fontWeight: 800, opacity: 0.6 }}>{t.topActivity || '最长专注'}</span>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                         <span className="app-tag" style={{ background: COLORS[topApp.category] || COLORS.Unclassified, border: '1px solid #000', fontSize: '0.75rem', padding: '2px 8px' }}>
-                                            {t[topApp.category?.toLowerCase()] || topApp.category || t.unclassified}
+                                            {getCategoryName(topApp.category)}
                                         </span>
                                         <span style={{
                                             border: '1px solid #000', padding: '2px 8px', fontSize: '0.8rem', fontWeight: 700,
@@ -213,6 +224,11 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                                     boxShadow: '4px 4px 0 #000'
                                 }}
                                 itemStyle={{ fontWeight: 700 }}
+                                formatter={(value, name) => {
+                                    // Translate category ID to name
+                                    const cat = categories?.find(c => c.id === name);
+                                    return [value, cat?.name || (name === 'Unclassified' ? '未分类' : name)];
+                                }}
                             />
                             {categories && categories.map(cat => (
                                 <Bar key={cat.id} dataKey={cat.id} stackId="a" fill={cat.color} stroke="#000" strokeWidth={1} />
@@ -266,7 +282,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                                     <span className="app-name text-ellipsis" style={{ width: '100%' }}>{item.process_name}</span>
                                     <span style={{ display: 'flex', gap: '6px' }}>
                                         <span className="app-tag" style={{ background: COLORS[item.category] || COLORS.Unclassified }}>
-                                            {t[item.category?.toLowerCase()] || item.category || t.unclassified}
+                                            {getCategoryName(item.category)}
                                         </span>
                                     </span>
                                 </div>
