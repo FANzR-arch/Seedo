@@ -1,0 +1,16 @@
+[package]
+name = "seedo-desktop"
+version = "4.0.0"
+description = "Seedo Desktop Backend"
+authors = ["You"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2.0.0", features = [] }
+
+[dependencies]
+tauri = { version = "2.0.0", features = ["wry", "calendar"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+log = "0.4"
+# Add other dependencies from src-native later

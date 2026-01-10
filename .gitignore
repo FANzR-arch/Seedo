@@ -12,4 +12,5 @@ data/*
 
 # Rust
 src-native/target/
+apps/desktop/src-tauri/target/
 
