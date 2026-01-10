@@ -60,6 +60,11 @@ function App() {
                 // 如果是按天，使用选中的日期
                 const dateStr = selectedDate.toISOString().split('T')[0];
                 data = await window.electronAPI.getStatsByDate(dateStr);
+                // Defensive check primarily to prevent white screen if backend returns nothing
+                if (!data) {
+                    console.warn("getStatsByDate returned null/undefined");
+                    data = { stats: [], total: 0, hourly: [], categories: {} };
+                }
                 data.trend = (data.hourly || []).map(h => ({
                     label: h.hour.toString().padStart(2, '0'),
                     ...h
@@ -82,7 +87,7 @@ function App() {
 
             const isToday = selectedDate.toISOString().split('T')[0] === new Date().toISOString().split('T')[0];
             if (isToday && timeRange === 'day') {
-                return setInterval(fetchData, 30000);
+                return setInterval(fetchData, 10000); // 每10秒更新一次
             }
             return null;
         };
@@ -109,10 +114,13 @@ function App() {
 
     // --- Handlers ---
     const handleSetCategory = async (processName, categoryId) => {
+        console.log(`[Frontend] Setting category: process=${processName}, category=${categoryId}`);
         if (window.electronAPI) {
-            await window.electronAPI.setCategory(processName, categoryId);
+            const result = await window.electronAPI.setCategory(processName, categoryId);
+            console.log(`[Frontend] setCategory result:`, result);
             setContextMenu(null);
-            fetchData();
+            // 等待一小段时间再刷新，确保 Rust 已经写入
+            setTimeout(fetchData, 100);
         }
     };
 

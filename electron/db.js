@@ -10,8 +10,11 @@ const { app } = require('electron');
 class JSONDb {
   constructor() {
     // Use local data directory (Portable/Project-local)
-    const dataDir = path.join(__dirname, '../data');
-    if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+    // Use local data directory (Portable/Project-local)
+    this.dataDir = path.join(__dirname, '../data');
+    if (!fs.existsSync(this.dataDir)) fs.mkdirSync(this.dataDir, { recursive: true });
+
+    const dataDir = this.dataDir; // Alias for local usage in constructor
 
     this.categoriesPath = path.join(dataDir, 'categories.json');
     this.offlineTagsPath = path.join(dataDir, 'offline_tags.json');
@@ -195,6 +198,39 @@ class JSONDb {
 
   saveOfflineTags(tags) {
     fs.writeFileSync(this.offlineTagsPath, JSON.stringify(tags, null, 2));
+  }
+
+  setOfflineTag(processName, tag) {
+    const tags = this.getOfflineTags();
+    tags[processName] = tag;
+    this.saveOfflineTags(tags);
+  }
+
+  // Settings Management
+  getSettings() {
+    const dir = this.dataDir || path.join(__dirname, '../data');
+    const settingsPath = path.join(dir, 'settings.json');
+    if (!fs.existsSync(settingsPath)) {
+      const defaultSettings = {
+        general: {
+          language: 'zh',
+          theme: 'light',
+          autoStart: false
+        },
+        behavior: {
+          idleThreshold: 300,
+          minimizeToTray: true
+        }
+      };
+      fs.writeFileSync(settingsPath, JSON.stringify(defaultSettings, null, 2));
+      return defaultSettings;
+    }
+    return JSON.parse(fs.readFileSync(settingsPath, 'utf-8'));
+  }
+
+  saveSettings(settings) {
+    const settingsPath = path.join(this.dataDir, 'settings.json');
+    fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2));
   }
 
   getTodayStats() {

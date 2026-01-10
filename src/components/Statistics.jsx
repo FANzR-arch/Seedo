@@ -8,10 +8,15 @@ import { THEME_COLORS } from '../theme';
 import React, { useMemo, useState, useEffect } from 'react';
 import {
     BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-    Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis
+    Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
+    LineChart, Line
 } from 'recharts';
 
 const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode }) => {
+    // Defensive checks
+    const safeStats = stats || { stats: [], total: 0, hourly: [], trend: [], categories: {} };
+    const safeCats = categories || [];
+
     const [heatmapData, setHeatmapData] = useState({});
     const [dayData, setDayData] = useState([]);
     const [maxVal, setMaxVal] = useState(0);
@@ -19,28 +24,32 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
     // Color Map
     const COLORS = useMemo(() => {
         const map = { Unclassified: '#94a3b8' };
-        if (categories && Array.isArray(categories)) {
-            categories.forEach(c => map[c.id] = c.color);
+        if (Array.isArray(safeCats)) {
+            safeCats.forEach(c => map[c.id] = c.color);
         }
         map['Dev'] = map['dev'] || THEME_COLORS.Dev;
         map['Work'] = map['work'] || THEME_COLORS.Work;
         map['Entertainment'] = map['entertainment'] || THEME_COLORS.Entertainment;
         return map;
-    }, [categories]);
+    }, [safeCats]);
 
     // Radar Data
     const radarData = useMemo(() => {
-        const catsMap = stats.categories || {};
-        const baseCategories = (categories && categories.length > 0)
-            ? categories.map(c => c.id)
+        if (!safeStats.categories) return [];
+        const catsMap = safeStats.categories || {};
+        const baseCategories = (safeCats.length > 0)
+            ? safeCats.map(c => c.id)
             : ['dev', 'work', 'entertainment', 'social', 'other'];
+
+        // Debug Log
+        console.log("Radar Logic:", { catsMap, baseCategories });
 
         return baseCategories.map(catId => ({
             subject: t[catId.toLowerCase()] || catId,
             A: catsMap[catId] || 0,
             fullMark: Math.max(...Object.values(catsMap), 1)
         }));
-    }, [stats.categories, categories, t]);
+    }, [safeStats.categories, safeCats, t]);
 
     useEffect(() => {
         const fetchHeatmap = async () => {
@@ -338,14 +347,9 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                 <div className="chart-card" style={{ height: '350px' }}>
                     <h4>{t.trends || 'Trends'}</h4>
                     <ResponsiveContainer width="100%" height="90%">
-                        <BarChart
-                            data={stats.trend || []}
+                        <LineChart
+                            data={safeStats.trend || []}
                             margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
-                            onClick={(data) => {
-                                if (data && data.activePayload) {
-                                    console.log('Chart Click:', data.activePayload[0].payload);
-                                }
-                            }}
                         >
                             <XAxis dataKey="label" stroke="var(--text-main)" fontSize={10} tickLine={false} axisLine={false} fontWeight={700} />
                             <YAxis width={0} stroke="none" />
@@ -358,17 +362,18 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                                 }}
                                 itemStyle={{ fontWeight: 700 }}
                             />
-                            {categories && categories.map(cat => (
-                                <Bar key={cat.id} dataKey={cat.id} stackId="a" fill={cat.color} stroke="#000" strokeWidth={1} />
+                            {safeCats.map(cat => (
+                                <Line key={cat.id} type="monotone" dataKey={cat.id} stroke={cat.color} strokeWidth={2} dot={false} />
                             ))}
-                            {!categories && (
+                            <Line type="monotone" dataKey="Unclassified" stroke={COLORS.Unclassified || '#94a3b8'} strokeWidth={2} dot={false} />
+                            {(!safeCats || safeCats.length === 0) && (
                                 <>
-                                    <Bar dataKey="Dev" stackId="a" fill={COLORS.Dev} stroke="#000" strokeWidth={1} />
-                                    <Bar dataKey="Work" stackId="a" fill={COLORS.Work} stroke="#000" strokeWidth={1} />
-                                    <Bar dataKey="Entertainment" stackId="a" fill={COLORS.Entertainment} stroke="#000" strokeWidth={1} />
+                                    <Line type="monotone" dataKey="Dev" stroke={COLORS.Dev} strokeWidth={2} dot={false} />
+                                    <Line type="monotone" dataKey="Work" stroke={COLORS.Work} strokeWidth={2} dot={false} />
+                                    <Line type="monotone" dataKey="Entertainment" stroke={COLORS.Entertainment} strokeWidth={2} dot={false} />
                                 </>
                             )}
-                        </BarChart>
+                        </LineChart>
                     </ResponsiveContainer>
                 </div>
                 <div className="chart-card" style={{ height: '350px' }}>
@@ -391,8 +396,8 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                         </RadarChart>
                     </ResponsiveContainer>
                 </div>
-            </div>
-        </div>
+            </div >
+        </div >
     );
 };
 

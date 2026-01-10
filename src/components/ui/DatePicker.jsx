@@ -63,7 +63,7 @@ const DatePicker = ({ mode, value, onChange, t, style, className }) => {
                     whiteSpace: 'nowrap' // Prevent wrapping
                 }}
             >
-                <Calendar size={16} />
+                <Calendar size={20} style={{ flexShrink: 0, minWidth: '20px', minHeight: '20px' }} />
                 {formatDisplay()}
             </button>
 

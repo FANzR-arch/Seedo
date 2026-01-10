@@ -9,6 +9,7 @@ const path = require('path');
 const { app } = require('electron');
 
 let sidecarProcess = null;
+const pendingRequests = new Map();
 
 function start() {
     // Determine binary path based on environment
@@ -33,18 +34,21 @@ function start() {
                 if (!line) return;
                 try {
                     const msg = JSON.parse(line);
-                    // Broadcast to renderer if it's a result
-                    // For now, assume any result with `duration` in it is today-stats
-                    // Better: check ID or map IDs.
-                    // For MVP: blindly forward details to renderer.
 
-                    if (msg.result && Array.isArray(msg.result)) {
-                        // Assumption: this is the payload for 'today-stats'
-                        // Need access to mainWindow to send.
-                        // Refactor: allow registering callback or pass mainWindow to start
+                    // 1. Handle Response to Request
+                    if (msg.id !== undefined && pendingRequests.has(msg.id)) {
+                        const { resolve, reject } = pendingRequests.get(msg.id);
+                        if (msg.error) {
+                            reject(msg.error);
+                        } else {
+                            resolve(msg.result);
+                        }
+                        pendingRequests.delete(msg.id);
+                        return;
+                    }
 
-                        // Quick fix: emit global event or require main?
-                        // Better: `sidecar.on('message', ...)` in main.js
+                    // 2. Handle Push Notifications (Legacy/Updates)
+                    if (msg.result !== undefined && msg.id === null) {
                         if (module.exports.onMessage) {
                             module.exports.onMessage(msg);
                         }
@@ -78,16 +82,50 @@ function stop() {
 }
 
 function send(method, params = {}) {
+    // Fire and forget (Notification)
     if (!sidecarProcess) return;
 
     const request = JSON.stringify({
         jsonrpc: '2.0',
         method,
         params,
-        id: Date.now()
+        id: null
     });
 
     sidecarProcess.stdin.write(request + '\n');
 }
 
-module.exports = { start, stop, send, onMessage: null };
+function request(method, params = {}) {
+    return new Promise((resolve, reject) => {
+        if (!sidecarProcess) {
+            return reject(new Error('Sidecar not running'));
+        }
+
+        const id = Date.now() + Math.random(); // Unique ID
+        pendingRequests.set(id, { resolve, reject });
+
+        const payload = JSON.stringify({
+            jsonrpc: '2.0',
+            method,
+            params,
+            id
+        });
+
+        try {
+            sidecarProcess.stdin.write(payload + '\n');
+
+            // Timeout safety
+            setTimeout(() => {
+                if (pendingRequests.has(id)) {
+                    pendingRequests.delete(id);
+                    reject(new Error(`Request timeout: ${method}`));
+                }
+            }, 10000); // 10s timeout
+        } catch (e) {
+            pendingRequests.delete(id);
+            reject(e);
+        }
+    });
+}
+
+module.exports = { start, stop, send, request, onMessage: null };

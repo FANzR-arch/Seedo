@@ -11,7 +11,7 @@ import { THEME_COLORS } from '../../theme';
 
 const iconCache = new Map(); // Global cache for base64 icons
 
-const AppIcon = memo(({ processName, category, colors, categories, size = 24 }) => {
+const AppIcon = memo(({ processName, path, category, colors, categories, size = 24 }) => {
     const [iconSrc, setIconSrc] = useState(null);
     const [useNetworkIcon, setUseNetworkIcon] = useState(false);
     const [imageError, setImageError] = useState(false);
@@ -42,7 +42,9 @@ const AppIcon = memo(({ processName, category, colors, categories, size = 24 }) 
                         return;
                     }
 
-                    const base64Icon = await window.electronAPI.getAppIcon(processName);
+                    // Use path if available, otherwise fallback to processName (which usually fails for full path reqs)
+                    const target = path || processName;
+                    const base64Icon = await window.electronAPI.getAppIcon(target);
                     if (base64Icon) {
                         iconCache.set(processName, base64Icon); // Cache it
                         setIconSrc(base64Icon);

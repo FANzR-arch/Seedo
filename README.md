@@ -24,8 +24,9 @@
 3. **分形文档**：遵循 Antigravity Rules，文档与代码同步演进。
 
 ## 🛠️ 技术架构
-- **系统层**：Electron (v33+) + **Rust Sidecar**
-- **追踪引擎**：Rust Native Binary (`seedo-core`) - 极低内存占用 (<20MB)。
+- **系统层**：Electron (v33+)
+- **追踪引擎**：JavaScript Tracker (Stable Mode) - *Rust Sidecar (Standby/Dev)*
+- **存储中心**：JSON (Legacy) / SQLite (Planned Migration)
 - **存储中心**：SQLite (High Performance, replace JSON)
 - **通信协议**：Stdio IPC (JSON-RPC 2.0)
 - **用户界面**：React + Recharts (E-Ink Theme)

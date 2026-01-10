@@ -172,7 +172,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                                     alignItems: 'center', justifyContent: 'center', marginRight: '16px',
                                     flexShrink: 0
                                 }}>
-                                    <AppIcon processName={topApp.process_name} category={topApp.category} colors={COLORS} categories={categories} size={32} iconColor="#fff" style={{ filter: 'invert(1)' }} />
+                                    <AppIcon processName={topApp.process_name} path={topApp.path} category={topApp.category} colors={COLORS} categories={categories} size={32} iconColor="#fff" style={{ filter: 'invert(1)' }} />
                                 </div>
                                 <div style={{ flex: 1 }}>
                                     <span style={{ fontSize: '1.1rem', fontWeight: 700, display: 'block' }}>{topApp.process_name}</span>
@@ -217,6 +217,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                             {categories && categories.map(cat => (
                                 <Bar key={cat.id} dataKey={cat.id} stackId="a" fill={cat.color} stroke="#000" strokeWidth={1} />
                             ))}
+                            <Bar dataKey="Unclassified" stackId="a" fill={COLORS.Unclassified || '#94a3b8'} stroke="#000" strokeWidth={1} />
                             {!categories && (
                                 <>
                                     <Bar dataKey="Dev" stackId="a" fill={COLORS.Dev} stroke="#000" strokeWidth={1} />
@@ -260,7 +261,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                     {stats.stats && stats.stats.slice(0, settings.general.moreDisplayCount || 10).map((item, idx) => (
                         <div key={idx} className="app-item" onContextMenu={(e) => handleContextMenu(e, item.process_name)}>
                             <div className="app-info">
-                                <AppIcon processName={item.process_name} category={item.category} colors={COLORS} categories={categories} size={42} />
+                                <AppIcon processName={item.process_name} path={item.path} category={item.category} colors={COLORS} categories={categories} size={42} />
                                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
                                     <span className="app-name text-ellipsis" style={{ width: '100%' }}>{item.process_name}</span>
                                     <span style={{ display: 'flex', gap: '6px' }}>

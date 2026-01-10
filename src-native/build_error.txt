@@ -1,0 +1,66 @@
+﻿cargo :    Compiling seedo-core v0.1.0 (D:\00_Formula\03_Coding\20251231_Seedo\sr
+c-native)
+所在位置 行:1 字符: 1
++ cargo build --release 2>&1 | Out-File -FilePath build_error.txt -Enco ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling se...edo\src-native):S 
+   tring) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+warning: unused import: `std::path::Path`
+ --> src\db.rs:8:5
+  |
+8 | use std::path::Path;
+  |     ^^^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `Win32::UI::Accessibility::*` and `core::*`
+  --> src\monitor.rs:8:5
+   |
+ 8 |     core::*,
+   |     ^^^^^^^
+...
+12 |     Win32::UI::Accessibility::*,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `Instant`
+  --> src\monitor.rs:17:27
+   |
+17 | use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+   |                           ^^^^^^^
+
+warning: unused import: `rusqlite::Result`
+ --> src\legacy_import.rs:7:5
+  |
+7 | use rusqlite::Result;
+  |     ^^^^^^^^^^^^^^^^
+
+warning: unused import: `Write`
+  --> src\main.rs:12:30
+   |
+12 | use std::io::{self, BufRead, Write};
+   |                              ^^^^^
+
+error[E0308]: mismatched types
+    --> src\monitor.rs:102:71
+     |
+ 102 |             if QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, &mut
+ path_buf, &mut size).is_ok() {
+     |                --------------------------                             ^^^^
+^^^^^^^^^ expected `PWSTR`, found `&mut [u16; 1024]`
+     |                |
+     |                arguments to this function are incorrect
+     |
+note: function defined here
+    --> C:\Users\Van Phoil\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\w
+indows-0.52.0\src\Windows\Win32\System\Threading\mod.rs:1765:15
+     |
+1765 | pub unsafe fn QueryFullProcessImageNameW<P0>(hprocess: P0, dwflags: PROCES
+S_NAME_FORMAT, lpexename: ::windows_core::PWSTR, lpdwsize: *mut...
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+For more information about this error, try `rustc --explain E0308`.
+warning: `seedo-core` (bin "seedo-core") generated 5 warnings
+error: could not compile `seedo-core` (bin "seedo-core") due to 1 previous error;
+ 5 warnings emitted

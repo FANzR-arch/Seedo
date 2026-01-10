@@ -40,4 +40,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     popupSkip: () => ipcRenderer.send('popup-skip'),
     popupClose: () => ipcRenderer.send('popup-close'),
     onIdleData: (callback) => ipcRenderer.on('idle-data', (event, data) => callback(data)),
+    onDataUpdate: (callback) => {
+        const handler = (event, data) => callback(data);
+        ipcRenderer.on('data-update', handler);
+        return () => ipcRenderer.removeListener('data-update', handler);
+    },
 });

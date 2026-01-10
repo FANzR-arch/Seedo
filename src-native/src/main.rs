@@ -7,9 +7,14 @@
 mod db;
 mod monitor;
 mod legacy_import;
-mod browser; // [NEW]
+mod browser;
 
-use std::io::{self, BufRead, Write};
+extern crate simplelog;
+use simplelog::*;
+use std::fs::File;
+use log::{info, error};
+
+use std::io::{self, BufRead};
 use std::sync::{Arc, Mutex};
 use serde::{Deserialize, Serialize};
 use crate::db::Database;
@@ -20,7 +25,7 @@ struct Request {
     jsonrpc: String,
     method: String,
     params: Option<serde_json::Value>,
-    id: Option<u64>,
+    id: Option<serde_json::Value>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -28,7 +33,7 @@ struct Response {
     jsonrpc: String,
     result: Option<serde_json::Value>,
     error: Option<ResponseError>,
-    id: Option<u64>,
+    id: Option<serde_json::Value>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -37,27 +42,28 @@ struct ResponseError {
     message: String,
 }
 
-// ...
-
 
 fn main() {
+    // 0. Init Logging (File Only, No Console)
+    let _ = WriteLogger::init(
+        LevelFilter::Info,
+        Config::default(),
+        File::create("sidecar.log").unwrap_or_else(|_| File::create("sidecar_fallback.log").unwrap())
+    );
+    info!("Starting Seedo Sidecar...");
+
     // 1. Initialize DB
     let db = Arc::new(Mutex::new(Database::init("seedo.db").expect("Failed to init DB")));
 
     // 1.5 Legacy Migration (Auto)
-    // Assuming data/db.json relative to execute path
-    // In production, execute path is resources/, data/ is parallel?
-    // In dev, execute path is target/release/, data/ is ../../data/
-    // Let's try flexible paths or just hardcode for dev MVP.
-    let legacy_paths = ["data/db.json", "../../data/db.json", "../data/db.json"];
+    let legacy_paths = ["data/db.json", "data/db.json.bak", "../../data/db.json", "../data/db.json"];
     for path in legacy_paths.iter() {
         if std::path::Path::new(path).exists() {
+            info!("[Main] Attempting migration from: {}", path);
             let _ = legacy_import::migrate(&db, path);
             break; 
         }
     }
-
-    // 2. Start Monitor
 
     // 2. Start Monitor
     let monitor = Monitor::new(db.clone());
@@ -76,14 +82,16 @@ fn main() {
                 let input = buffer.trim();
                 if input.is_empty() { continue; }
                 
+                info!("Received request: {}", input);
+
                 if let Ok(req) = serde_json::from_str::<Request>(input) {
                     process_request(req, &db);
                 } else {
-                    eprintln!("Invalid JSON: {}", input);
+                    error!("Invalid JSON: {}", input);
                 }
             }
             Err(e) => {
-                eprintln!("Error reading stdin: {}", e);
+                error!("Error reading stdin: {}", e);
                 break;
             }
         }
@@ -91,9 +99,36 @@ fn main() {
 }
 
 fn process_request(req: Request, db: &Arc<Mutex<Database>>) {
+    // Optmized Lock Scope: Lock is dropped immediately after query
     let result = match req.method.as_str() {
         "get_today_stats" => {
-             db.lock().unwrap().get_today_stats().unwrap_or(serde_json::json!([]))
+             let guard = db.lock().unwrap();
+             guard.get_today_stats().unwrap_or(serde_json::json!([]))
+        },
+        "get_stats_by_date" => {
+            let date = req.params.and_then(|p| p["date"].as_str().map(|s| s.to_string())).unwrap_or_default();
+             let guard = db.lock().unwrap();
+            guard.get_stats_by_date(&date).unwrap_or(serde_json::json!([]))
+        },
+        "get_stats_by_range" => {
+             let range = req.params.and_then(|p| p["range"].as_str().map(|s| s.to_string())).unwrap_or("day".to_string());
+             let guard = db.lock().unwrap();
+             guard.get_stats_by_range(&range).unwrap_or(serde_json::json!([]))
+        },
+        "get_heatmap_data" => {
+            let guard = db.lock().unwrap();
+            guard.get_heatmap_stats().unwrap_or(serde_json::json!({}))
+        },
+        "set_category" => {
+            if let Some(p) = req.params {
+                let process = p["process_name"].as_str().unwrap_or("");
+                let category = p["category"].as_str().unwrap_or("");
+                if !process.is_empty() {
+                    let guard = db.lock().unwrap();
+                    let _ = guard.upsert_app_category(process, category);
+                }
+            }
+            serde_json::json!({ "success": true })
         },
         _ => serde_json::json!({ "status": "ok", "echo": req.method })
     };
@@ -105,6 +140,7 @@ fn process_request(req: Request, db: &Arc<Mutex<Database>>) {
         id: req.id,
     };
     
+    // Stdout is EXCLUSIVELY for responses
     let out = serde_json::to_string(&response).unwrap();
     println!("{}", out);
 }
