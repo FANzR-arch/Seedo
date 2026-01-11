@@ -318,13 +318,8 @@ nav button.active:hover {
   margin-bottom: 32px;
 }
 
-.view-header h1 {
-  font-family: var(--font-heading);
-  font-size: 2rem;
-  font-weight: 800;
-  color: var(--text-main);
-  text-shadow: 2px 2px 0px rgba(0, 0, 0, 0.1);
-}
+/* h1 样式已移至组件内部的 inline style，保持统一 */
+
 
 /* 时间维度切换标签 */
 .time-tabs {

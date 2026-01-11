@@ -241,15 +241,14 @@ function App() {
                 {renderSidebar()}
 
                 <main className="content" style={{ paddingTop: '48px' }}>
-                    {true && (
+                    {/* Dashboard 有自己的标题行，其他页面使用公共 header */}
+                    {activeTab !== 'dashboard' && (
                         <header className="view-header" style={{ position: 'relative', marginBottom: '24px', alignItems: 'flex-start' }}>
                             <div className="view-title-group" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                {activeTab === 'dashboard' && <BarChart3 size={28} strokeWidth={2.5} />}
                                 {activeTab === 'statistics' && <PieChart size={28} strokeWidth={2.5} />}
                                 {activeTab === 'categories' && <LayoutGrid size={28} strokeWidth={2.5} />}
                                 {activeTab === 'settings' && <SettingsIcon size={28} strokeWidth={2.5} />}
-                                <h1 style={{ lineHeight: 1 }}>
-                                    {activeTab === 'dashboard' && t.dashboard}
+                                <h1 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 700, lineHeight: 1 }}>
                                     {activeTab === 'statistics' && t.statistics}
                                     {activeTab === 'categories' && t.categories}
                                     {activeTab === 'settings' && t.settings}

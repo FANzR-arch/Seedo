@@ -103,56 +103,34 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
 
     return (
         <div className="dashboard-grid" onClick={() => setContextMenu && setContextMenu(null)}>
-            {/* 顶部控件已移动到 App.jsx */}
-
-
-            {/* Main Grid Layout for Alignment */}
-            <div className="dashboard-layout" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr)', gap: '20px' }}>
-
-                {/* Row 1, Col 1-2: Title - REMOVED (Handled by App.jsx) */}
-                <div style={{ gridColumn: 'span 2', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    {/* Placeholder to keep grid alignment if needed, or better yet, remove this div and let Stats Cards move up? 
-                        The user wants alignment. The App.jsx header is OUTSIDE dashboard-grid. 
-                        So Dashboard content starts row 1. 
-                        But we have a 3-col grid logic. 
-                        If we remove this div, the Controls will be in Col 1? No, Controls are explicit.
-                        Wait, layout is `gridTemplateColumns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr)`.
-                        
-                        Row 1 Col 1-2 was Title. Row 1 Col 3 was Controls.
-                        If we remove Title, we have empty space or we should move Controls to be independent?
-                        Actually, the App.jsx Header is above the content container.
-                        So inside Dashboard, we just have content.
-                        
-                        Option A: Keep Controls in top right, but maybe just flex them? 
-                        Option B: Keep this div empty to push Controls to right?
-                    */}
+            {/* Row 1: Title + Controls 同一行 */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+                {/* 左侧：标题 */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <BarChart3 size={28} strokeWidth={2.5} />
+                    <h1 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 700, lineHeight: 1 }}>{t.dashboard}</h1>
                 </div>
 
-
-
-                {/* Row 1, Col 3: Header Controls (DatePicker + TimeTabs) */}
-                {/* Fixed container width matches grid column 3 */}
-                <div style={{ gridColumn: 'span 1', display: 'flex', gap: '12px', height: '44px' }}>
-
+                {/* 右侧：控件 */}
+                <div style={{ display: 'flex', gap: '12px', height: '44px' }}>
                     {/* DatePicker Container - Fixed Width */}
-                    {/* Using a wrapper to force fixed dimensions regardless of inner content */}
-                    <div style={{ width: '38%', minWidth: '130px', flexShrink: 0, display: 'flex' }}>
+                    <div style={{ width: '140px', flexShrink: 0, display: 'flex' }}>
                         <DatePicker
                             mode={timeRange}
                             value={selectedDate}
                             onChange={setSelectedDate}
                             t={t}
-                            style={{ width: '100%', height: '100%' }} // Ensure internal button fills wrapper
+                            style={{ width: '100%', height: '100%' }}
                         />
                     </div>
 
-                    {/* TimeTabs Container - Fills remaining space (Right Fixed by container) */}
-                    <div className="time-tabs-container" style={{ flex: 1, display: 'flex' }}>
-                        <div className="time-tabs" style={{ display: 'flex', width: '100%', height: '100%', borderRadius: 0 }}>
+                    {/* TimeTabs Container */}
+                    <div className="time-tabs-container" style={{ display: 'flex' }}>
+                        <div className="time-tabs" style={{ display: 'flex', height: '100%', borderRadius: 0 }}>
                             {['day', 'week', 'month', 'year'].map(range => (
                                 <button
                                     key={range}
-                                    style={{ flex: 1, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                                    style={{ padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                                     className={timeRange === range ? 'active' : ''}
                                     onClick={() => setTimeRange(range)}
                                 >
@@ -162,8 +140,12 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                         </div>
                     </div>
                 </div>
+            </div>
 
-                {/* Row 2: Stats Cards */}
+            {/* Main Grid Layout */}
+            <div className="dashboard-layout" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '20px' }}>
+
+                {/* Row 1: Stats Cards - 三个卡片并排 */}
 
                 {/* Card 1: Focus Time */}
                 <div className="stat-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px', background: 'var(--基础色-蓝-主)', height: '140px' }}>
