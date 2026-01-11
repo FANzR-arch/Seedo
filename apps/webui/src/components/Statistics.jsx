@@ -1,8 +1,8 @@
 /*
-[INPUT]  ：stats (full dataset), t (translations), categories (config)
-[OUTPUT] ：Historical analysis view (Heatmap, Trends, Radar)
-[POS]    ：New main view component
-[DECISION]：Separated from Dashboard to focus on long-term analysis. Optimized for memory by using visibility detection in App.jsx to pause background rendering.
+[INPUT]  ：stats (full dataset), t (translations), categories (config), heatmapMode, setHeatmapMode
+[OUTPUT] ：统计分析视图（三段式布局：活动趋势 + Top Apps + 热力图）
+[POS]    ：统计页面主组件，专注于长期数据分析
+[DECISION]：采用三段式布局优化信息密度，删除雷达图避免冗余（分类对比数据可在 Dashboard 查看）
 */
 import { UIcolor } from '../UIcolor';
 const THEME_COLORS = {
@@ -13,7 +13,6 @@ const THEME_COLORS = {
 import React, { useMemo, useState, useEffect } from 'react';
 import {
     BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
-    Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
     LineChart, Line
 } from 'recharts';
 
@@ -38,32 +37,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
         return map;
     }, [safeCats]);
 
-    // ... (omitted radarData logic for brevity in tool call, but need to be careful not to delete it)
-    // Actually, replace_file_content needs start/end lines. I will target the imports and the getColorLevel function separately or essentially rewrite the top part.
-    // Let's split this into two replacements for safety.
-    // 1. Imports
-    // 2. getColorLevel
-
-    // Radar Data
-    const radarData = useMemo(() => {
-        if (!safeStats.categories) return [];
-        const catsMap = safeStats.categories || {};
-        const baseCategories = (safeCats.length > 0)
-            ? safeCats.map(c => c.id)
-            : ['dev', 'work', 'entertainment', 'social', 'other'];
-
-        // Debug Log
-        console.log("Radar Logic:", { catsMap, baseCategories });
-
-        return baseCategories.map(catId => {
-            const cat = safeCats.find(c => c.id === catId);
-            return {
-                subject: cat ? cat.name : (t[catId.toLowerCase()] || catId),
-                A: catsMap[catId] || 0,
-                fullMark: Math.max(...Object.values(catsMap), 1)
-            };
-        });
-    }, [safeStats.categories, safeCats, t]);
+    // Radar Data removed - 雷达图已删除，分类对比数据可在 Dashboard 查看
 
     useEffect(() => {
         const fetchHeatmap = async () => {
@@ -311,17 +285,17 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
 
 
     const renderHeatmap = () => (
-        <div className="brutalist-card" style={{ padding: '24px', overflowX: 'auto', minHeight: '220px' }}>
+        <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
-                <h3 style={{ fontWeight: 800 }}>{t.activityHeatmap} ({heatmapMode.toUpperCase()})</h3>
+                <h4 style={{ fontWeight: 800, margin: 0 }}>{t.activityHeatmap || '活动热力图'}</h4>
 
                 {/* TimeTabs for Statistics */}
-                <div className="time-tabs-container" style={{ width: '280px', height: '36px', pointerEvents: 'auto', zIndex: 10, position: 'relative' }}>
+                <div className="time-tabs-container" style={{ width: '220px', height: '32px', pointerEvents: 'auto', zIndex: 10, position: 'relative' }}>
                     <div className="time-tabs" style={{ display: 'flex', width: '100%', height: '100%', borderRadius: 0 }}>
                         {['day', 'week', 'month', 'year'].map(range => (
                             <button
                                 key={range}
-                                style={{ flex: 1, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'auto' }}
+                                style={{ flex: 1, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'auto', fontSize: '0.8rem' }}
                                 className={heatmapMode === range ? 'active' : ''}
                                 onClick={() => setHeatmapMode(range)}
                             >
@@ -332,7 +306,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                 </div>
             </div>
 
-            <div style={{ marginTop: '10px' }}>
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 0 }}>
                 {heatmapMode === 'day' && renderDayHeatmap()}
                 {heatmapMode === 'week' && renderWeekHeatmap()}
                 {heatmapMode === 'month' && renderMonthHeatmap()}
@@ -340,7 +314,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
             </div>
 
             {/* Legend */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.75rem', marginTop: '16px', color: UIcolor.文字.次, justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.7rem', marginTop: '12px', color: UIcolor.文字.次, justifyContent: 'flex-end' }}>
                 <span>{t.less}</span>
                 <div style={{ width: 10, height: 10, background: UIcolor.基础色.纸张底3 }} />
                 <div style={{ width: 10, height: 10, background: UIcolor.基础色.绿.弱化 }} />
@@ -353,12 +327,38 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
 
     return (
         <div className="dashboard-grid">
-            {renderHeatmap()}
+            {/* 顶部：活动趋势折线图（全宽） */}
+            <div className="chart-card" style={{ height: '320px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)' }}>
+                <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.activityTrends || '活动趋势'}</h4>
+                <ResponsiveContainer width="100%" height="90%">
+                    <LineChart
+                        data={safeStats.trend || []}
+                        margin={{ top: 10, right: 30, left: 10, bottom: 10 }}
+                    >
+                        <XAxis dataKey="label" stroke="var(--text-main)" fontSize={10} tickLine={false} axisLine={false} fontWeight={700} />
+                        <YAxis width={0} stroke="none" />
+                        <Tooltip
+                            contentStyle={{
+                                background: 'var(--bg-secondary)',
+                                borderRadius: '0px',
+                                border: `2px solid ${UIcolor.基础色.纯黑}`,
+                                boxShadow: `5px 5px 0 0 ${UIcolor.基础色.纯黑}`
+                            }}
+                            itemStyle={{ fontWeight: 700 }}
+                        />
+                        {safeCats.map(cat => (
+                            <Line key={cat.id} type="monotone" dataKey={cat.id} stroke={cat.color} strokeWidth={2.5} dot={false} />
+                        ))}
+                        <Line type="monotone" dataKey="Unclassified" stroke={COLORS.Unclassified || '#94a3b8'} strokeWidth={2.5} dot={false} />
+                    </LineChart>
+                </ResponsiveContainer>
+            </div>
 
+            {/* 中间行：Top Apps（左）和 Heatmap（右） */}
             <div className="charts-row" style={{ marginTop: '20px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
-                {/* Bar Chart - Top Apps */}
-                <div className="chart-card" style={{ height: '350px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)' }}>
-                    <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.topApps || 'Top Apps'}</h4>
+                {/* 左侧：最为频繁（Top Apps） */}
+                <div className="chart-card" style={{ height: '420px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)' }}>
+                    <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.topApps || '最为频繁'}</h4>
                     <ResponsiveContainer width="100%" height="90%">
                         <BarChart
                             data={safeStats.stats ? safeStats.stats.slice(0, 10) : []}
@@ -369,7 +369,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                             <YAxis
                                 type="category"
                                 dataKey="process_name"
-                                width={100}
+                                width={120}
                                 tick={{ fontSize: 11, fill: 'var(--text-main)', fontWeight: 600 }}
                                 tickLine={false}
                                 axisLine={false}
@@ -395,54 +395,12 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                     </ResponsiveContainer>
                 </div>
 
-                <div className="chart-card" style={{ height: '350px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)' }}>
-                    <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.trends || 'Trends'}</h4>
-                    <ResponsiveContainer width="100%" height="90%">
-                        <LineChart
-                            data={safeStats.trend || []}
-                            margin={{ top: 10, right: 10, left: 10, bottom: 10 }}
-                        >
-                            <XAxis dataKey="label" stroke="var(--text-main)" fontSize={10} tickLine={false} axisLine={false} fontWeight={700} />
-                            <YAxis width={0} stroke="none" />
-                            <Tooltip
-                                contentStyle={{
-                                    background: 'var(--bg-secondary)',
-                                    borderRadius: '0px',
-                                    border: `2px solid ${UIcolor.基础色.纯黑}`,
-                                    boxShadow: `5px 5px 0 0 ${UIcolor.基础色.纯黑}`
-                                }}
-                                itemStyle={{ fontWeight: 700 }}
-                            />
-                            {safeCats.map(cat => (
-                                <Line key={cat.id} type="monotone" dataKey={cat.id} stroke={cat.color} strokeWidth={2} dot={false} />
-                            ))}
-                            <Line type="monotone" dataKey="Unclassified" stroke={COLORS.Unclassified || '#94a3b8'} strokeWidth={2} dot={false} />
-                        </LineChart>
-                    </ResponsiveContainer>
+                {/* 右侧：活动热力图 */}
+                <div className="chart-card" style={{ height: '420px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)' }}>
+                    {renderHeatmap()}
                 </div>
-
-                <div className="chart-card" style={{ height: '350px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)', gridColumn: 'span 2' }}>
-                    <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.radar || 'Radar'}</h4>
-                    <ResponsiveContainer width="100%" height="90%">
-                        <RadarChart outerRadius="65%" data={radarData}>
-                            <PolarGrid stroke={UIcolor.基础色.纯黑} strokeWidth={1} />
-                            <PolarAngleAxis dataKey="subject" tick={{ fill: UIcolor.基础色.纯黑, fontSize: 11, fontWeight: 800 }} />
-                            <PolarRadiusAxis angle={30} domain={[0, 'auto']} tick={false} axisLine={false} />
-                            <Radar
-                                name="Duration"
-                                dataKey="A"
-                                stroke="var(--accent-primary)"
-                                strokeWidth={2}
-                                fill="var(--accent-primary)"
-                                fillOpacity={0.6}
-                                isAnimationActive={true}
-                                animationDuration={400}
-                            />
-                        </RadarChart>
-                    </ResponsiveContainer>
-                </div>
-            </div >
-        </div >
+            </div>
+        </div>
     );
 };
 
