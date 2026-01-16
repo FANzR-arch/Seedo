@@ -452,7 +452,6 @@ nav button.active:hover {
   font-size: 2.2rem;
   font-weight: 800;
   color: var(--基础色-纯黑);
-  text-shadow: 2px 2px 0px rgba(255, 255, 255, 0.5);
 }
 
 /* 数据可视化图表 */

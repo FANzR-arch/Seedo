@@ -84,7 +84,7 @@ function App() {
                     data = { stats: [], total: 0, hourly: [], categories: {} };
                 }
                 data.trend = (data.hourly || []).map(h => ({
-                    label: h.hour.toString().padStart(2, '0'),
+                    label: h.hour.toString().padStart(2, '0') + ':00',
                     ...h
                 }));
             } else {

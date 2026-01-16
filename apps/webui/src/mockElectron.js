@@ -39,7 +39,7 @@ export const setupMockElectron = async () => {
             getTodayStats: async () => tauriAPI.getTodayStats(),
             getStatsByRange: async (range) => tauriAPI.getStatsByRange(range),
             getStatsByDate: async (date) => tauriAPI.getStatsByDate(date),
-            getHeatmapData: async () => ({}),
+            getHeatmapData: async (year) => tauriAPI.getHeatmapData(year),
 
             // Categories & Settings  
             getCategories: async () => tauriAPI.getCategories(),

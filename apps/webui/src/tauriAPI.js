@@ -97,6 +97,18 @@ export const tauriAPI = {
         }
     },
 
+    getHeatmapData: async (year) => {
+        try {
+            const result = await invoke('get_heatmap_data', { year });
+            console.log('[Tauri] get_heatmap_data result:', result);
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_heatmap_data error:', err);
+            return {};
+        }
+    },
+
+
     // Window Controls
     minimize: async () => {
         try {

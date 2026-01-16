@@ -66,10 +66,21 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
                     const targetDate = statsDate ? toLocalDateStr(statsDate) : toLocalDateStr(new Date());
                     const res = await window.electronAPI.getStatsByDate(targetDate);
                     // Convert hourly object/array to simple array 0-23
+                    // Hourly structure: {hour, label, Unclassified, ...category_id: duration}
+                    // We need to sum all category durations for each hour
                     const hours = new Array(24).fill(0);
                     if (res && res.hourly) {
                         res.hourly.forEach(h => {
-                            if (h.hour >= 0 && h.hour < 24) hours[h.hour] = h.duration;
+                            if (h.hour >= 0 && h.hour < 24) {
+                                // Sum all values except 'hour' and 'label'
+                                let total = 0;
+                                for (const key of Object.keys(h)) {
+                                    if (key !== 'hour' && key !== 'label' && typeof h[key] === 'number') {
+                                        total += h[key];
+                                    }
+                                }
+                                hours[h.hour] = total;
+                            }
                         });
                     }
                     setDayData(hours);
@@ -78,6 +89,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
             fetchDay();
         }
     }, [heatmapMode, statsDate]);
+
 
     // Generate Calendar Days (Current Year)
     const calendarGrid = useMemo(() => {
@@ -142,14 +154,21 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
 
                 const results = await Promise.all(days.map(async (dateStr) => {
                     const res = await window.electronAPI.getStatsByDate(dateStr);
-                    // Bucket into 3x8h blocks
-                    // 0-8, 8-16, 16-24
+                    // Bucket into 3x8h blocks: 0-8, 8-16, 16-24
+                    // Hourly structure: {hour, label, Unclassified, ...category_id: duration}
                     const periods = [0, 0, 0];
                     if (res && res.hourly) {
                         res.hourly.forEach(h => {
-                            if (h.hour < 8) periods[0] += h.duration;
-                            else if (h.hour < 16) periods[1] += h.duration;
-                            else periods[2] += h.duration;
+                            // Sum all category durations for this hour
+                            let hourTotal = 0;
+                            for (const key of Object.keys(h)) {
+                                if (key !== 'hour' && key !== 'label' && typeof h[key] === 'number') {
+                                    hourTotal += h[key];
+                                }
+                            }
+                            if (h.hour < 8) periods[0] += hourTotal;
+                            else if (h.hour < 16) periods[1] += hourTotal;
+                            else periods[2] += hourTotal;
                         });
                     }
                     return { date: dateStr, periods };
@@ -164,12 +183,23 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
 
     // 1. Day View (2x12 Grid - Scaled Up)
     const renderDayHeatmap = () => {
+        // Calculate local max for day view
+        const localMax = Math.max(...dayData, 1); // At least 1 to avoid division by 0
+
+        const getDayColor = (seconds) => {
+            if (!seconds) return UIcolor.基础色.纸张底3;
+            const ratio = seconds / localMax;
+            if (ratio < 0.2) return UIcolor.基础色.绿.弱化;
+            if (ratio < 0.5) return UIcolor.基础色.绿.高亮;
+            return UIcolor.基础色.绿.主;
+        };
+
         return (
             <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '6px', width: '100%', height: '160px' }}>
                     {dayData.map((val, h) => {
                         const hLabel = `${h}:00`;
-                        const color = val > 0 ? getColorLevel(val * 4) : 'var(--bg-tertiary)';
+                        const color = val > 0 ? getDayColor(val) : 'var(--bg-tertiary)';
 
                         return (
                             <div
@@ -197,6 +227,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
             </div>
         );
     };
+
 
     // 2. Week View (3 Rows x 7 Cols)
     const renderWeekHeatmap = () => {
