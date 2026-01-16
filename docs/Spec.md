@@ -3,8 +3,15 @@
 ## 1. 核心架构演进 (Hybrid Model)
 
 采用 **Electron (Frontend)** + **Rust (Backend)** 的分离架构，彻底解决 Node.js 长期运行的内存泄漏问题。
-- **Electron**: 仅负责 UI 渲染、用户交互、系统托盘。
+- **Electron**: (Deprecated in favor of Tauri) 仅负责 UI 渲染、用户交互、系统托盘。
 - **Rust Sidecar**: 负责所有重资源任务（监控、存储、计算、Web追踪）。
+
+### 1.0 前端技术栈 (Frontend Stack) - Update
+- **Framework**: React 18 + Vite
+- **UI Library**: TailwindCSS (Utility-first)
+- **Animation**: **Framer Motion** (New)
+    - 用于实现复杂的 Layout Animation 和 Spring Physics。
+
 
 ### 1.1 进程通信 (IPC Protocol)
 - **模式**: Stdio (Standard Input/Output).
@@ -113,6 +120,28 @@ CREATE TABLE apps (
 - **聚合查询**: SQL `GROUP BY` 代替应用层遍历。
 - **预计算 (Optional)**: 如果数据量 > 100万行，考虑建立 `daily_stats` 中间表。本次迭代暂不引入，先做索引优化。
     - `CREATE INDEX idx_start_time ON activities(start_time);`
+
+## 9. 交互与动效规范 (Interaction Specs)
+### 9.1 动画物理参数 (Spring Physics)
+为了保证“果味”的一致性，全局统一使用以下 Spring 参数：
+- **Standard Spring**: `{ type: "spring", stiffness: 300, damping: 30 }` (用于一般位移)
+- **Stiff Spring**: `{ type: "spring", stiffness: 500, damping: 25 }` (用于强调/回弹)
+- **Soft Spring**: `{ type: "spring", stiffness: 120, damping: 20 }` (用于背景/次要元素)
+
+### 9.2 路由切换 (Page Transitions)
+- 使用 `AnimatePresence` 包裹 `Routes`。
+- 模式: `wait` (前一个页面退出后，新页面再进入) 或 `popLayout`。
+- 效果:
+    - **Enter**: `opacity: 0, x: 20` -> `opacity: 1, x: 0`
+    - **Exit**: `opacity: 1, x: 0` -> `opacity: 0, x: -20`
+
+### 9.3 模态框 (Modals)
+- **Overlay**: `Framer Motion` 的 `motion.div` 实现 `backdrop-filter: blur(8px)`。
+- **Content**: 
+    - `initial={{ opacity: 0, scale: 0.95 }}`
+    - `animate={{ opacity: 1, scale: 1 }}`
+    - `exit={{ opacity: 0, scale: 0.95 }}`
+
 
 ## 8. 验收标准
 - [ ] 连续运行 24h，Rust 进程内存不随时间增长。

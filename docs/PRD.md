@@ -60,6 +60,20 @@
         - 饼图/环形图展示各分类占比。
         - 详情列表：点击分类可钻取查看该分类下的 Top 应用。
 
+### 3.8 交互与动效 (Interaction & Motion) [P1 - Exciter]
+- **设计哲学**: "Apple-style" — 物理感、非线性回弹 (Spring)、磨砂玻璃 (Blur)。
+- **核心场景**:
+    1. **窗口切换 (View Transitions)**:
+        - 应用内页面 (Dashboard <-> Statistics) 切换时，内容块需有连贯的滑入滑出或层级缩放。
+        - 拒绝生硬的瞬间跳转。
+    2. **模态对话框 (Modals)**:
+        - 出现: 带有 Spring (回弹) 效果的缩放 + 透明度渐变。
+        - 背景: 叠加高斯模糊遮罩 (Backdrop Blur)。
+        - 消失: 快速收缩淡出。
+    3. **主窗口显隐 (Window Visibility)**:
+        - 唤起: 极速缩放淡入 (Scale Up + Fade In)。
+        - 隐藏: 缩放淡出。
+
 ### 3.7 系统集成 (System Integration) [P1 - Must-be]
 - **系统托盘 (System Tray)**:
     - 最小化至托盘：点击关闭按钮时不退出，而是隐藏到托盘。

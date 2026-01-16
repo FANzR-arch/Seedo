@@ -1,45 +1,47 @@
-# Implementation Plan - Seedo v4.0 (Performance Re-architecture)
+# Implementation Plan - Motion System Integration
 
-## Goal
-Migrate Seedo from a pure Node.js/Electron app to a **Hybrid Architecture** (Electron UI + Rust Sidecar) to resolve memory leaks and enable high-precision Web Tracking.
+> **Goal**: Integrate `framer-motion` to implement "Apple-style" fluid interactions (Spring Physics, Backdrop Blur) as defined in PRD v4.2 and Spec.
 
 ## User Review Required
 > [!IMPORTANT]
-> **Rust Installation**: I will attempt to install Rust via `winget` or `rustup-init.exe`. This may trigger a UAC prompt on your Windows machine which you need to approve.
-> **Build Tools**: Rust requires C++ Build Tools. If they are missing, the installation might require an extra step to install Visual Studio Build Tools.
+> This change introduces a new runtime dependency (`framer-motion`) to the bundle.
+> The layout transition will use `AnimatePresence`, which might slightly delay unmounting of components.
 
 ## Proposed Changes
 
-### 1. Environment Setup
-- **Install Rust**: Use `winget install Rustlang.Rustup` or download `rustup-init.exe`.
-- **Verify**: Run `cargo --version` to confirm.
+### apps/webui
 
-### 2. Rust Sidecar Implementation (`/src-native`)
-#### [NEW] [Cargo.toml](file:///d:/00_Formula/03_Coding/20251231_Seedo/src-native/Cargo.toml)
-- Initialize a new Rust binary project.
-- Dependencies: `serde`, `serde_json` (IPC), `rusqlite` (Storage), `windows` (Win32 API).
+#### [NEW] [motion.js](file:///d:/00_Formula/03_Coding/20260110_Seedo_v2/apps/webui/src/styles/motion.js)
+- Define shared spring constants:
+  - `SPRING_STANDARD`: { type: "spring", stiffness: 300, damping: 30 }
+  - `SPRING_STIFF`: { type: "spring", stiffness: 500, damping: 25 }
+  - `SPRING_SOFT`: { type: "spring", stiffness: 120, damping: 20 }
+- Export common variants for FadeIn, ScaleUp, SlidePan.
 
-#### [NEW] [main.rs](file:///d:/00_Formula/03_Coding/20251231_Seedo/src-native/src/main.rs)
-- Implement `stdin` loop to receive commands from Electron.
-- Implement `monitor` thread for window tracking.
+#### [NEW] [AnimateLayout.jsx](file:///d:/00_Formula/03_Coding/20260110_Seedo_v2/apps/webui/src/components/AnimateLayout.jsx)
+- A wrapper component using `motion.div`.
+- Handles page transition aesthetics (Exit -> Enter).
+- Uses `mode="wait"` to ensure clean DOM switches.
 
-### 3. Electron Backend Adaptation
-#### [MODIFY] [electron/main.js](file:///d:/00_Formula/03_Coding/20251231_Seedo/electron/main.js)
-- Remove existing `tracker` logic.
-- Add `child_process.spawn` to launch the compiled Rust binary.
-- Implement event listeners for `stdout` (data) and `stderr` (errors).
+#### [MODIFY] [App.jsx](file:///d:/00_Formula/03_Coding/20260110_Seedo_v2/apps/webui/src/App.jsx)
+- Wrap the main content area with `<AnimatePresence mode='wait'>`.
+- Replace the existing conditional rendering `div` with `<AnimateLayout key={activeTab}>`.
 
-#### [MODIFY] [package.json](file:///d:/00_Formula/03_Coding/20251231_Seedo/package.json)
-- Add `build-native` script to compile Rust code.
-- Update `dev` script to run `cargo build` before starting Electron.
+#### [MODIFY] [Modal.jsx](file:///d:/00_Formula/03_Coding/20260110_Seedo_v2/apps/webui/src/components/ui/Modal.jsx)
+- *Note: If this file doesn't exist, created it.*
+- Implement `motion.div` overlay with `backdrop-filter: blur(8px)`.
+- Implement content container with scale-up spring animation.
 
 ## Verification Plan
 
 ### Automated Tests
-- **Rust Unit Tests**: Run `cargo test` in `src-native` to verify JSON serialization and SQLite operations.
-- **Memory Profiling**: Run the app for 10 minutes, check Task Manager to ensure `seedo-core.exe` memory usage < 20MB.
+- `npm run dev:web` to ensure no compile errors.
+- Verify browser console is free of `framer-motion` ref errors.
 
 ### Manual Verification
-1. **Install Check**: Verify `cargo --version` returns output.
-2. **Launch**: Run `npm run dev`, ensure no "Sidecar failed" errors in console.
-3. **Data Check**: Perform an activity (switch window), verify it appears in Dashboard (data flowing from Rust -> Electron -> UI).
+1. **Route Transition**: Switch between Dashboard and Statistics.
+   - [ ] Expect: Old page slides out/fades out, New page slides in.
+   - [ ] Expect: No layout thrashing or white flashes.
+2. **Modal Interaction**: Trigger a modal (e.g., if Category Manager uses one, or create a demo one).
+   - [ ] Expect: Background blurs smoothly.
+   - [ ] Expect: Modal "springs" into view (not linear slide).

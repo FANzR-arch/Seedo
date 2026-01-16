@@ -12,7 +12,12 @@ import Statistics from './components/Statistics';
 import CategoryManager from './components/CategoryManager';
 import Settings from './components/Settings';
 import OfflineTagManager from './components/OfflineTagManager';
+
 import DatePicker from './components/ui/DatePicker';
+import Modal from './components/ui/Modal';
+import { AnimatePresence } from 'framer-motion';
+import AnimateLayout from './components/AnimateLayout';
+
 
 function App() {
     const [activeTab, setActiveTab] = useState('dashboard');
@@ -163,9 +168,15 @@ function App() {
         finally { setExporting(false); }
     };
 
-    const handleImport = async () => {
+    const [showImportConfirm, setShowImportConfirm] = useState(false);
+
+    const handleImportClick = () => {
         if (!window.electronAPI) return;
-        if (!confirm(t.importConfirm)) return;
+        setShowImportConfirm(true);
+    };
+
+    const confirmImport = async () => {
+        setShowImportConfirm(false);
         setImporting(true);
         try {
             const result = await window.electronAPI.importData();
@@ -174,6 +185,7 @@ function App() {
         } catch (e) { alert(e.message); }
         finally { setImporting(false); }
     };
+
 
     const handleBackup = async () => {
         if (!window.electronAPI) return;
@@ -254,90 +266,126 @@ function App() {
             <div className="app-container" onClick={() => setContextMenu(null)}>
                 {renderSidebar()}
 
-                <main className="content" style={{ paddingTop: '48px' }}>
-                    {/* Dashboard 有自己的标题行，其他页面使用公共 header */}
-                    {activeTab !== 'dashboard' && (
-                        <header className="view-header" style={{ position: 'relative', marginBottom: '24px', alignItems: 'flex-start' }}>
-                            <div className="view-title-group" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                {activeTab === 'statistics' && <PieChart size={28} strokeWidth={2.5} />}
-                                {activeTab === 'categories' && <LayoutGrid size={28} strokeWidth={2.5} />}
-                                {activeTab === 'settings' && <SettingsIcon size={28} strokeWidth={2.5} />}
-                                <h1 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 700, lineHeight: 1 }}>
-                                    {activeTab === 'statistics' && t.statistics}
-                                    {activeTab === 'categories' && t.categories}
-                                    {activeTab === 'settings' && t.settings}
-                                </h1>
-                            </div>
+                <main className="content" style={{ position: 'relative', overflow: 'hidden', padding: 0 }}>
 
-                            {/* Statistics Controls */}
-                            {activeTab === 'statistics' && (
-                                <div style={{ display: 'flex', gap: '16px', height: '42px', alignItems: 'center' }}>
-                                    {/* Date/Year Switcher (Left of tabs) */}
-                                    <DatePicker
-                                        mode={heatmapMode}
-                                        value={statsDate}
-                                        onChange={setStatsDate}
-                                        t={t}
-                                        style={{ height: '100%', width: '180px', pointerEvents: 'auto', zIndex: 11 }}
-                                    />
 
-                                    <div className="time-tabs-container" style={{ width: '280px', height: '100%', pointerEvents: 'auto', zIndex: 10, position: 'relative' }}>
-                                        <div className="time-tabs" style={{ display: 'flex', width: '100%', height: '100%', borderRadius: 0 }}>
-                                            {['day', 'week', 'month', 'year'].map(range => (
-                                                <button
-                                                    key={range}
-                                                    style={{ flex: 1, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'auto', fontSize: '0.8rem' }}
-                                                    className={heatmapMode === range ? 'active' : ''}
-                                                    onClick={() => setHeatmapMode(range)}
-                                                >
-                                                    {t[range] || range.charAt(0).toUpperCase() + range.slice(1)}
-                                                </button>
-                                            ))}
-                                        </div>
+                    <AnimatePresence>
+                        <AnimateLayout key={activeTab} className="page-content">
+                            {/* Dashboard is full height, others have header */}
+                            {activeTab !== 'dashboard' && (
+                                <header className="view-header" style={{ position: 'relative', marginBottom: '24px', alignItems: 'flex-start' }}>
+                                    <div className="view-title-group" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                        {activeTab === 'statistics' && <PieChart size={28} strokeWidth={2.5} />}
+                                        {activeTab === 'categories' && <LayoutGrid size={28} strokeWidth={2.5} />}
+                                        {activeTab === 'settings' && <SettingsIcon size={28} strokeWidth={2.5} />}
+                                        <h1 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 700, lineHeight: 1 }}>
+                                            {activeTab === 'statistics' && t.statistics}
+                                            {activeTab === 'categories' && t.categories}
+                                            {activeTab === 'settings' && t.settings}
+                                        </h1>
                                     </div>
-                                </div>
+
+                                    {/* Statistics Controls */}
+                                    {activeTab === 'statistics' && (
+                                        <div style={{ display: 'flex', gap: '16px', height: '42px', alignItems: 'center' }}>
+                                            {/* Date/Year Switcher (Left of tabs) */}
+                                            <DatePicker
+                                                mode={heatmapMode}
+                                                value={statsDate}
+                                                onChange={setStatsDate}
+                                                t={t}
+                                                style={{ height: '100%', width: '180px', pointerEvents: 'auto', zIndex: 11 }}
+                                            />
+
+                                            <div className="time-tabs-container" style={{ width: '280px', height: '100%', pointerEvents: 'auto', zIndex: 10, position: 'relative' }}>
+                                                <div className="time-tabs" style={{ display: 'flex', width: '100%', height: '100%', borderRadius: 0 }}>
+                                                    {['day', 'week', 'month', 'year'].map(range => (
+                                                        <button
+                                                            key={range}
+                                                            style={{ flex: 1, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'auto', fontSize: '0.8rem' }}
+                                                            className={heatmapMode === range ? 'active' : ''}
+                                                            onClick={() => setHeatmapMode(range)}
+                                                        >
+                                                            {t[range] || range.charAt(0).toUpperCase() + range.slice(1)}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </header>
                             )}
-                        </header>
-                    )}
+
+                            {activeTab === 'dashboard' && (
+                                <Dashboard
+                                    stats={stats}
+                                    timeRange={timeRange}
+                                    setTimeRange={setTimeRange}
+                                    selectedDate={selectedDate}
+                                    setSelectedDate={setSelectedDate}
+                                    t={t}
+                                    categories={customCategories}
+                                    onSetCategory={handleSetCategory}
+                                    contextMenu={contextMenu}
+                                    setContextMenu={setContextMenu}
+                                />
+                            )}
+
+                            {activeTab === 'statistics' && (
+                                <Statistics
+                                    stats={stats}
+                                    categories={customCategories}
+                                    t={t}
+                                    lang={lang}
+                                    heatmapMode={heatmapMode}
+                                    setHeatmapMode={setHeatmapMode}
+                                    statsDate={statsDate}
+                                />
+                            )}
+
+                            {activeTab === 'categories' && (
+                                <CategoryManager t={t} onUpdate={fetchCategories} />
+                            )}
+
+                            {activeTab === 'settings' && (
+                                <Settings t={t} onExport={handleExport} onImport={handleImportClick} onBackup={handleBackup} />
+                            )}
+                        </AnimateLayout>
+                    </AnimatePresence>
+
+                    {/* Import Confirmation Modal */}
+                    <Modal
+                        isOpen={showImportConfirm}
+                        onClose={() => setShowImportConfirm(false)}
+                        showCloseIcon={false}
+                        style={{ width: '360px', textAlign: 'center' }}
+                    >
+                        <Upload size={48} style={{ color: '#3b82f6', marginBottom: '16px' }} />
+                        <h3 style={{ marginBottom: '12px', fontWeight: 800, fontSize: '1.2rem' }}>
+                            {t.importConfirmTitle || 'Import Data'}
+                        </h3>
+                        <p style={{ marginBottom: '24px', fontWeight: 600, opacity: 0.7, fontSize: '0.9rem' }}>
+                            {t.importConfirm || 'This will merge external data into your current database. Continue?'}
+                        </p>
+                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                            <button
+                                className="brutalist-btn"
+                                style={{ background: '#fff', flex: 1 }}
+                                onClick={() => setShowImportConfirm(false)}
+                            >
+                                {t.cancel || 'Cancel'}
+                            </button>
+                            <button
+                                className="brutalist-btn"
+                                style={{ background: '#3b82f6', color: '#fff', flex: 1 }}
+                                onClick={confirmImport}
+                            >
+                                {t.confirmImport || 'Import'}
+                            </button>
+                        </div>
+                    </Modal>
 
 
-
-                    <div key={activeTab} className="fade-slide-enter">
-                        {activeTab === 'dashboard' && (
-                            <Dashboard
-                                stats={stats}
-                                timeRange={timeRange}
-                                setTimeRange={setTimeRange}
-                                selectedDate={selectedDate}
-                                setSelectedDate={setSelectedDate}
-                                t={t}
-                                categories={customCategories}
-                                onSetCategory={handleSetCategory}
-                                contextMenu={contextMenu}
-                                setContextMenu={setContextMenu}
-                            />
-                        )}
-
-                        {activeTab === 'statistics' && (
-                            <Statistics
-                                stats={stats}
-                                categories={customCategories}
-                                t={t}
-                                lang={lang}
-                                heatmapMode={heatmapMode}
-                                setHeatmapMode={setHeatmapMode}
-                                statsDate={statsDate}
-                            />
-                        )}
-
-                        {activeTab === 'categories' && (
-                            <CategoryManager t={t} onUpdate={fetchCategories} />
-                        )}
-
-                        {activeTab === 'settings' && (
-                            <Settings t={t} onExport={handleExport} onImport={handleImport} onBackup={handleBackup} />
-                        )}
-                    </div>
                 </main>
             </div >
 

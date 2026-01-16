@@ -1,5 +1,11 @@
 # Changelog
 
+
+## [4.2.0-planned-interaction]
+- **feat(ux)**: 引入 "Apple-style" 动效系统 (Spring Physics, Blur)。
+- **tech(frontend)**: 计划引入 `framer-motion` 作为动效引擎。
+- **feat(ui)**: 优化模态对话框与路由切换的视觉体验。
+
 ## [4.1.0-planned]
 - **feat(viz)**: 仪表盘对接 Rust 数据，支持"聚焦刷新"。
 - **feat(data)**: 启动自动迁移旧版 JSON 数据至 SQLite。
