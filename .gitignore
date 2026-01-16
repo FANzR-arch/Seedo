@@ -14,3 +14,6 @@ data/*
 src-native/target/
 apps/desktop/src-tauri/target/
 
+
+# User Data
+userdata/

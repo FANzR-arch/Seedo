@@ -12,11 +12,13 @@
 mod db;
 mod collector;
 mod windows_api;
+mod migration;
 
 use crate::db::DbManager;
 use crate::collector::start_collector;
 use tauri::{Manager, State};
 use std::sync::{Arc, Mutex};
+use chrono::Datelike;
 
 struct AppState {
     db: Arc<Mutex<Option<DbManager>>>,
@@ -54,10 +56,10 @@ fn get_today_stats(state: State<AppState>) -> Result<serde_json::Value, String> 
 }
 
 #[tauri::command]
-fn get_stats_by_range(state: State<AppState>, range: String) -> Result<serde_json::Value, String> {
+fn get_stats_by_range(state: State<AppState>, range: String, anchor_date: Option<String>) -> Result<serde_json::Value, String> {
     let db = state.db.lock().unwrap();
     if let Some(manager) = db.as_ref() {
-        manager.get_stats_by_range(&range).map_err(|e| e.to_string())
+        manager.get_stats_by_range(&range, anchor_date).map_err(|e| e.to_string())
     } else {
         Err("DB not initialized".to_string())
     }
@@ -105,11 +107,27 @@ fn set_category_rule(state: State<AppState>, app_or_domain: String, category_id:
     }
 }
 
+#[tauri::command]
+fn get_heatmap_data(state: State<AppState>, year: Option<i32>) -> Result<serde_json::Value, String> {
+    let db = state.db.lock().unwrap();
+    let year_val = year.unwrap_or_else(|| chrono::Local::now().year());
+    
+    if let Some(manager) = db.as_ref() {
+        manager.get_heatmap_data(year_val).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState { db: Arc::new(Mutex::new(None)) })
         .setup(|app| {
             let db_manager = DbManager::new(app.handle());
+            
+            // Check for legacy import
+            migration::check_and_migrate_legacy_data(&db_manager);
+
             let state = app.state::<AppState>();
             *state.db.lock().unwrap() = Some(db_manager);
             
@@ -126,7 +144,8 @@ fn main() {
             get_stats_by_date,
             get_categories,
             save_categories,
-            set_category_rule
+            set_category_rule,
+            get_heatmap_data
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -381,11 +381,11 @@ nav button.active:hover {
   justify-content: center;
 }
 
-.time-tabs button.active {
+/* Remove excessive top padding that caused misalignment */
+/* .time-tabs button.active {
   text-indent: 1.5px;
-  padding-top: 9.5px;
-  /* 这里手动微调垂直位置 */
-}
+  padding-top: 9.5px; 
+} */
 
 /* 动画容器：确保占满父容器高度 */
 .fade-slide-enter {
@@ -400,7 +400,10 @@ nav button.active:hover {
   flex-direction: column;
   gap: 16px;
   /* Reduced gap slightly */
-  height: 100%;
+  min-height: 100%;
+  height: auto;
+  padding-bottom: 20px;
+  /* Add bottom padding for scroll space */
 }
 
 .stats-grid {
@@ -490,6 +493,8 @@ nav button.active:hover {
   border-radius: 0px;
 }
 
+/* ... existing code ... */
+
 /* 列表卡片样式 */
 .list-card {
   background: var(--bg-secondary);
@@ -502,7 +507,8 @@ nav button.active:hover {
   display: flex;
   /* Turn into flex column internally */
   flex-direction: column;
-  min-height: 0;
+  min-height: 500px;
+  /* Ensure strictly minimum height to prevent squashing */
   /* Important for nested scroll */
 }
 

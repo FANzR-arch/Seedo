@@ -51,6 +51,10 @@ fn main() {
         File::create("sidecar.log").unwrap_or_else(|_| File::create("sidecar_fallback.log").unwrap())
     );
     info!("Starting Seedo Sidecar...");
+    if let Ok(cwd) = std::env::current_dir() {
+        info!("Current Working Directory: {:?}", cwd);
+    }
+
 
     // 1. Initialize DB
     let db = Arc::new(Mutex::new(Database::init("seedo.db").expect("Failed to init DB")));

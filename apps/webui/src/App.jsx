@@ -12,12 +12,13 @@ import Statistics from './components/Statistics';
 import CategoryManager from './components/CategoryManager';
 import Settings from './components/Settings';
 import OfflineTagManager from './components/OfflineTagManager';
-// DatePicker moved to Dashboard.jsx
+import DatePicker from './components/ui/DatePicker';
 
 function App() {
     const [activeTab, setActiveTab] = useState('dashboard');
     const [timeRange, setTimeRange] = useState('day');
     const [heatmapMode, setHeatmapMode] = useState('year'); // Lifted state for Statistics view
+    const [statsDate, setStatsDate] = useState(new Date());
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [stats, setStats] = useState({ stats: [], total: 0, hourly: [], trend: [], categories: {} });
     const [customCategories, setCustomCategories] = useState([]);
@@ -65,10 +66,18 @@ function App() {
         if (!window.electronAPI) return;
         try {
             let data;
+            // Determine which date to use as anchor
+            const anchorDateObj = activeTab === 'statistics' ? statsDate : selectedDate;
+            // Fix: Use local date string instead of UTC to avoid timezone issues
+            const toLocalDateStr = (d) => {
+                const offset = d.getTimezoneOffset() * 60000;
+                return (new Date(d.getTime() - offset)).toISOString().split('T')[0];
+            };
+            const anchorDateStr = toLocalDateStr(anchorDateObj);
+
             if (timeRange === 'day') {
-                // 如果是按天，使用选中的日期
-                const dateStr = selectedDate.toISOString().split('T')[0];
-                data = await window.electronAPI.getStatsByDate(dateStr);
+                // For day view, use the specific date
+                data = await window.electronAPI.getStatsByDate(anchorDateStr);
                 // Defensive check primarily to prevent white screen if backend returns nothing
                 if (!data) {
                     console.warn("getStatsByDate returned null/undefined");
@@ -79,19 +88,24 @@ function App() {
                     ...h
                 }));
             } else {
-                data = await window.electronAPI.getStatsByRange(timeRange);
+                // For ranges (week/month/year), pass anchor date
+                data = await window.electronAPI.getStatsByRange(timeRange, anchorDateStr);
             }
             setStats(data);
         } catch (err) {
             console.error('Data fetch error:', err);
         }
-    }, [timeRange, selectedDate]);
+    }, [timeRange, selectedDate, statsDate, activeTab]);
 
     useEffect(() => {
         const loadInitialData = async () => {
+            await fetchCategories();
             await fetchData();
             // Retry once after 500ms to ensure backend readiness (fixes blank start)
-            setTimeout(fetchData, 500);
+            setTimeout(async () => {
+                await fetchCategories();
+                await fetchData();
+            }, 500);
         };
         loadInitialData();
 
@@ -254,6 +268,35 @@ function App() {
                                     {activeTab === 'settings' && t.settings}
                                 </h1>
                             </div>
+
+                            {/* Statistics Controls */}
+                            {activeTab === 'statistics' && (
+                                <div style={{ display: 'flex', gap: '16px', height: '42px', alignItems: 'center' }}>
+                                    {/* Date/Year Switcher (Left of tabs) */}
+                                    <DatePicker
+                                        mode={heatmapMode}
+                                        value={statsDate}
+                                        onChange={setStatsDate}
+                                        t={t}
+                                        style={{ height: '100%', width: '180px', pointerEvents: 'auto', zIndex: 11 }}
+                                    />
+
+                                    <div className="time-tabs-container" style={{ width: '280px', height: '100%', pointerEvents: 'auto', zIndex: 10, position: 'relative' }}>
+                                        <div className="time-tabs" style={{ display: 'flex', width: '100%', height: '100%', borderRadius: 0 }}>
+                                            {['day', 'week', 'month', 'year'].map(range => (
+                                                <button
+                                                    key={range}
+                                                    style={{ flex: 1, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'auto', fontSize: '0.8rem' }}
+                                                    className={heatmapMode === range ? 'active' : ''}
+                                                    onClick={() => setHeatmapMode(range)}
+                                                >
+                                                    {t[range] || range.charAt(0).toUpperCase() + range.slice(1)}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
                         </header>
                     )}
 
@@ -283,6 +326,7 @@ function App() {
                                 lang={lang}
                                 heatmapMode={heatmapMode}
                                 setHeatmapMode={setHeatmapMode}
+                                statsDate={statsDate}
                             />
                         )}
 

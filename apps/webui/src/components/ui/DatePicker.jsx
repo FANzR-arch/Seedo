@@ -105,8 +105,11 @@ const DatePicker = ({ mode, value, onChange, t, style, className }) => {
 
 // Day Picker (Calendar Grid)
 const DayPicker = ({ date, setDate }) => {
-    const [viewYear, setViewYear] = useState(date.getFullYear());
-    const [viewMonth, setViewMonth] = useState(date.getMonth());
+    // Use a Date object to track the current view (Year/Month) to handle rollovers automatically
+    const [viewDate, setViewDate] = useState(new Date(date.getFullYear(), date.getMonth(), 1));
+
+    const viewYear = viewDate.getFullYear();
+    const viewMonth = viewDate.getMonth();
 
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
     const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
@@ -119,12 +122,17 @@ const DayPicker = ({ date, setDate }) => {
         days.push(i);
     }
 
+    const changeMonth = (offset) => {
+        // Date object handles keeping the correct year when month goes < 0 or > 11
+        setViewDate(new Date(viewYear, viewMonth + offset, 1));
+    };
+
     return (
         <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-                <button className="brutalist-btn" onClick={() => setViewMonth(viewMonth - 1)}>←</button>
+                <button className="brutalist-btn" onClick={() => changeMonth(-1)}>←</button>
                 <span style={{ fontWeight: 700 }}>{viewYear} 年 {viewMonth + 1} 月</span>
-                <button className="brutalist-btn" onClick={() => setViewMonth(viewMonth + 1)}>→</button>
+                <button className="brutalist-btn" onClick={() => changeMonth(1)}>→</button>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px' }}>
                 {['日', '一', '二', '三', '四', '五', '六'].map(d => (
@@ -138,7 +146,7 @@ const DayPicker = ({ date, setDate }) => {
                         style={{
                             padding: '8px',
                             border: `2px solid ${UIcolor.基础色.纯黑}`,
-                            background: day && date.getDate() === day && date.getMonth() === viewMonth ? 'var(--accent-primary)' : UIcolor.基础色.纯白,
+                            background: day && date.getDate() === day && date.getMonth() === viewMonth && date.getFullYear() === viewYear ? 'var(--accent-primary)' : UIcolor.基础色.纯白,
                             cursor: day ? 'pointer' : 'default',
                             fontWeight: 700,
                             opacity: day ? 1 : 0
@@ -152,30 +160,14 @@ const DayPicker = ({ date, setDate }) => {
     );
 };
 
-// Week Picker
+// Week Picker (Reuses Day Picker for simplicity - picking a day selects the containing week)
 const WeekPicker = ({ date, setDate, t }) => {
-    const getWeekStart = (d, offset = 0) => {
-        const curr = new Date(d);
-        curr.setDate(curr.getDate() - curr.getDay() + offset * 7);
-        return curr;
-    };
-
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <button
-                className="brutalist-btn"
-                onClick={() => setDate(getWeekStart(new Date(), 0))}
-                style={{ justifyContent: 'flex-start' }}
-            >
-                ● {t?.thisWeek || '本周'}
-            </button>
-            <button
-                className="brutalist-btn"
-                onClick={() => setDate(getWeekStart(new Date(), -1))}
-                style={{ justifyContent: 'flex-start' }}
-            >
-                ○ {t?.lastWeek || '上周'}
-            </button>
+        <div>
+            <div style={{ padding: '0 0 12px 0', fontSize: '0.8rem', color: 'var(--text-dim)', textAlign: 'center' }}>
+                {t?.selectWeekByDay || '选择日期以查看所在周'}
+            </div>
+            <DayPicker date={date} setDate={setDate} />
         </div>
     );
 };

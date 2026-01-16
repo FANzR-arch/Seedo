@@ -64,10 +64,28 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
 
         return baseCategories.map(cat => {
             // Use category ID to look up value, but display category NAME
-            const value = catsMap[cat.id] || 0;
+            // Handle case mismatch (e.g. 'work' in categories vs 'Work' in stats)
+            let value = catsMap[cat.id];
+
+            if (value === undefined && cat.id) {
+                // Try case-insensitive lookup
+                const matchKey = Object.keys(catsMap).find(k => k.toLowerCase() === cat.id.toLowerCase());
+                if (matchKey) {
+                    value = catsMap[matchKey];
+                }
+
+                // Fallback: Try mapping common English aliases to Chinese inputs if any
+                // (Optional: specifically for Tai migration scenarios)
+                if (value === undefined) {
+                    if ((cat.id === '工作' || cat.name === '工作') && catsMap['Work']) value = catsMap['Work'];
+                    if ((cat.id === '娱乐' || cat.name === '娱乐') && catsMap['Entertainment']) value = catsMap['Entertainment'];
+                    if ((cat.id === '开发' || cat.name === '开发') && catsMap['Dev']) value = catsMap['Dev'];
+                }
+            }
+
             return {
                 subject: cat.name, // Display NAME, not ID
-                A: value,
+                A: value || 0,
                 fullMark: Math.max(...Object.values(catsMap), 1)
             };
         });
@@ -210,8 +228,18 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                 <div className="chart-card" style={{ height: '350px', gridColumn: 'span 2', minHeight: '350px', position: 'relative' }}>
                     <h4>{t.timeDist}</h4>
                     <ResponsiveContainer width="100%" height={280}>
-                        <BarChart data={stats.trend || []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                            <XAxis dataKey="label" stroke="var(--text-main)" fontSize={10} tickLine={false} axisLine={false} fontWeight={700} />
+                        <BarChart data={stats.trend || []} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
+                            <XAxis
+                                dataKey="label"
+                                stroke="var(--text-main)"
+                                fontSize={10}
+                                tickLine={false}
+                                axisLine={false}
+                                fontWeight={700}
+                                minTickGap={10}
+                                height={30}
+                                interval="preserveStartEnd"
+                            />
                             <YAxis width={0} stroke="none" />
                             <Tooltip
                                 contentStyle={{

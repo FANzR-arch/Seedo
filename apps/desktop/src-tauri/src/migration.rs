@@ -1,0 +1,152 @@
+/*
+[INPUT]  : `data/db.json` (Legacy or Excel Import)
+[OUTPUT] : SQLite `events` Table
+[POS]    : Migration Module
+[DECISION]: Ported from src-native/legacy_import.rs. Uses serde_json::Value for flexible parsing.
+*/
+use std::fs;
+use std::path::{Path, PathBuf};
+use crate::db::{DbManager, Event};
+use chrono::DateTime;
+
+pub fn check_and_migrate_legacy_data(db: &DbManager) {
+    // Look for data/db.json relative to the app execution path
+    // In dev: apps/desktop/src-tauri/target/debug/seedo-desktop.exe
+    // We need to look up to root
+    
+    // Potential paths
+    let paths = [
+        "../../../data/db.json", // Dev path from target/debug
+        "../../data/db.json",
+        "../data/db.json",
+        "data/db.json"
+    ];
+
+    let mut target_path: Option<PathBuf> = None;
+    for p in paths.iter() {
+        let path = Path::new(p);
+        if path.exists() {
+            target_path = Some(path.to_path_buf());
+            break;
+        }
+    }
+
+    if let Some(path) = target_path {
+        println!("[Migration] Found legacy DB at: {:?}", path);
+        if let Ok(content) = fs::read_to_string(&path) {
+            match migrate_content(db, &content) {
+                Ok(count) => {
+                    println!("[Migration] Successfully migrated {} records.", count);
+                    // Rename to .bak
+                    let new_name = path.with_extension("json.bak");
+                    let _ = fs::rename(&path, &new_name);
+                },
+                Err(e) => eprintln!("[Migration] Failed to migrate: {}", e),
+            }
+        }
+    } else {
+        // println!("[Migration] No legacy DB found.");
+    }
+}
+
+fn migrate_content(db: &DbManager, content: &str) -> Result<usize, String> {
+    let root: serde_json::Value = serde_json::from_str(content)
+        .map_err(|e| format!("JSON parse error: {}", e))?;
+
+    let activities = if let Some(arr) = root.get("activities").and_then(|v| v.as_array()) {
+        arr
+    } else if let Some(arr) = root.as_array() {
+        arr
+    } else {
+        return Err("No 'activities' array found".to_string());
+    };
+
+    let mut events = Vec::new();
+    let mut categories_to_save = Vec::new();
+
+    // 1. Extract Activities
+    for (idx, record) in activities.iter().enumerate() {
+         let process_name = record.get("processName")
+            .or(record.get("app"))
+            .and_then(|v| v.as_str());
+
+        let mut title = record.get("windowTitle")
+            .or(record.get("title"))
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+            
+        if title == "null" { title = String::new(); }
+
+        let duration = record.get("duration").and_then(|v| v.as_i64()).unwrap_or(0);
+        let start_time_str = record.get("startTime").and_then(|v| v.as_str());
+        
+        if process_name.is_none() || start_time_str.is_none() {
+            continue;
+        }
+
+        let start_ts = match DateTime::parse_from_rfc3339(start_time_str.unwrap()) {
+            Ok(dt) => dt.timestamp_millis(),
+            Err(_) => continue,
+        };
+        
+        let end_ts = start_ts + (duration * 1000);
+        let app_name = process_name.unwrap().to_string();
+
+        // Check for category in record to build rules
+        if let Some(cat) = record.get("category").and_then(|v| v.as_str()) {
+             // We can't insert rules easily in batch here without IDs. 
+             // But we can persist the rule later.
+             // For now, let's just make sure the category exists.
+             if cat != "Unclassified" {
+                categories_to_save.push(serde_json::json!({
+                    "id": cat,
+                    "name": cat, // Use ID as name for import
+                    "color": "#888888" // Default color
+                }));
+                // Rules need to be set separately. 
+                // We'll trust the Dashboard to manage categories, 
+                // but we SHOULD import the category association if possible.
+                // The DB `insert_events_batch` does NOT take category.
+                // It relies on `category_rules`.
+                // So we must upsert rule: app -> category
+                let _ = db.set_category_rule(&app_name, cat);
+             }
+        }
+
+        events.push(Event {
+            id: None,
+            source: "desktop".to_string(),
+            start_ts,
+            end_ts,
+            app_or_domain: app_name,
+            title,
+            url: None,
+            is_redacted: false
+        });
+    }
+
+    // 2. Import Categories (if present in root)
+    if let Some(cats) = root.get("categories").and_then(|v| v.as_object()) {
+        for (process, cat_val) in cats {
+            if let Some(cat_str) = cat_val.as_str() {
+                 let _ = db.set_category_rule(process, cat_str);
+                 categories_to_save.push(serde_json::json!({
+                    "id": cat_str,
+                    "name": cat_str,
+                    "color": "#888888"
+                }));
+            }
+        }
+    }
+    
+    // Save minimal category definitions so rules work
+    if !categories_to_save.is_empty() {
+        let _ = db.save_categories(categories_to_save);
+    }
+
+    println!("[Migration] Parsed {} events. Inserting...", events.len());
+    
+    // Batch insert (chunked to avoid SQLite limits if necessary, though 12k is fine)
+    db.insert_events_batch(&events).map_err(|e| e.to_string())
+}

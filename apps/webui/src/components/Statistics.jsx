@@ -16,7 +16,7 @@ import {
     LineChart, Line
 } from 'recharts';
 
-const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode }) => {
+const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, statsDate }) => {
     // Defensive checks
     const safeStats = stats || { stats: [], total: 0, hourly: [], trend: [], categories: {} };
     const safeCats = categories || [];
@@ -44,7 +44,8 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
             // Fetch year data
             if (window.electronAPI && window.electronAPI.getHeatmapData) {
                 try {
-                    const data = await window.electronAPI.getHeatmapData();
+                    const yearToFetch = statsDate ? statsDate.getFullYear() : new Date().getFullYear();
+                    const data = await window.electronAPI.getHeatmapData(yearToFetch);
                     setHeatmapData(data || {});
                     const vals = Object.values(data || {});
                     setMaxVal(vals.length ? Math.max(...vals) : 0);
@@ -54,15 +55,16 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
             }
         };
         fetchHeatmap();
-    }, []);
+    }, [statsDate ? statsDate.getFullYear() : null]); // Refetch when year changes
 
     // Fetch Day Data when switching to Day mode
     useEffect(() => {
         if (heatmapMode === 'day') {
             const fetchDay = async () => {
                 if (window.electronAPI && window.electronAPI.getStatsByDate) {
-                    const today = new Date().toISOString().split('T')[0];
-                    const res = await window.electronAPI.getStatsByDate(today);
+                    const toLocalDateStr = (d) => { const offset = d.getTimezoneOffset() * 60000; return (new Date(d.getTime() - offset)).toISOString().split('T')[0]; };
+                    const targetDate = statsDate ? toLocalDateStr(statsDate) : toLocalDateStr(new Date());
+                    const res = await window.electronAPI.getStatsByDate(targetDate);
                     // Convert hourly object/array to simple array 0-23
                     const hours = new Array(24).fill(0);
                     if (res && res.hourly) {
@@ -75,11 +77,11 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
             };
             fetchDay();
         }
-    }, [heatmapMode]);
+    }, [heatmapMode, statsDate]);
 
     // Generate Calendar Days (Current Year)
     const calendarGrid = useMemo(() => {
-        const year = new Date().getFullYear();
+        const year = statsDate ? statsDate.getFullYear() : new Date().getFullYear();
         const start = new Date(year, 0, 1);
         const end = new Date(year, 11, 31);
         const days = [];
@@ -100,7 +102,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
             curr.setDate(curr.getDate() + 1);
         }
         return days;
-    }, []);
+    }, [statsDate ? statsDate.getFullYear() : null]);
 
     const getColorLevel = (seconds) => {
         if (!seconds) return UIcolor.基础色.纸张底3;
@@ -114,112 +116,180 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
         return UIcolor.基础色.绿.主;
     };
 
+    // --- Heatmap Data Fetching (Week View) ---
+    const [weekData, setWeekData] = useState([]);
+
+    useEffect(() => {
+        if (heatmapMode === 'week') {
+            const fetchWeek = async () => {
+                if (!window.electronAPI?.getStatsByDate) return;
+
+                // Calculate week range based on statsDate (Monday start)
+                const curr = new Date(statsDate || new Date());
+                const day = curr.getDay() || 7; // 1=Mon, 7=Sun
+                const start = new Date(curr);
+                start.setDate(curr.getDate() - day + 1); // Set to Monday
+
+                // Helper for local date string
+                const toLocalDateStr = (d) => { const offset = d.getTimezoneOffset() * 60000; return (new Date(d.getTime() - offset)).toISOString().split('T')[0]; };
+
+                const days = [];
+                for (let i = 0; i < 7; i++) {
+                    const d = new Date(start);
+                    d.setDate(start.getDate() + i);
+                    days.push(toLocalDateStr(d));
+                }
+
+                const results = await Promise.all(days.map(async (dateStr) => {
+                    const res = await window.electronAPI.getStatsByDate(dateStr);
+                    // Bucket into 3x8h blocks
+                    // 0-8, 8-16, 16-24
+                    const periods = [0, 0, 0];
+                    if (res && res.hourly) {
+                        res.hourly.forEach(h => {
+                            if (h.hour < 8) periods[0] += h.duration;
+                            else if (h.hour < 16) periods[1] += h.duration;
+                            else periods[2] += h.duration;
+                        });
+                    }
+                    return { date: dateStr, periods };
+                }));
+                setWeekData(results);
+            };
+            fetchWeek();
+        }
+    }, [heatmapMode, statsDate]);
+
     // --- Heatmap Renderers ---
 
-    // 1. Day View (24h)
+    // 1. Day View (2x12 Grid - Scaled Up)
     const renderDayHeatmap = () => {
-        const maxHour = Math.max(...dayData, 1);
         return (
-            <div style={{ display: 'flex', gap: '4px', height: '120px', alignItems: 'flex-end', paddingTop: '20px' }}>
-                {dayData.map((val, h) => {
-                    const height = Math.max((val / maxHour) * 100, 5); // min 5% height
-                    const hLabel = h.toString().padStart(2, '0');
-                    return (
-                        <div key={h} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+            <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(12, 1fr)', gap: '6px', width: '100%', height: '160px' }}>
+                    {dayData.map((val, h) => {
+                        const hLabel = `${h}:00`;
+                        const color = val > 0 ? getColorLevel(val * 4) : 'var(--bg-tertiary)';
+
+                        return (
                             <div
-                                title={`${hLabel}:00 - ${(val / 60).toFixed(0)} m`}
+                                key={h}
+                                title={`${hLabel} : ${(val / 60).toFixed(0)}m`}
                                 style={{
-                                    width: '100%',
-                                    height: `${height}% `,
-                                    background: val > 0 ? getColorLevel(val) : 'var(--bg-tertiary)',
-                                    borderRadius: '0px',
-                                    transition: 'height 0.3s ease'
+                                    background: color,
+                                    border: '1px solid var(--border-color)',
+                                    display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                                    fontSize: '0.9rem', color: 'var(--text-dim)',
+                                    fontWeight: 700,
+                                    cursor: 'default',
+                                    position: 'relative'
                                 }}
-                            />
-                            <span style={{ fontSize: '0.6rem', color: 'var(--text-dim)' }}>{h % 3 === 0 ? h : ''}</span>
-                        </div>
-                    );
-                })}
+                            >
+                                {/* Only show labels for 0, 6, 12, 18, or first of row */}
+                                <span style={{ zIndex: 1 }}>{h}</span>
+                            </div>
+                        )
+                    })}
+                </div>
+                <div style={{ marginTop: '10px', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-dim)' }}>
+                    {t.day || 'Day'} (24h)
+                </div>
             </div>
         );
     };
 
-    // 2. Week View (Last 7 Days)
+    // 2. Week View (3 Rows x 7 Cols)
     const renderWeekHeatmap = () => {
-        const dates = [];
-        for (let i = 6; i >= 0; i--) {
-            const d = new Date();
-            d.setDate(d.getDate() - i);
-            dates.push(d);
-        }
+        if (!weekData.length) return null;
+
+        const periodsLabels = ['0-8h', '8-16h', '16-24h'];
+        const dayLabels = weekData.map(d => {
+            const dObj = new Date(d.date);
+            return dObj.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US', { weekday: 'short' });
+        });
 
         return (
-            <div style={{ display: 'flex', gap: '8px', height: '120px', alignItems: 'center', justifyContent: 'center' }}>
-                {dates.map((date, idx) => {
-                    const k = date.toISOString().split('T')[0];
-                    const val = heatmapData[k] || 0;
-                    const dayName = date.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US', { weekday: 'short' });
+            <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 20px' }}>
+                {/* Y Axis: Periods */}
+                <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '180px', paddingRight: '12px', paddingBottom: '24px' }}>
+                    {periodsLabels.map(p => (
+                        <span key={p} style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-dim)', textAlign: 'right', display: 'flex', alignItems: 'center', flex: 1 }}>{p}</span>
+                    ))}
+                </div>
 
-                    return (
-                        <div key={k} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
-                            <div
-                                title={`${k}: ${(val / 60).toFixed(0)} m`}
-                                style={{
-                                    width: '40px',
-                                    height: '40px',
-                                    background: getColorLevel(val),
-                                    borderRadius: '0px',
-                                    border: `1px solid ${UIcolor.基础色.灰.七级}`
-                                }}
-                            />
-                            <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>{dayName}</span>
+                {/* Grid */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px', flex: 1, height: '210px' }}>
+                    {[0, 1, 2].map((periodIdx) => (
+                        // We need Row 1 (all days period 0), Row 2... no, CSS grid adds cells row by row.
+                        // So we map rows first.
+                        weekData.map((day, dIdx) => {
+                            const val = day.periods[periodIdx];
+                            return (
+                                <div
+                                    key={`${periodIdx}-${dIdx}`}
+                                    title={`${day.date} (${periodsLabels[periodIdx]}): ${(val / 60).toFixed(0)}m`}
+                                    style={{
+                                        background: getColorLevel(val),
+                                        border: `1px solid var(--border-color)`,
+                                        position: 'relative',
+                                        gridRow: periodIdx + 1, // Explicit row
+                                        gridColumn: dIdx + 1    // Explicit col
+                                    }}
+                                >
+                                </div>
+                            );
+                        })
+                    ))}
+
+                    {/* X Axis Labels (Row 4) */}
+                    {weekData.map((_, dIdx) => (
+                        <div key={`label-${dIdx}`} style={{ gridRow: 4, textAlign: 'center', fontSize: '0.75rem', fontWeight: 700, paddingTop: '4px' }}>
+                            {dayLabels[dIdx]}
                         </div>
-                    );
-                })}
+                    ))}
+                </div>
             </div>
         );
     };
 
-    // 3. Month View (Calendar Grid)
+    // 3. Month View (Calendar Grid - Scaled)
     const renderMonthHeatmap = () => {
         const now = new Date();
-        const year = now.getFullYear();
-        const month = now.getMonth();
+        const year = statsDate ? statsDate.getFullYear() : now.getFullYear();
+        const month = statsDate ? statsDate.getMonth() : now.getMonth();
         const daysInMonth = new Date(year, month + 1, 0).getDate();
         const firstDay = new Date(year, month, 1).getDay(); // 0=Sun
 
         const grid = [];
-        // Padding
         for (let i = 0; i < firstDay; i++) grid.push(null);
-        // Days
         for (let i = 1; i <= daysInMonth; i++) grid.push(new Date(year, month, i));
 
         return (
-            <div style={{ margin: '0 auto', maxWidth: '400px' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px', marginBottom: '8px' }}>
+            <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '6px', width: '100%', height: '100%' }}>
+                    {/* Header */}
                     {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
-                        <div key={i} style={{ textAlign: 'center', fontSize: '0.7rem', fontWeight: 800, color: 'var(--text-dim)' }}>{d}</div>
+                        <div key={i} style={{ textAlign: 'center', fontSize: '0.8rem', fontWeight: 800, color: 'var(--text-dim)', marginBottom: '4px' }}>{d}</div>
                     ))}
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: '4px' }}>
+                    {/* Days */}
                     {grid.map((date, idx) => {
                         if (!date) return <div key={idx} />;
-                        const k = date.toISOString().split('T')[0];
+                        const offset = date.getTimezoneOffset() * 60000;
+                        const k = (new Date(date.getTime() - offset)).toISOString().split('T')[0];
                         const val = heatmapData[k] || 0;
                         return (
                             <div
                                 key={k}
                                 title={`${k}: ${(val / 60).toFixed(0)} m`}
                                 style={{
-                                    aspectRatio: '1',
-                                    background: getColorLevel(val),
-                                    borderRadius: '0px',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '0.7rem',
+                                    background: val > 0 ? getColorLevel(val) : 'var(--bg-tertiary)',
+                                    border: '1px solid var(--border-color)', /* Border for structure */
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    fontSize: '0.9rem',
                                     color: val > 3600 ? UIcolor.基础色.纯白 : UIcolor.基础色.纯黑,
-                                    fontWeight: 700
+                                    fontWeight: 700,
+                                    cursor: 'default',
+                                    borderRadius: '0px'
                                 }}
                             >
                                 {date.getDate()}
@@ -227,83 +297,163 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                         );
                     })}
                 </div>
+                <div style={{ marginTop: '8px', fontSize: '0.9rem', fontWeight: 700 }}>
+                    {/* Fix label to use constructed date */}
+                    {new Date(year, month, 1).toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US', { month: 'long', year: 'numeric' })}
+                </div>
             </div>
         );
     };
 
-    // 4. Year View (Original)
+    // 4. Year View (GitHub Style - Full)
     const renderYearHeatmap = () => {
-        // We need to group by months to add borders or spacing
-        // Simplest "Monthly Border" simulation: Add margin-right to the last week of a month
-        // But the grid is column-based (vertical weeks). 
-        // We can just rely on the existing grid and maybe add a tooltip or better spacing.
-        // User asked for "shallow border for each month". 
-        // Implementation: Add a container style change? No, it's a single grid.
-        // We'll stick to the standard year grid for now but ensure it renders correctly.
+        const year = statsDate ? statsDate.getFullYear() : new Date().getFullYear();
+        const startOfYear = new Date(year, 0, 1);
+        const endOfYear = new Date(year, 11, 31);
+
+        // Generate weeks array (Columns)
+        const weeks = [];
+        let currentWeek = new Array(7).fill(null);
+
+        // Month Labels Calculation
+        const monthPositions = []; // { index: colIdx, label: 'Jan' }
+        let lastMonth = -1;
+
+        // Iterate days using a pointer
+        let d = new Date(startOfYear);
+        // Correct start alignment: Day of week for Jan 1
+        const startDow = d.getDay(); // 0=Sun
+
+        // Pad first week
+        for (let i = 0; i < startDow; i++) currentWeek[i] = null;
+
+        while (d <= endOfYear) {
+            const dow = d.getDay();
+            const month = d.getMonth();
+
+            // Check if this day starts a new month (simplistic approximation for col label)
+            // If it's the first day of the month, or first seen week of month? 
+            // Better: If `d.getDate() <= 7` and it's Sunday (start of col)?
+            // GitHub puts label on the column where the month starts significantly.
+
+            // We just note the column index when month changes
+            if (month !== lastMonth) {
+                // If we are mid-week, the label usually goes to this week or next?
+                // Text alignment will handle it.
+                // Current weeks.length is the index of the COMING week (currentWeek)
+                // BUT currentWeek is being built.
+                monthPositions.push({
+                    index: weeks.length,
+                    label: d.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US', { month: 'short' })
+                });
+                lastMonth = month;
+            }
+
+            currentWeek[dow] = new Date(d);
+
+            if (dow === 6 || d.getTime() === endOfYear.getTime()) {
+                weeks.push([...currentWeek]);
+                currentWeek = new Array(7).fill(null);
+            }
+            d.setDate(d.getDate() + 1);
+        }
 
         return (
-            <div style={{
-                display: 'grid',
-                gridTemplateRows: 'repeat(7, 10px)',
-                gridAutoFlow: 'column',
-                gap: '3px',
-                height: '100px',
-                overflowX: 'auto',
-                paddingBottom: '4px'
-            }}>
-                {calendarGrid.map((date, idx) => {
-                    if (!date) return <div key={idx} style={{ width: '10px', height: '10px' }}></div>;
-                    const k = date.toISOString().split('T')[0];
-                    const val = heatmapData[k] || 0;
-                    const h = Math.floor(val / 3600);
-                    const m = Math.floor((val % 3600) / 60);
-                    const title = `${k}: ${h}h ${m} m`;
+            <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column' }}>
+                {/* Month Axis */}
+                <div style={{ display: 'flex', height: '20px', position: 'relative', width: '100%', fontSize: '0.7rem', color: 'var(--text-dim)', fontWeight: 600 }}>
+                    {/* We rely on % positioning or grid columns? Grid is best. */}
+                    {/* Actually, let's just make a row with same columns as grid below */}
+                    <div style={{ display: 'grid', gridTemplateColumns: `30px repeat(${weeks.length}, 1fr)`, width: '100%' }}>
+                        <div></div> {/* Left Axis spacer */}
+                        {weeks.map((_, i) => {
+                            const m = monthPositions.find(p => p.index === i);
+                            return (
+                                <div key={i} style={{ overflow: 'visible', whiteSpace: 'nowrap' }}>
+                                    {m ? m.label : ''}
+                                </div>
+                            )
+                        })}
+                    </div>
+                </div>
 
-                    // Month Border Logic: If this day is the 1st of a month, maybe highlight?
-                    // Or we just rely on standard look.
-                    // Let's add a subtle border color if it's the start of a month?
-                    const isFirst = date.getDate() === 1;
+                <div style={{ display: 'flex', flex: 1, paddingBottom: '10px' }}>
+                    {/* Left Axis (Weekdays) */}
+                    <div style={{
+                        width: '30px',
+                        display: 'grid', gridTemplateRows: 'repeat(7, 1fr)',
+                        gap: '2px', paddingRight: '4px',
+                        fontSize: '0.65rem', color: 'var(--text-dim)', fontWeight: 600
+                    }}>
+                        {/* Only show Mon/Wed/Fri or just odd days to save space */}
+                        <div style={{ display: 'flex', alignItems: 'center' }}></div> {/* Sun */}
+                        <div style={{ display: 'flex', alignItems: 'center' }}>Mon</div>
+                        <div style={{ display: 'flex', alignItems: 'center' }}></div>
+                        <div style={{ display: 'flex', alignItems: 'center' }}>Wed</div>
+                        <div style={{ display: 'flex', alignItems: 'center' }}></div>
+                        <div style={{ display: 'flex', alignItems: 'center' }}>Fri</div>
+                        <div style={{ display: 'flex', alignItems: 'center' }}></div>
+                    </div>
 
-                    return (
-                        <div
-                            key={k}
-                            title={title}
-                            style={{
-                                width: '10px',
-                                height: '10px',
-                                background: getColorLevel(val),
-                                borderRadius: '0px',
-                                border: isFirst ? `1px solid ${UIcolor.基础色.纯黑}` : (val > 0 ? `1px solid ${UIcolor.基础色.灰.七级}` : 'none'),
-                                opacity: isFirst ? 1 : 0.9
-                            }}
-                        />
-                    );
-                })}
+                    {/* The Grid */}
+                    <div style={{
+                        flex: 1,
+                        display: 'grid',
+                        gridTemplateColumns: `repeat(${weeks.length}, 1fr)`,
+                        gap: '2px',
+                        height: '100%'
+                    }}>
+                        {weeks.map((week, wIdx) => (
+                            <div key={wIdx} style={{ display: 'grid', gridTemplateRows: 'repeat(7, 1fr)', gap: '2px' }}>
+                                {week.map((date, dIdx) => {
+                                    if (!date) return <div key={dIdx} />;
+
+                                    const offset = date.getTimezoneOffset() * 60000;
+                                    const k = (new Date(date.getTime() - offset)).toISOString().split('T')[0];
+                                    const val = heatmapData[k] || 0;
+
+                                    return (
+                                        <div
+                                            key={dIdx}
+                                            title={`${k}: ${(val / 60).toFixed(0)}m`}
+                                            style={{
+                                                background: val > 0 ? getColorLevel(val) : 'var(--bg-tertiary)',
+                                                borderRadius: '1px',
+                                                border: val > 0 ? '1px solid rgba(0,0,0,0.1)' : 'none', // Subtle border for filled cells
+                                                width: '100%',
+                                                height: '100%'
+                                            }}
+                                        />
+                                    );
+                                })}
+                            </div>
+                        ))}
+                    </div>
+                </div>
             </div>
         );
     }
 
 
+    // Pre-process trend data to ensure continuous lines (fill missing keys with 0)
+    const processedTrend = useMemo(() => {
+        if (!safeStats.trend) return [];
+        return safeStats.trend.map(item => {
+            const newItem = { ...item };
+            // Ensure Unclassified exists
+            if (newItem.Unclassified === undefined) newItem.Unclassified = 0;
+            // Ensure all known categories exist
+            safeCats.forEach(c => {
+                if (newItem[c.id] === undefined) newItem[c.id] = 0;
+            });
+            return newItem;
+        });
+    }, [safeStats.trend, safeCats]);
+
     const renderHeatmap = () => (
         <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
                 <h4 style={{ fontWeight: 800, margin: 0 }}>{t.activityHeatmap || '活动热力图'}</h4>
-
-                {/* TimeTabs for Statistics */}
-                <div className="time-tabs-container" style={{ width: '220px', height: '32px', pointerEvents: 'auto', zIndex: 10, position: 'relative' }}>
-                    <div className="time-tabs" style={{ display: 'flex', width: '100%', height: '100%', borderRadius: 0 }}>
-                        {['day', 'week', 'month', 'year'].map(range => (
-                            <button
-                                key={range}
-                                style={{ flex: 1, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'auto', fontSize: '0.8rem' }}
-                                className={heatmapMode === range ? 'active' : ''}
-                                onClick={() => setHeatmapMode(range)}
-                            >
-                                {t[range] || range.charAt(0).toUpperCase() + range.slice(1)}
-                            </button>
-                        ))}
-                    </div>
-                </div>
             </div>
 
             <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: 0 }}>
@@ -332,7 +482,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                 <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.activityTrends || '活动趋势'}</h4>
                 <ResponsiveContainer width="100%" height="90%">
                     <LineChart
-                        data={safeStats.trend || []}
+                        data={processedTrend}
                         margin={{ top: 10, right: 30, left: 10, bottom: 10 }}
                     >
                         <XAxis dataKey="label" stroke="var(--text-main)" fontSize={10} tickLine={false} axisLine={false} fontWeight={700} />
@@ -347,9 +497,27 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode })
                             itemStyle={{ fontWeight: 700 }}
                         />
                         {safeCats.map(cat => (
-                            <Line key={cat.id} type="monotone" dataKey={cat.id} stroke={cat.color} strokeWidth={2.5} dot={false} />
+                            <Line
+                                key={cat.id}
+                                type="monotone"
+                                dataKey={cat.id}
+                                stroke={cat.color}
+                                strokeWidth={3}
+                                dot={false}
+                                activeDot={{ r: 6, strokeWidth: 2, stroke: 'var(--bg-secondary)' }}
+                                animationDuration={1500}
+                                animationEasing="cubic-bezier(0.25, 0.46, 0.45, 0.94)"
+                            />
                         ))}
-                        <Line type="monotone" dataKey="Unclassified" stroke={COLORS.Unclassified || '#94a3b8'} strokeWidth={2.5} dot={false} />
+                        <Line
+                            type="monotone"
+                            dataKey="Unclassified"
+                            stroke={COLORS.Unclassified || '#94a3b8'}
+                            strokeWidth={3}
+                            dot={false}
+                            animationDuration={1500}
+                            animationEasing="cubic-bezier(0.25, 0.46, 0.45, 0.94)"
+                        />
                     </LineChart>
                 </ResponsiveContainer>
             </div>

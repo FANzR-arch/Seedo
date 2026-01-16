@@ -424,27 +424,52 @@ impl DbManager {
         }))
     }
 
-    pub fn get_stats_by_range(&self, range: &str) -> Result<serde_json::Value> {
+    pub fn get_stats_by_range(&self, range: &str, anchor_date: Option<String>) -> Result<serde_json::Value> {
         let now = Local::now();
-        let (start_ts, _end_ts) = match range {
+        
+        let anchor = if let Some(d_str) = anchor_date {
+             if let Ok(naive) = chrono::NaiveDate::parse_from_str(&d_str, "%Y-%m-%d") {
+                 naive.and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap()
+             } else {
+                 now
+             }
+        } else {
+             now
+        };
+
+        let (start_ts, end_ts) = match range {
             "week" => {
-                let weekday = now.weekday().num_days_from_monday();
-                let start = (now - chrono::Duration::days(weekday as i64))
+                let weekday = anchor.weekday().num_days_from_monday();
+                let start = (anchor - chrono::Duration::days(weekday as i64))
                     .date_naive().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
-                (start.timestamp_millis(), now.timestamp_millis())
+                // End is end of the week (Sunday 23:59:59)
+                let end = start + chrono::Duration::days(6) + chrono::Duration::hours(23) + chrono::Duration::minutes(59) + chrono::Duration::seconds(59);
+                (start.timestamp_millis(), end.timestamp_millis())
             },
             "month" => {
-                let start = now.date_naive().with_day(1).unwrap()
+                let start = anchor.date_naive().with_day(1).unwrap()
                     .and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
-                (start.timestamp_millis(), now.timestamp_millis())
+                let days_in_month = if anchor.month() == 12 {
+                    31
+                } else {
+                    anchor.date_naive().with_month(anchor.month() + 1).unwrap().with_day(1).unwrap().signed_duration_since(anchor.date_naive().with_day(1).unwrap()).num_days()
+                };
+                let end = start + chrono::Duration::days(days_in_month - 1) + chrono::Duration::hours(23) + chrono::Duration::minutes(59) + chrono::Duration::seconds(59);
+                (start.timestamp_millis(), end.timestamp_millis())
             },
             "year" => {
-                let start = now.date_naive().with_month(1).unwrap().with_day(1).unwrap()
+                let start = anchor.date_naive().with_month(1).unwrap().with_day(1).unwrap()
                     .and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
-                (start.timestamp_millis(), now.timestamp_millis())
+                let end = anchor.date_naive().with_month(12).unwrap().with_day(31).unwrap()
+                    .and_hms_opt(23, 59, 59).unwrap().and_local_timezone(Local).unwrap();
+                (start.timestamp_millis(), end.timestamp_millis())
             },
-             // Default to today
-            _ => return self.get_today_stats()
+            // Default to the specific day if unknown range, effectively get_stats_by_date logic but reused
+            _ => {
+                 let start = anchor.date_naive().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
+                 let end = anchor.date_naive().and_hms_opt(23, 59, 59).unwrap().and_local_timezone(Local).unwrap();
+                 (start.timestamp_millis(), end.timestamp_millis())
+            }
         };
 
         let conn = self.connect()?;
@@ -471,7 +496,15 @@ impl DbManager {
             .filter_map(|s| s.get("total_duration").and_then(|v| v.as_i64()))
             .sum();
 
-        // 2. Trend Analysis
+        // 3. Category Map (Derived from stats)
+        let mut categories_map: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+        for s in &stats {
+            if let (Some(cat), Some(dur)) = (s.get("category").and_then(|v| v.as_str()), s.get("total_duration").and_then(|v| v.as_i64())) {
+                *categories_map.entry(cat.to_string()).or_insert(0) += dur;
+            }
+        }
+
+        // 4. Trend Analysis
         // We need to fetch all events and aggregate in Rust to ensure timezone correctness
         // Update: Join category rules to get breakdowns
         let mut stmt = conn.prepare(
@@ -498,29 +531,39 @@ impl DbManager {
         // Initialize trend keys based on range
         match range {
             "week" => {
-                 let weekday = now.weekday().num_days_from_monday() as i64;
-                 let start_date = now - chrono::Duration::days(weekday);
+                 let weekday = anchor.weekday().num_days_from_monday() as i64;
+                 let start_date = anchor - chrono::Duration::days(weekday);
                  for i in 0..7 {
                      let d = start_date + chrono::Duration::days(i);
                      trend_map.insert(d.format("%Y-%m-%d").to_string(), HashMap::new());
                  }
             },
             "month" => {
-                let current_day = now.day();
-                // Show all days up to today in current month
-                for i in 1..=current_day {
-                    if let Some(d) = now.date_naive().with_day(i) {
+                let start_month = anchor.date_naive().with_day(1).unwrap();
+                let days_in_month = if anchor.month() == 12 {
+                    31
+                } else {
+                    anchor.date_naive().with_month(anchor.month() + 1).unwrap().with_day(1).unwrap().signed_duration_since(start_month).num_days()
+                };
+
+                for i in 1..=days_in_month {
+                    if let Some(d) = anchor.date_naive().with_day(i as u32) {
                          trend_map.insert(d.format("%Y-%m-%d").to_string(), HashMap::new());
                     }
                 }
             },
             "year" => {
-                // Show months 01 to 12
+                // Show months 01 to 12 of the anchor year
                 for i in 1..=12 {
-                     trend_map.insert(format!("{:04}-{:02}", now.year(), i), HashMap::new());
+                     trend_map.insert(format!("{:04}-{:02}", anchor.year(), i), HashMap::new());
                 }
             },
-            _ => {}
+            _ => {
+                // Single day, maybe hourly breakdown for trend? 
+                // Or just separate "day" logic.
+                // For now, if range is not one of above, trend map might be just that day?
+                trend_map.insert(anchor.format("%Y-%m-%d").to_string(), HashMap::new());
+            }
         }
         
         for event in events_iter.filter_map(|r| r.ok()) {
@@ -594,10 +637,41 @@ impl DbManager {
 
         Ok(serde_json::json!({
             "stats": stats,
-            "categories": {"Unclassified": total},
+            "categories": categories_map,
             "trend": trend,
             "hourly": [], // Not needed for range view usually
             "total": total
         }))
+    }
+
+    pub fn get_heatmap_data(&self, year: i32) -> Result<serde_json::Value> {
+        let start_date = chrono::NaiveDate::from_ymd_opt(year, 1, 1).unwrap();
+        let end_date = chrono::NaiveDate::from_ymd_opt(year, 12, 31).unwrap();
+        
+        let start_ts = start_date.and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+        let end_ts = end_date.and_hms_opt(23, 59, 59).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare(
+            "SELECT strftime('%Y-%m-%d', datetime(start_ts/1000, 'unixepoch', 'localtime')) as day, 
+                    SUM(end_ts - start_ts) / 1000 as duration
+             FROM events 
+             WHERE start_ts >= ?1 AND start_ts <= ?2
+             GROUP BY day"
+        )?;
+
+        let rows = stmt.query_map([start_ts, end_ts], |row| {
+             Ok((
+                 row.get::<_, String>(0)?,
+                 row.get::<_, i64>(1)?
+             ))
+        })?;
+
+        let mut data = serde_json::Map::new();
+        for r in rows.filter_map(|r| r.ok()) {
+            data.insert(r.0, serde_json::json!(r.1));
+        }
+
+        Ok(serde_json::Value::Object(data))
     }
 }

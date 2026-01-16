@@ -12,6 +12,7 @@
     "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,md}\""
   },
   "devDependencies": {
+    "exceljs": "^4.4.0",
     "prettier": "^3.0.0"
   }
 }
