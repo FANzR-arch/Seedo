@@ -27,10 +27,10 @@ const DatePicker = ({ mode, value, onChange, t, style, className }) => {
 
     const formatDisplay = () => {
         const d = value || new Date();
-        if (mode === 'day') return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
-        if (mode === 'week') return `${d.getFullYear()}年第${getWeekNumber(d)}周`;
-        if (mode === 'month') return `${d.getFullYear()}年${d.getMonth() + 1}月`;
-        if (mode === 'year') return `${d.getFullYear()}年`;
+        if (mode === 'day') return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+        if (mode === 'week') return `${d.getFullYear()}.W${getWeekNumber(d)}`;
+        if (mode === 'month') return `${d.getFullYear()}.${d.getMonth() + 1}`;
+        if (mode === 'year') return `${d.getFullYear()}`;
         return '';
     };
 

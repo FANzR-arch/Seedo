@@ -34,7 +34,6 @@
 - **存储中心**：SQLite (Local Database)
 - **通信协议**：Tauri IPC (Invoke/Event)
 - **用户界面**：React + Recharts (E-Ink Theme)
-- **用户界面**：React + Recharts (E-Ink Theme)
 
 ## 🎨 特性概览 (Features)
 - **电子墨水美学 (E-Ink)**：

@@ -14,6 +14,7 @@
 /* 顶部导航标签栏 */
 .settings-nav {
     display: flex;
+    justify-content: center;
     gap: 16px;
     margin-bottom: 24px;
     flex-wrap: wrap;
@@ -32,7 +33,6 @@
     font-weight: 700;
     cursor: pointer;
     transition: all 0.15s ease;
-    margin-right: 8px;
 }
 
 /* 导航按钮悬停状态：轻微位移与阴影增强 */
