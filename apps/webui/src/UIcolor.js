@@ -7,6 +7,7 @@
 */
 
 // 1. 基础色族 (Palette Definition)
+// 1. 基础色族 (Palette Definition)
 const 基础色 = {
     纯黑: '#111111', // Soft Black for strokes and text
     纯白: '#FFFFFF',
@@ -31,30 +32,30 @@ const 基础色 = {
         深色: '#1C1C1E', // 暗黑模式备用
     },
 
-    // 品牌色 / 功能色 (Vintage Manual Series)
+    // 品牌色 / 功能色 (Morandi / Muted Earth Tones)
     绿: {
-        主: '#7BAA7A',    // 鼠尾草绿 (Sage Green)
-        高亮: '#9CC59B',  // 浅一点的鼠尾草
-        弱化: '#E6F0E6',  // 极淡绿
+        主: '#94A796',    // 莫兰迪绿 (Sage Gray) -Low Saturation
+        高亮: '#B5C4B7',  // 浅灰绿
+        弱化: '#EFF2F0',  // 极淡
     },
     红: {
-        主: '#E64A2E',    // 朱红 (Vermilion)
-        高亮: '#FF6B55',
-        弱化: '#FDECEA',
+        主: '#CC7A73',    // 陶土红 (Muted Clay)
+        高亮: '#E09892',
+        弱化: '#F8ECEA',
     },
     蓝: {
-        主: '#6E86B6',    // 蓝灰 (Blue Grey)
-        高亮: '#8FA3C9',
-        弱化: '#EDF2F8',
+        主: '#8E9CB0',    // 钢蓝灰 (Steel Blue)
+        高亮: '#B0BACF',
+        弱化: '#EEF1F6',
     },
     黄: {
-        主: '#F2C94C',    // 警告黄
-        高亮: '#F5D570',
-        弱化: '#FEF9E6',
+        主: '#D9C688',    // 亚麻黄 (Harvest Gold)
+        高亮: '#E8D9AB',
+        弱化: '#F9F6EB',
     },
     紫: {
-        主: '#9D8DB5',    // 配合蓝灰的低饱和紫
-        弱化: '#F3F0F8',
+        主: '#B5AEC4',    // 雾灰紫 (Muted Lavender)
+        弱化: '#F6F5F9',
     }
 };
 

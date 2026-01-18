@@ -6,24 +6,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Seedo - 回归</title>
     <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;600;700;800&display=swap');
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
 
+        html,
         body {
+            width: 100%;
+            height: 100%;
             font-family: 'Noto Sans SC', sans-serif;
-            background: transparent;
+            background: #FFFDF7;
             overflow: hidden;
         }
 
         .popup-container {
-            width: 300px;
+            width: 100%;
+            height: 100%;
             background: #FFFDF7;
             border: 3px solid #000;
-            box-shadow: 6px 6px 0 0 #000;
             padding: 16px;
+            display: flex;
+            flex-direction: column;
         }
 
         .popup-header {
@@ -36,31 +43,46 @@
         .popup-title {
             font-size: 1.1rem;
             font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .timer {
-            font-size: 0.85rem;
+            font-size: 0.9rem;
             color: #666;
-            font-family: 'JetBrains Mono', monospace;
+            font-weight: 700;
+            font-family: 'JetBrains Mono', 'Consolas', monospace;
         }
 
         .progress-bar {
             height: 4px;
             background: #e0e0e0;
-            margin-bottom: 16px;
+            margin-bottom: 12px;
         }
 
         .progress-fill {
             height: 100%;
             background: #8BAA7C;
-            transition: width 0.1s linear;
+            transition: width 1s linear;
+            width: 100%;
+        }
+
+        .duration-info {
+            padding: 10px 12px;
+            background: rgba(0, 0, 0, 0.04);
+            margin-bottom: 14px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border: 2px solid #000;
         }
 
         .tags-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 10px;
-            margin-bottom: 12px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 14px;
+            flex: 1;
         }
 
         .tag-btn {
@@ -68,13 +90,14 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 14px 8px;
+            padding: 12px 6px;
             border: 2px solid #000;
             background: #fff;
             cursor: pointer;
-            font-size: 0.9rem;
+            font-size: 0.8rem;
             font-weight: 700;
             transition: all 0.1s ease;
+            font-family: inherit;
         }
 
         .tag-btn:hover {
@@ -87,35 +110,47 @@
             box-shadow: none;
         }
 
-        .tag-btn.fitness {
-            background: #a7f3d0;
+        .tag-emoji {
+            font-size: 1.4rem;
+            margin-bottom: 4px;
+        }
+
+        /* 不同标签的颜色 */
+        .tag-btn.rest {
+            background: #C5D1B0;
+        }
+
+        .tag-btn.meeting {
+            background: #D1B3C5;
+        }
+
+        .tag-btn.food {
+            background: #D9C89E;
+        }
+
+        .tag-btn.exercise {
+            background: #A0C4D9;
         }
 
         .tag-btn.phone {
-            background: #fde68a;
+            background: #E0D4B8;
         }
 
-        .tag-btn.social {
-            background: #fbcfe8;
-        }
-
-        .tag-btn.idea {
-            background: #bfdbfe;
-        }
-
-        .tag-icon {
-            font-size: 1.5rem;
-            margin-bottom: 4px;
+        .tag-btn.thinking {
+            background: #B8C5D9;
         }
 
         .skip-btn {
             width: 100%;
-            padding: 8px;
+            padding: 10px;
             background: transparent;
-            border: 1px solid #999;
-            color: #666;
+            border: 2px solid #000;
+            color: #333;
             cursor: pointer;
             font-size: 0.85rem;
+            font-weight: 700;
+            font-family: inherit;
+            transition: all 0.1s ease;
         }
 
         .skip-btn:hover {
@@ -128,71 +163,107 @@
     <div class="popup-container">
         <div class="popup-header">
             <span class="popup-title">🕐 刚才去哪儿了？</span>
-            <span class="timer" id="timer">15s</span>
+            <span class="timer" id="countdown">15s</span>
         </div>
+
         <div class="progress-bar">
-            <div class="progress-fill" id="progress" style="width: 100%"></div>
+            <div class="progress-fill" id="progress"></div>
         </div>
+
+        <div class="duration-info" id="duration-info">
+            你离开了 <strong id="duration-text">0 分钟</strong>
+        </div>
+
         <div class="tags-grid">
-            <button class="tag-btn fitness" data-tag="健身">
-                <span class="tag-icon">🏃</span>
+            <button class="tag-btn rest" onclick="selectTag('rest', '休息')">
+                <span class="tag-emoji">🛌</span>
+                <span>休息</span>
+            </button>
+            <button class="tag-btn meeting" onclick="selectTag('meeting', '会议')">
+                <span class="tag-emoji">💬</span>
+                <span>会议</span>
+            </button>
+            <button class="tag-btn food" onclick="selectTag('food', '吃饭')">
+                <span class="tag-emoji">🍽️</span>
+                <span>吃饭</span>
+            </button>
+            <button class="tag-btn exercise" onclick="selectTag('exercise', '健身')">
+                <span class="tag-emoji">🏃</span>
                 <span>健身</span>
             </button>
-            <button class="tag-btn phone" data-tag="手机">
-                <span class="tag-icon">📱</span>
+            <button class="tag-btn phone" onclick="selectTag('phone', '手机')">
+                <span class="tag-emoji">📱</span>
                 <span>手机</span>
             </button>
-            <button class="tag-btn social" data-tag="社交">
-                <span class="tag-icon">💬</span>
-                <span>社交</span>
-            </button>
-            <button class="tag-btn idea" data-tag="灵感">
-                <span class="tag-icon">💡</span>
-                <span>灵感</span>
+            <button class="tag-btn thinking" onclick="selectTag('thinking', '思考')">
+                <span class="tag-emoji">💡</span>
+                <span>思考</span>
             </button>
         </div>
-        <button class="skip-btn" id="skipBtn">跳过本次</button>
+
+        <button class="skip-btn" onclick="closePopup()">跳过本次</button>
     </div>
 
     <script>
-        let idleData = null;
-        let countdown = 15;
-        let timer = null;
+        // 解析 URL 参数
+        const params = new URLSearchParams(window.location.search);
+        const durationSecs = parseInt(params.get('duration')) || 0;
 
-        // Receive idle data from main process
-        window.electronAPI.onIdleData((data) => {
-            idleData = data;
-        });
-
-        // Countdown timer
-        function startCountdown() {
-            timer = setInterval(() => {
-                countdown--;
-                document.getElementById('timer').textContent = countdown + 's';
-                document.getElementById('progress').style.width = (countdown / 15 * 100) + '%';
-
-                if (countdown <= 0) {
-                    clearInterval(timer);
-                    window.electronAPI.popupClose();
-                }
-            }, 1000);
+        // 格式化时长
+        function formatDuration(seconds) {
+            if (seconds < 60) return `${seconds} 秒`;
+            const mins = Math.floor(seconds / 60);
+            if (mins < 60) return `${mins} 分钟`;
+            const hours = Math.floor(mins / 60);
+            const remainMins = mins % 60;
+            return `${hours} 小时 ${remainMins} 分钟`;
         }
 
-        // Tag button clicks
-        document.querySelectorAll('.tag-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const tag = btn.dataset.tag;
-                window.electronAPI.popupSelectTag(tag, idleData);
-            });
-        });
+        // 显示时长
+        document.getElementById('duration-text').textContent = formatDuration(durationSecs);
 
-        // Skip button
-        document.getElementById('skipBtn').addEventListener('click', () => {
-            window.electronAPI.popupSkip();
-        });
+        // 倒计时
+        let countdown = 15;
+        const countdownEl = document.getElementById('countdown');
+        const progressEl = document.getElementById('progress');
 
-        // Start countdown when loaded
-        startCountdown();
+        const timer = setInterval(() => {
+            countdown--;
+            countdownEl.textContent = `${countdown}s`;
+            progressEl.style.width = `${(countdown / 15) * 100}%`;
+
+            if (countdown <= 0) {
+                clearInterval(timer);
+                closePopup();
+            }
+        }, 1000);
+
+        // 选择标签
+        function selectTag(tagId, tagName) {
+            console.log(`[Popup] Selected tag: ${tagId} (${tagName})`);
+            clearInterval(timer);
+            closePopup();
+        }
+
+        // 关闭弹窗 - 使用 Tauri 内置全局对象
+        async function closePopup() {
+            clearInterval(timer);
+            try {
+                // Tauri 2 使用 __TAURI__ 全局对象
+                if (window.__TAURI__) {
+                    const { getCurrentWindow } = window.__TAURI__.window;
+                    await getCurrentWindow().close();
+                } else {
+                    // 尝试动态导入
+                    const { getCurrentWindow } = await import('@tauri-apps/api/window');
+                    await getCurrentWindow().close();
+                }
+            } catch (e) {
+                console.error('[Popup] Close failed:', e);
+                // 最后尝试
+                window.close();
+            }
+        }
     </script>
 </body>
 

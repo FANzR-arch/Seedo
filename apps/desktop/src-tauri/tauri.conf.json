@@ -40,6 +40,28 @@
                         "core:window:allow-toggle-maximize",
                         "core:window:allow-close"
                     ]
+                },
+                {
+                    "identifier": "event-system",
+                    "description": "Allow event listening for AFK detection",
+                    "windows": [
+                        "*"
+                    ],
+                    "permissions": [
+                        "core:event:default",
+                        "core:event:allow-listen",
+                        "core:event:allow-emit"
+                    ]
+                },
+                {
+                    "identifier": "popup-window",
+                    "description": "Allow creating popup windows for AFK return",
+                    "windows": [
+                        "*"
+                    ],
+                    "permissions": [
+                        "core:webview:allow-create-webview-window"
+                    ]
                 }
             ]
         }

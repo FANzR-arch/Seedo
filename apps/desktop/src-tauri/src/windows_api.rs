@@ -1,6 +1,6 @@
 /*
 [INPUT]  ：windows crate (Win32 API)
-[OUTPUT] ：Foreground Window Information
+[OUTPUT] ：Foreground Window Information, System Idle Time
 [POS]    ：OS Integration Layer
 [DECISION]：Use Unsafe Rust to interact with Win32 FFI. Return Option<string> to handle cases where window info is unavailable safely.
 */
@@ -11,6 +11,8 @@ use windows::{
         Foundation::{HWND, MAX_PATH},
         System::Threading::{GetCurrentProcessId, OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION},
         UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId},
+        UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
+        System::SystemInformation::GetTickCount,
     },
 };
 
@@ -75,4 +77,35 @@ fn get_process_name(process_id: u32) -> Option<String> {
 pub fn get_foreground_window_info() -> Option<(String, String)> {
     // Placeholder for non-Windows systems
     None
+}
+
+/// 获取系统空闲时间（自上次键鼠操作起的毫秒数）
+/// Returns milliseconds since last user input (keyboard/mouse).
+#[cfg(windows)]
+pub fn get_idle_time() -> u64 {
+    unsafe {
+        let mut last_input_info = LASTINPUTINFO {
+            cbSize: std::mem::size_of::<LASTINPUTINFO>() as u32,
+            dwTime: 0,
+        };
+        
+        if GetLastInputInfo(&mut last_input_info).as_bool() {
+            let current_tick = GetTickCount();
+            // Handle potential tick count wrap-around (after ~49 days)
+            let idle_ms = if current_tick >= last_input_info.dwTime {
+                current_tick - last_input_info.dwTime
+            } else {
+                // Wrapped around
+                (u32::MAX - last_input_info.dwTime) + current_tick + 1
+            };
+            return idle_ms as u64;
+        }
+        0
+    }
+}
+
+#[cfg(not(windows))]
+pub fn get_idle_time() -> u64 {
+    // Placeholder for non-Windows systems
+    0
 }

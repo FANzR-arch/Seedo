@@ -12,6 +12,7 @@ import Statistics from './components/Statistics';
 import CategoryManager from './components/CategoryManager';
 import Settings from './components/Settings';
 import OfflineTagManager from './components/OfflineTagManager';
+import ReturnPopup from './components/ReturnPopup';
 
 import DatePicker from './components/ui/DatePicker';
 import Modal from './components/ui/Modal';
@@ -37,6 +38,10 @@ function App() {
     const [exporting, setExporting] = useState(false);
     const [importing, setImporting] = useState(false);
 
+    // AFK Return Popup State
+    const [showReturnPopup, setShowReturnPopup] = useState(false);
+    const [idleData, setIdleData] = useState(null);
+
     // --- Effects ---
     useEffect(() => {
         document.documentElement.setAttribute('data-theme', theme);
@@ -46,6 +51,34 @@ function App() {
     useEffect(() => {
         localStorage.setItem('seedo-lang', lang);
     }, [lang]);
+
+    // Listen for AFK return event from Tauri
+    useEffect(() => {
+        let unlisten = null;
+        const setupListener = async () => {
+            try {
+                console.log('[App] Attempting to setup Tauri event listener...');
+                const { listen } = await import('@tauri-apps/api/event');
+                console.log('[App] Tauri event API imported successfully');
+                unlisten = await listen('return-from-idle', (event) => {
+                    console.log('[App] Received return-from-idle event:', event.payload);
+                    setIdleData(event.payload);
+                    setShowReturnPopup(true);
+                });
+                console.log('[App] Event listener registered successfully for return-from-idle');
+            } catch (err) {
+                // Not in Tauri environment or event API unavailable
+                console.error('[App] Tauri event listener setup failed:', err);
+            }
+        };
+        setupListener();
+        return () => {
+            if (unlisten) {
+                console.log('[App] Cleaning up event listener');
+                unlisten();
+            }
+        };
+    }, []);
 
     useEffect(() => {
         fetchCategories();
@@ -273,7 +306,7 @@ function App() {
                         <AnimateLayout key={activeTab} className="page-content">
                             {/* Dashboard is full height, others have header */}
                             {activeTab !== 'dashboard' && (
-                                <header className="view-header" style={{ position: 'relative', marginBottom: '24px', alignItems: 'flex-start' }}>
+                                <header className="view-header" style={{ position: 'relative', marginBottom: '24px', alignItems: 'flex-start', justifyContent: 'space-between', width: '100%' }}>
                                     <div className="view-title-group" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                         {activeTab === 'statistics' && <PieChart size={28} strokeWidth={2.5} />}
                                         {activeTab === 'categories' && <LayoutGrid size={28} strokeWidth={2.5} />}
@@ -389,15 +422,18 @@ function App() {
                 </main>
             </div >
 
-
-            {/* Context Menu Override */}
-            {/* Note: In Dashboard, onContextMenu logic needs to pass up or be handled there.
-                Currently Dashboard handles rendering logic but context menu state is here?
-                Actually, simpler to pass setContextMenu down to Dashboard or handle it there.
-                For now, let's assume we need to pass context menu handling down.
-                But wait, I removed context menu handling props from Dashboard usage above.
-                Let's fix that.
-            */}
+            {/* AFK Return Popup */}
+            <ReturnPopup
+                isOpen={showReturnPopup}
+                onClose={() => setShowReturnPopup(false)}
+                idleData={idleData}
+                t={t}
+                onTagSelect={(tag, data) => {
+                    console.log('[App] User selected tag:', tag, 'for idle period:', data);
+                    // TODO: Write offline activity to database
+                    setShowReturnPopup(false);
+                }}
+            />
         </>
     );
 }

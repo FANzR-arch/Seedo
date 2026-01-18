@@ -13,7 +13,7 @@
     - [x] **Core**: Tauri 2 + React Monorepo 架构搭建完成
     - [x] **Backend**: Rust 采集器 + SQLite 存储实现
     - [x] **Frontend**: 每日数据与活动列表展示修复
-    - [ ] **P0**: 完整统计分析（周/月/年）
+    - [x] **P0**: 完整统计分析（周/月/年）
     - [ ] **P1**: 托盘与自动启动支持
     - [x] **P1 离线回归弹窗**: 实现闲置检测与活动补录 (v3.5)。
     - [x] **P2 UI 重构**: 实施 "E-Ink / Paper" 电子墨水主题，统一语义化配色与图标系统 (v3.9)。
@@ -56,6 +56,8 @@
 - `/src-native`: **[Rust Sidecar]** 高性能追踪核心，负责监控用户行为与数据库交互。
 - `/scripts`: 工具箱，含 Build 脚本、数据迁移工具等。
 - `/docs`: 精确同步的 PRD、Spec 与 API 文档。
+- `/UXdesign`: **[Assets]** 设计资源与素材文件。
+- `/userdata`: **[Data]** 用户本地数据与偏好设置。
 
 ## 📜 决策记录 (Decision Records)
 - **[DR-001] 异步追踪架构**：底层 Monitor 改为非阻塞 Spawn 消息管道模式，彻底解决 UI 卡顿。

@@ -1,6 +1,18 @@
 # Changelog
 
 
+## [4.1.1] - 2026-01-18
+### Fixed
+- **UI Layout**: 修复统计页面 (Statistics) Header 栏按钮与系统窗口控制按钮（最小化/关闭）重叠的问题。
+- **Visual**: 优化统计页面操作栏布局，移除右侧冗余边距，实现与内容卡片边缘的完美右对齐。
+
+### Docs
+- **Status**: 标记 README 中 "P0: 完整统计分析" 为完成状态。
+
+## [3.9.1] - 2026-01-16
+### Changed
+- **Settings**: 更新“关于”页面的 GitHub 链接，指向项目的开源仓库。
+
 ## [4.2.0-planned-interaction]
 - **feat(ux)**: 引入 "Apple-style" 动效系统 (Spring Physics, Blur)。
 - **tech(frontend)**: 计划引入 `framer-motion` 作为动效引擎。

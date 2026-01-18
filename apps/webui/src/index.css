@@ -30,9 +30,14 @@
   --accent-primary: var(--color-mint);
   /* 默认强调色 */
 
+  /* 交互状态色 */
+  --hover-bg: #e0e0e0;
+  /* 悬浮背景：极浅中性灰 */
+
   /* 新野性主义特征 */
-  --border-width: 2px;
+  --border-width: 1px;
   --border-color: #111111;
+
   --shadow-hard: 5px 5px 0 0 #111111;
   --shadow-hover: 8px 8px 0px #111111;
   --shadow-active: 2px 2px 0px #111111;
@@ -172,7 +177,8 @@ body {
   width: 32px;
   height: 32px;
   background: var(--基础色-纯白);
-  border: 2px solid var(--基础色-纯黑);
+  border: var(--border-width) solid var(--border-color);
+
   box-shadow: 3px 3px 0 0 var(--基础色-纯黑);
   display: flex;
   align-items: center;
@@ -227,7 +233,8 @@ body {
 .logo-container {
   width: 48px;
   height: 48px;
-  border: 2px solid var(--基础色-纯黑);
+  border: var(--border-width) solid var(--border-color);
+
   background: var(--基础色-纸张底);
   display: flex;
   align-items: center;
@@ -413,13 +420,13 @@ nav button.active:hover {
 }
 
 .stat-card {
-  background: var(--bg-secondary);
-  border-radius: var(--radius-main);
-  padding: 24px;
   border: var(--border-width) solid var(--border-color);
   box-shadow: var(--shadow-hard);
   transition: all 0.2s cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
+
+
+
 
 .stat-card:hover {
   transform: translate(-4px, -4px);
@@ -443,7 +450,7 @@ nav button.active:hover {
   font-weight: 700;
   text-transform: uppercase;
   color: var(--基础色-纯黑);
-  margin-bottom: 8px;
+  margin-bottom: 4px;
   opacity: 0.7;
 }
 
@@ -488,7 +495,8 @@ nav button.active:hover {
   width: 12px;
   height: 12px;
   background: var(--color-mint);
-  border: 2px solid var(--基础色-纯黑);
+  border: var(--border-width) solid var(--border-color);
+
   border-radius: 0px;
 }
 
@@ -544,7 +552,7 @@ nav button.active:hover {
 }
 
 .app-item:hover {
-  background: var(--color-mint);
+  background: var(--hover-bg);
 }
 
 .app-info {
@@ -557,7 +565,8 @@ nav button.active:hover {
   width: 32px;
   height: 32px;
   background: white;
-  border: 2px solid black;
+  border: var(--border-width) solid black;
+
   border-radius: 0px;
   align-items: center;
   justify-content: center;
@@ -573,7 +582,8 @@ nav button.active:hover {
   font-size: 0.7rem;
   font-weight: 800;
   padding: 4px 10px;
-  border: 2px solid var(--基础色-纯黑);
+  border: var(--border-width) solid var(--border-color);
+
   border-radius: 0px;
   text-transform: uppercase;
   background: #fff;
@@ -611,7 +621,8 @@ nav button.active:hover {
   color: var(--text-main);
   background: var(--color-yellow);
   padding: 2px 6px;
-  border: 2px solid black;
+  border: var(--border-width) solid black;
+
   border-radius: 0px;
 }
 
@@ -630,7 +641,8 @@ nav button.active:hover {
 
 .menu-item {
   padding: 12px 16px;
-  border-bottom: 2px solid #000;
+  border-bottom: var(--border-width) solid #000;
+
   display: flex;
   align-items: center;
   gap: 10px;
@@ -646,7 +658,7 @@ nav button.active:hover {
 }
 
 .menu-item:hover {
-  background: var(--color-mint);
+  background: var(--hover-bg);
 }
 
 /* 自定义滚动条样式 */
@@ -656,12 +668,14 @@ nav button.active:hover {
 
 ::-webkit-scrollbar-track {
   background: var(--bg-secondary);
-  border-left: 2px solid var(--基础色-纯黑);
+  border-left: var(--border-width) solid var(--基础色-纯黑);
+
 }
 
 ::-webkit-scrollbar-thumb {
   background: var(--text-dim);
-  border: 2px solid var(--基础色-纯黑);
+  border: var(--border-width) solid var(--border-color);
+
   border-right: none;
 }
 

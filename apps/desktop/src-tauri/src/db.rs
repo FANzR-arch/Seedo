@@ -81,6 +81,13 @@ impl DbManager {
             [],
         )?;
         
+        // Insert default "Unclassified" category if not exists
+        conn.execute(
+            "INSERT OR IGNORE INTO categories (id, name, color, icon_type, icon_value) 
+             VALUES ('Unclassified', '未分类', '#94a3b8', 'emoji', '📦')",
+            [],
+        )?;
+        
         // Category rules table (app_or_domain -> category_id mapping)
         conn.execute(
             "CREATE TABLE IF NOT EXISTS category_rules (

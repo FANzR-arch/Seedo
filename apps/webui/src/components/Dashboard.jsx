@@ -166,13 +166,14 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                 {/* Row 1: Stats Cards - 三个卡片并排 */}
 
                 {/* Card 1: Focus Time */}
-                <div className="stat-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px', background: 'var(--基础色-蓝-主)', height: '140px' }}>
+                <div className="stat-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '24px', padding: '0 24px', background: 'var(--基础色-蓝-主)', height: '140px' }}>
                     <h3 style={{ fontSize: '2.2rem', margin: 0, opacity: 1, fontWeight: 500 }}>{t.totalFocus}</h3>
                     <p className="big-num" style={{ fontSize: '2.5rem', margin: 0 }}>
                         {Math.floor((stats.total || 0) / 3600)}<span style={{ fontSize: '1.2rem', margin: '0 4px', fontWeight: 600 }}>h</span>
                         {Math.floor(((stats.total || 0) % 3600) / 60)}<span style={{ fontSize: '1.2rem', marginLeft: '4px', fontWeight: 600 }}>m</span>
                     </p>
                 </div>
+
 
                 {/* Card 2: Counts */}
                 <div className="stat-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '24px', background: 'var(--基础色-红-主)', height: '140px' }}>
@@ -337,7 +338,28 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, categories, onSetCategor
                         }}
                     >
                         <div style={{ fontWeight: 700, fontSize: '0.75rem', padding: '8px', opacity: 0.6 }}>{t.setCategory || 'Set Category'}</div>
-                        {categories && categories.map(cat => (
+                        {/* 默认的"未分类"选项 */}
+                        <button
+                            onClick={() => onSetCategory(contextMenu.processName, 'Unclassified')}
+                            style={{
+                                width: '100%',
+                                textAlign: 'left',
+                                padding: '10px 12px',
+                                border: 'none',
+                                background: 'transparent',
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                fontWeight: 700,
+                                fontSize: '0.9rem'
+                            }}
+                            className="context-menu-item"
+                        >
+                            <div style={{ width: 12, height: 12, borderRadius: '50%', background: '#94a3b8', border: `2px solid ${UIcolor.基础色.纯黑}` }} />
+                            {t.unclassified || '未分类'}
+                        </button>
+                        {categories && categories.filter(cat => cat.id !== 'Unclassified').map(cat => (
                             <button
                                 key={cat.id}
                                 onClick={() => onSetCategory(contextMenu.processName, cat.id)}

@@ -131,8 +131,8 @@ fn main() {
             let state = app.state::<AppState>();
             *state.db.lock().unwrap() = Some(db_manager);
             
-            // Start activity collector
-            start_collector(Arc::clone(&state.db));
+            // Start activity collector with AppHandle for event emission
+            start_collector(Arc::clone(&state.db), app.handle().clone());
             
             Ok(())
         })
