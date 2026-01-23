@@ -108,6 +108,22 @@ export const tauriAPI = {
         }
     },
 
+    submitOfflineActivity: async (startMs, durationSecs, label) => {
+        try {
+            // Tauri invokes usually auto-convert camelCase keys to snake_case args in Rust
+            const result = await invoke('submit_offline_activity', {
+                startTs: startMs,
+                durationSecs: durationSecs,
+                label: label
+            });
+            console.log('[Tauri] submit_offline_activity result:', result);
+            return true;
+        } catch (err) {
+            console.error('[Tauri] submit_offline_activity error:', err);
+            return false;
+        }
+    },
+
 
     // Window Controls
     minimize: async () => {
@@ -131,7 +147,7 @@ export const tauriAPI = {
     close: async () => {
         try {
             const { getCurrentWindow } = await import('@tauri-apps/api/window');
-            await getCurrentWindow().close();
+            await getCurrentWindow().hide();
         } catch (err) {
             console.error('[Tauri] close error:', err);
         }

@@ -1,21 +1,22 @@
 /*
-[INPUT]  ：settings, saveSettings
+[INPUT]  ：settings, saveSettings, handleAutoStartToggle, t (翻译字典)
 [OUTPUT] ：General configuration UI
 [POS]    ：Settings component sub-module
+[DECISION]：使用 t 翻译字典实现中英文切换
 */
 import React from 'react';
 
-const GeneralSettings = ({ settings, saveSettings, handleAutoStartToggle }) => {
+const GeneralSettings = ({ settings, saveSettings, handleAutoStartToggle, t }) => {
     return (
         <>
             {/* Auto Start */}
             <div className="brutalist-card" style={{ padding: '24px' }}>
-                <h3 style={{ marginBottom: '16px', fontWeight: 800 }}>基础</h3>
+                <h3 style={{ marginBottom: '16px', fontWeight: 800 }}>{t.basicSection}</h3>
                 <div className="settings-group">
                     <div>
-                        <div className="settings-label">开机自启动</div>
+                        <div className="settings-label">{t.autoStart}</div>
                         <div className="settings-desc">
-                            在电脑启动时自动运行 Seedo
+                            {t.autoStartDesc}
                         </div>
                     </div>
                     <label className="toggle-switch">
@@ -30,23 +31,23 @@ const GeneralSettings = ({ settings, saveSettings, handleAutoStartToggle }) => {
 
                 {/* Start Page */}
                 <div style={{ marginBottom: '16px' }}>
-                    <label className="settings-label">启动页</label>
+                    <label className="settings-label">{t.startPage}</label>
                     <select
                         value={settings.general.startPage}
                         onChange={(e) => saveSettings({ ...settings, general: { ...settings.general, startPage: e.target.value } })}
                         className="settings-input"
                     >
-                        <option value="dashboard">概览</option>
-                        <option value="stats">统计</option>
+                        <option value="dashboard">{t.dashboard}</option>
+                        <option value="stats">{t.statistics}</option>
                     </select>
                 </div>
             </div>
 
             {/* Overview Settings */}
             <div className="brutalist-card" style={{ padding: '24px' }}>
-                <h3 style={{ marginBottom: '16px', fontWeight: 800 }}>概览页</h3>
+                <h3 style={{ marginBottom: '16px', fontWeight: 800 }}>{t.overviewPage}</h3>
                 <div style={{ marginBottom: '16px' }}>
-                    <label className="settings-label">最长专注显示条数</label>
+                    <label className="settings-label">{t.topDisplayCount}</label>
                     <input
                         type="number"
                         min="1"
@@ -57,7 +58,7 @@ const GeneralSettings = ({ settings, saveSettings, handleAutoStartToggle }) => {
                     />
                 </div>
                 <div>
-                    <label className="settings-label">活动清单显示条数</label>
+                    <label className="settings-label">{t.moreDisplayCount}</label>
                     <input
                         type="number"
                         min="5"

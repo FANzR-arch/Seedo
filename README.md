@@ -7,18 +7,20 @@
 ---
 
 ## 🚀 当前阶段 (Current Stage)
-- **版本 (Version)**: v4.1 (Tauri Migration Phase)
-- **聚焦 (Focus)**: 可以在 Windows 上稳定运行的基础版本
+- **版本 (Version)**: v4.2 (i18n & Settings Refactor)
+- **聚焦 (Focus)**: 全量国际化支持与极简设置中心
 - **状态 (Status)**: 
     - [x] **Core**: Tauri 2 + React Monorepo 架构搭建完成
     - [x] **Backend**: Rust 采集器 + SQLite 存储实现
     - [x] **Frontend**: 每日数据与活动列表展示修复
     - [x] **P0**: 完整统计分析（周/月/年）
-    - [ ] **P1**: 托盘与自动启动支持
+    - [x] **P1**: 国际化适配 (i18n) - 中英文完美切换 (v4.2)
+    - [x] **P1**: 设置中心重构 - 模块化解耦与翻译字典集成 (v4.2)
     - [x] **P1 离线回归弹窗**: 实现闲置检测与活动补录 (v3.5)。
     - [x] **P2 UI 重构**: 实施 "E-Ink / Paper" 电子墨水主题，统一语义化配色与图标系统 (v3.9)。
     - [x] **P0 数据导入系统**: 支持 CSV/Excel 历史数据导入与智能去重 (v4.0)。
-    - [ ] **P3 网站追踪**: (Planned)
+    - [ ] **P1 托盘与自动启动支持**: (Planned)
+    - [ ] **P0 网站追踪**: (Planned)
     - [ ] **P4 目标追踪**: (Planned)
 
 ---

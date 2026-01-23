@@ -16,7 +16,7 @@ export const translations = {
         appsCount: 'Apps',
         webCount: 'Websites',
         topActivity: 'Top Activity',
-        timeDist: '24H Distribution',
+        timeDist: 'Time Distribution',
         energyRadar: 'Energy Radar',
         activityList: 'Recent Activities',
         tagHint: 'Right click to tag',
@@ -24,11 +24,11 @@ export const translations = {
         code: 'Dev',
         work: 'Work',
         entertainment: 'Entertainment',
-        entertainment: 'Entertainment',
         social: 'Social',
         other: 'Other',
         light: 'Light',
         dark: 'Dark',
+
         day: 'Today',
         week: 'Week',
         month: 'Month',
@@ -85,6 +85,8 @@ export const translations = {
         confirmDelete: 'Delete',
 
         // Statistics
+        activityTrends: 'Activity Trends',
+        topApps: 'Most Frequent',
         trends: 'Trends',
         radar: 'Radar',
         activityHeatmap: 'Activity Heatmap',
@@ -94,7 +96,46 @@ export const translations = {
         // Context Menu
         setCategory: 'Set Category',
         categoryExists: 'Category already exists!',
-        noData: 'No Data'
+        noData: 'No Data',
+
+        // Settings Nav Tabs
+        tabGeneral: 'General',
+        tabBehavior: 'Behavior',
+        tabData: 'Data',
+        tabAbout: 'About',
+
+        // General Settings
+        basicSection: 'Basic',
+        autoStart: 'Launch at Startup',
+        autoStartDesc: 'Automatically run Seedo when computer starts',
+        startPage: 'Start Page',
+        overviewPage: 'Overview Page',
+        topDisplayCount: 'Top Focus Display Count',
+        moreDisplayCount: 'Activity List Display Count',
+        loading: 'Loading...',
+
+        // Behavior Settings
+        preferenceSection: 'Preferences',
+        sleepMonitor: 'Sleep Monitor',
+        sleepMonitorDesc: 'Stop tracking when away from computer. Takes effect after restart. (Not recommended to disable)',
+
+        // Data Settings
+        importHistory: 'Import History',
+        importDesc: 'Import historical data from Tai or Seedo (CSV/Excel). Duplicates will be skipped automatically.',
+        selectFileImport: 'Select File to Import',
+        supportedFormats: 'Supported: .xlsx, .csv',
+        exportExcelBtn: 'Export Excel',
+        backupDb: 'Backup DB',
+        importSuccessMsg: 'Import Successful!',
+        importedCount: 'Imported',
+        skippedCount: 'Skipped (Duplicate)',
+        importFailedMsg: 'Import Failed',
+        importError: 'Import Error',
+
+        // About Settings
+        appSlogan: 'Time Seed · Every drop counts, nurturing your growth',
+        version: 'Version',
+        openSource: 'Open Source · GitHub'
     },
     zh: {
         dashboard: '概 览',
@@ -104,11 +145,10 @@ export const translations = {
         language: '语 言',
         updated: '更新于',
         totalFocus: '专注时长',
-        totalFocus: '专注时长',
         appsCount: '应用',
         webCount: '网站',
         topActivity: '最长专注',
-        timeDist: '24H 时间分布',
+        timeDist: '时间分布',
         energyRadar: '精力雷达',
         activityList: '活动清单',
         tagHint: '右键点击应用可分类',
@@ -120,6 +160,7 @@ export const translations = {
         other: '其他',
         light: '浅色',
         dark: '深色',
+
         day: '今日',
         week: '本周',
         month: '本月',
@@ -152,7 +193,7 @@ export const translations = {
         offlineTags: '离线标签',
         newTagPlaceholder: '新标签 (如: 健身)',
         deleteConfirm: '确定要删除吗？',
-        tagHint: '右键设置分类',
+
         confirm: '确认',
         selectWeekByDay: '选择日期以查看所在周',
         thisWeek: '本周',
@@ -177,6 +218,8 @@ export const translations = {
         confirmDelete: '删除',
 
         // Statistics
+        activityTrends: '活动趋势',
+        topApps: '最为频繁',
         trends: '趋势',
         radar: '雷达',
         activityHeatmap: '活动热力图',
@@ -184,9 +227,47 @@ export const translations = {
         more: '多',
 
         // Context Menu
-        // Context Menu
         setCategory: '设置分类',
         categoryExists: '分类已存在！',
-        noData: '暂无数据'
+        noData: '暂无数据',
+
+        // Settings Nav Tabs
+        tabGeneral: '常规',
+        tabBehavior: '行为',
+        tabData: '数据',
+        tabAbout: '关于',
+
+        // General Settings
+        basicSection: '基础',
+        autoStart: '开机自启动',
+        autoStartDesc: '在电脑启动时自动运行 Seedo',
+        startPage: '启动页',
+        overviewPage: '概览页',
+        topDisplayCount: '最长专注显示条数',
+        moreDisplayCount: '活动清单显示条数',
+        loading: '加载中...',
+
+        // Behavior Settings
+        preferenceSection: '偏好',
+        sleepMonitor: '睡眠监测',
+        sleepMonitorDesc: '离开电脑时自动停止统计，重启后软件生效。（一般情况不建议关闭）',
+
+        // Data Settings
+        importHistory: '导入历史',
+        importDesc: '从 Tai 或 Seedo 导入历史数据（CSV/Excel）。重复数据将自动跳过。',
+        selectFileImport: '选择文件导入',
+        supportedFormats: '支持格式: .xlsx, .csv',
+        exportExcelBtn: '导出 Excel',
+        backupDb: '备份数据库',
+        importSuccessMsg: '导入成功！',
+        importedCount: '已导入',
+        skippedCount: '已跳过（重复）',
+        importFailedMsg: '导入失败',
+        importError: '导入错误',
+
+        // About Settings
+        appSlogan: '时间种子 · 点滴记录，皆为成长的养分',
+        version: '版本号',
+        openSource: '开源 · GitHub'
     }
 };

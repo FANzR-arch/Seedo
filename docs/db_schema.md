@@ -13,7 +13,7 @@ Core table for all tracked activities (Desktop + Web).
 | Column | Type | Description |
 | :--- | :--- | :--- |
 | `id` | INTEGER PRIMARY KEY AUTOINCREMENT | Unique ID |
-| `source` | TEXT | 'desktop' \| 'web' |
+| `source` | TEXT | 'desktop' \| 'web' \| 'offline' |
 | `start_ts` | INTEGER | Unix Timestamp (ms) |
 | `end_ts` | INTEGER | Unix Timestamp (ms) |
 | `app_or_domain` | TEXT | 'Code.exe' or 'github.com' |

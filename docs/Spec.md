@@ -1,16 +1,17 @@
-# Tech Spec - Seedo v4.0 (Hybrid Architecture)
+# Tech Spec - Seedo v4.2 (i18n & Settings Refactor)
 
-## 1. 核心架构演进 (Hybrid Model)
+## 1. 核心架构 (Tauri 2.0)
+采用 **Tauri 2.0 (Rust Core)** + **React (Vite)** 的现代化架构。
+- **Main Process (Rust)**: 负责系统监控、数据采集（Windows API）、SQLite 存储及 IPC 调度。
+- **Render Process (React)**: 负责 UI 展示、数据可视化与用户交互。
 
-采用 **Electron (Frontend)** + **Rust (Backend)** 的分离架构，彻底解决 Node.js 长期运行的内存泄漏问题。
-- **Electron**: (Deprecated in favor of Tauri) 仅负责 UI 渲染、用户交互、系统托盘。
-- **Rust Sidecar**: 负责所有重资源任务（监控、存储、计算、Web追踪）。
-
-### 1.0 前端技术栈 (Frontend Stack) - Update
+### 1.0 前端技术栈 (Frontend Stack) - v4.2
 - **Framework**: React 18 + Vite
-- **UI Library**: TailwindCSS (Utility-first)
-- **Animation**: **Framer Motion** (New)
+- **Styling**: Vanilla CSS (High performance) / Lucide Icons
+- **i18n**: 全局翻译字典（Locales）驱动的轻量化国际化方案
+- **Animation**: **Framer Motion**
     - 用于实现复杂的 Layout Animation 和 Spring Physics。
+
 
 
 ### 1.1 进程通信 (IPC Protocol)

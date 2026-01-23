@@ -34,9 +34,9 @@ const 基础色 = {
 
     // 品牌色 / 功能色 (Morandi / Muted Earth Tones)
     绿: {
-        主: '#94A796',    // 莫兰迪绿 (Sage Gray) -Low Saturation
-        高亮: '#B5C4B7',  // 浅灰绿
-        弱化: '#EFF2F0',  // 极淡
+        主: '#4ECDC4',    // 活力绿 (Tiffany Green) - Vibrant & Modern
+        高亮: '#71D7D0',  // 较浅的活力绿 (Light Tiffany)
+        弱化: '#E0F7F6',  // 极浅活力绿 (Feather Tiffany)
     },
     红: {
         主: '#CC7A73',    // 陶土红 (Muted Clay)

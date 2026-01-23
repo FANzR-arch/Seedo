@@ -357,6 +357,7 @@ function App() {
                                     selectedDate={selectedDate}
                                     setSelectedDate={setSelectedDate}
                                     t={t}
+                                    lang={lang}
                                     categories={customCategories}
                                     onSetCategory={handleSetCategory}
                                     contextMenu={contextMenu}
@@ -428,9 +429,20 @@ function App() {
                 onClose={() => setShowReturnPopup(false)}
                 idleData={idleData}
                 t={t}
-                onTagSelect={(tag, data) => {
+                onTagSelect={async (tag, data) => {
                     console.log('[App] User selected tag:', tag, 'for idle period:', data);
-                    // TODO: Write offline activity to database
+                    if (window.tauriAPI && data) {
+                        try {
+                            // Ensure numeric values
+                            const startTs = Number(data.start_ts);
+                            const durationSecs = Number(data.duration_secs);
+                            console.log('[App] Submitting offline activity:', { startTs, durationSecs, label: tag.label });
+
+                            await window.tauriAPI.submitOfflineActivity(startTs, durationSecs, tag.label);
+                        } catch (err) {
+                            console.error('[App] Failed to submit offline activity:', err);
+                        }
+                    }
                     setShowReturnPopup(false);
                 }}
             />

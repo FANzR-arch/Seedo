@@ -418,11 +418,11 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
                     }}>
                         {/* Only show Mon/Wed/Fri or just odd days to save space */}
                         <div style={{ display: 'flex', alignItems: 'center' }}></div> {/* Sun */}
-                        <div style={{ display: 'flex', alignItems: 'center' }}>Mon</div>
+                        <div style={{ display: 'flex', alignItems: 'center' }}>{lang === 'zh' ? '一' : 'Mon'}</div>
                         <div style={{ display: 'flex', alignItems: 'center' }}></div>
-                        <div style={{ display: 'flex', alignItems: 'center' }}>Wed</div>
+                        <div style={{ display: 'flex', alignItems: 'center' }}>{lang === 'zh' ? '三' : 'Wed'}</div>
                         <div style={{ display: 'flex', alignItems: 'center' }}></div>
-                        <div style={{ display: 'flex', alignItems: 'center' }}>Fri</div>
+                        <div style={{ display: 'flex', alignItems: 'center' }}>{lang === 'zh' ? '五' : 'Fri'}</div>
                         <div style={{ display: 'flex', alignItems: 'center' }}></div>
                     </div>
 
@@ -467,10 +467,43 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
 
 
     // Pre-process trend data to ensure continuous lines (fill missing keys with 0)
+    // Also re-format labels based on current language setting
     const processedTrend = useMemo(() => {
         if (!safeStats.trend) return [];
+
+        // Weekday names for re-formatting
+        const weekdaysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        const weekdaysZh = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+        const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+        const monthsZh = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+
         return safeStats.trend.map(item => {
             const newItem = { ...item };
+
+            // Re-format label based on language
+            if (newItem.label) {
+                const label = newItem.label;
+
+                // Week view: Convert weekday labels
+                const zhWeekIdx = weekdaysZh.indexOf(label);
+                const enWeekIdx = weekdaysEn.indexOf(label);
+                if (zhWeekIdx !== -1) {
+                    newItem.label = lang === 'zh' ? weekdaysZh[zhWeekIdx] : weekdaysEn[zhWeekIdx];
+                } else if (enWeekIdx !== -1) {
+                    newItem.label = lang === 'zh' ? weekdaysZh[enWeekIdx] : weekdaysEn[enWeekIdx];
+                }
+
+                // Year view: Convert month labels (e.g., "1月" or "Jan")
+                const zhMonthMatch = label.match(/^(\d{1,2})月$/);
+                const enMonthIdx = monthsEn.indexOf(label);
+                if (zhMonthMatch) {
+                    const monthNum = parseInt(zhMonthMatch[1]) - 1;
+                    newItem.label = lang === 'zh' ? monthsZh[monthNum] : monthsEn[monthNum];
+                } else if (enMonthIdx !== -1) {
+                    newItem.label = lang === 'zh' ? monthsZh[enMonthIdx] : monthsEn[enMonthIdx];
+                }
+            }
+
             // Ensure Unclassified exists
             if (newItem.Unclassified === undefined) newItem.Unclassified = 0;
             // Ensure all known categories exist
@@ -479,7 +512,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
             });
             return newItem;
         });
-    }, [safeStats.trend, safeCats]);
+    }, [safeStats.trend, safeCats, lang]);
 
     const renderHeatmap = () => (
         <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
@@ -510,7 +543,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
         <div className="dashboard-grid">
             {/* 顶部：活动趋势折线图（全宽） */}
             <div className="chart-card" style={{ height: '320px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)' }}>
-                <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.activityTrends || '活动趋势'}</h4>
+                <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.activityTrends || 'Activity Trends'}</h4>
                 <ResponsiveContainer width="100%" height="90%">
                     <LineChart
                         data={processedTrend}
@@ -557,7 +590,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
             <div className="charts-row" style={{ marginTop: '20px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                 {/* 左侧：最为频繁（Top Apps） */}
                 <div className="chart-card" style={{ height: '420px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)' }}>
-                    <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.topApps || '最为频繁'}</h4>
+                    <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.topApps || 'Most Frequent'}</h4>
                     <ResponsiveContainer width="100%" height="90%">
                         <BarChart
                             data={safeStats.stats ? safeStats.stats.slice(0, 10) : []}

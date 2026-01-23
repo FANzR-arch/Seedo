@@ -1,18 +1,18 @@
 /*
-[INPUT]  ：activeTab, setActiveTab
+[INPUT]  ：activeTab, setActiveTab, t (翻译字典)
 [OUTPUT] ：Settings Tab Navigation UI
 [POS]    ：Settings component sub-module
-[DECISION]：Extracted to separate component for cleaner main Settings file
+[DECISION]：使用 t 翻译字典实现中英文切换
 */
 import React from 'react';
 import { Settings as SettingsIcon, Activity, Database, Info } from 'lucide-react';
 
-const SettingsNav = ({ activeTab, setActiveTab }) => {
+const SettingsNav = ({ activeTab, setActiveTab, t }) => {
     const tabs = [
-        { id: 'general', label: '常规', icon: SettingsIcon },
-        { id: 'behavior', label: '行为', icon: Activity },
-        { id: 'data', label: '数据', icon: Database },
-        { id: 'about', label: '关于', icon: Info }
+        { id: 'general', labelKey: 'tabGeneral', icon: SettingsIcon },
+        { id: 'behavior', labelKey: 'tabBehavior', icon: Activity },
+        { id: 'data', labelKey: 'tabData', icon: Database },
+        { id: 'about', labelKey: 'tabAbout', icon: Info }
     ];
 
     return (
@@ -24,7 +24,7 @@ const SettingsNav = ({ activeTab, setActiveTab }) => {
                     className={`settings-tab-btn ${activeTab === tab.id ? 'active' : ''}`}
                 >
                     <tab.icon size={18} />
-                    {tab.label}
+                    {t[tab.labelKey] || tab.id}
                 </button>
             ))}
         </div>

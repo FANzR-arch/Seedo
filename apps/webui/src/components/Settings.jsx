@@ -2,7 +2,7 @@
 [INPUT]  ：t (翻译字典), settings (配置对象), onUpdate (回调)
 [OUTPUT] ：设置管理中心 UI，分页展示所有应用设置项
 [POS]    ：App.jsx 的设置页签内容
-[DECISION]：重构为组件化架构，样式分离至 Settings.css
+[DECISION]：重构为组件化架构，样式分离至 Settings.css，所有子组件接收 t 翻译字典
 */
 import React, { useState, useEffect } from 'react';
 import SettingsNav from './settings/SettingsNav';
@@ -46,13 +46,13 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
     };
 
     if (loading || !settings) {
-        return <div style={{ padding: '40px', textAlign: 'center' }}>Loading...</div>;
+        return <div style={{ padding: '40px', textAlign: 'center' }}>{t.loading || 'Loading...'}</div>;
     }
 
     return (
         <div className="settings-container">
             {/* Tab Navigation */}
-            <SettingsNav activeTab={activeTab} setActiveTab={setActiveTab} />
+            <SettingsNav activeTab={activeTab} setActiveTab={setActiveTab} t={t} />
 
             {/* Tab Content */}
             <div style={{
@@ -66,6 +66,7 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
                         settings={settings}
                         saveSettings={saveSettings}
                         handleAutoStartToggle={handleAutoStartToggle}
+                        t={t}
                     />
                 )}
 
@@ -73,6 +74,7 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
                     <BehaviorSettings
                         settings={settings}
                         saveSettings={saveSettings}
+                        t={t}
                     />
                 )}
 
@@ -86,7 +88,7 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
                 )}
 
                 {activeTab === 'about' && (
-                    <AboutSettings />
+                    <AboutSettings t={t} />
                 )}
             </div>
         </div>
