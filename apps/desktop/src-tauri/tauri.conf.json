@@ -3,13 +3,16 @@
         "beforeDevCommand": "npm run dev --prefix ../webui",
         "beforeBuildCommand": "npm run build --prefix ../webui",
         "devUrl": "http://localhost:3000",
-        "frontendDist": "../webui/dist"
+        "frontendDist": "../../webui/dist"
     },
     "bundle": {
         "active": true,
         "targets": "all",
         "icon": [
             "icons/icon.ico"
+        ],
+        "resources": [
+            "resources/seedo-extension.zip"
         ]
     },
     "app": {
