@@ -8,54 +8,64 @@
 
 // 1. 基础色族 (Palette Definition)
 // 1. 基础色族 (Palette Definition)
+/*
+[INPUT]  ：index.css (CSS Variables)
+[OUTPUT] ：Unified UI Color System pointing to CSS Vars
+[POS]    ：Global Color Definition
+[DECISION]：Delegating values to CSS variables for Theme support (Dark Mode).
+*/
+
+// 1. 基础色族 (Palette Definition - References)
+// 注意：返回的是 'var(--variable-name)' 字符串，React/CSS 均可解析
 const 基础色 = {
-    纯黑: '#111111', // Soft Black for strokes and text
-    纯白: '#FFFFFF',
+    // 基础
+    纯黑: 'var(--color-black)',
+    纯白: 'var(--color-white)',
 
-    // 纸张色系 (复古纸张感)
-    纸张底: '#F5F1E8',  // 复古纸张背景
-    纸张底2: '#FFFFFF', // 卡片/面板白底
-    纸张底3: '#EFE9DD', // 分区底色/强调底
+    // 纸张色系
+    纸张底: 'var(--color-paper-1)',
+    纸张底2: 'var(--color-paper-2)',
+    纸张底3: 'var(--color-paper-3)',
 
-    // 灰色系 (温和的中性灰)
+    // 灰色系
     灰: {
-        一级: '#111111', // 主文本
-        二级: '#4B4B4B', // 次级
-        三级: '#6B6B6B', // 次要文本/说明
-        四级: '#999999', // 禁用/非常弱的文本
-        五级: '#111111', // 边框通常用纯黑，这里保留引用
-        六级: '#D1D5DB', // 禁用边框
-        七级: '#E5E5E5', // 分割线
-        八级: '#F4F4F5', // 禁用背景
-        九级: '#F0F0F0', // 悬浮
-        十级: '#E5E5E5', // 按下
-        深色: '#1C1C1E', // 暗黑模式备用
+        一级: 'var(--gray-1)',
+        二级: 'var(--gray-2)',
+        三级: 'var(--gray-3)',
+        四级: 'var(--gray-4)',
+        五级: 'var(--gray-5)',
+        六级: 'var(--gray-6)',
+        七级: 'var(--gray-7)',
+        八级: 'var(--gray-8)',
+        九级: 'var(--gray-9)',
+        十级: 'var(--gray-10)',
+        深色: '#1C1C1E', // 保留硬编码后备
     },
 
-    // 品牌色 / 功能色 (Morandi / Muted Earth Tones)
+    // 品牌色
     绿: {
-        主: '#4ECDC4',    // 活力绿 (Tiffany Green) - Vibrant & Modern
-        高亮: '#71D7D0',  // 较浅的活力绿 (Light Tiffany)
-        弱化: '#E0F7F6',  // 极浅活力绿 (Feather Tiffany)
+        主: 'var(--green-main)',
+        高亮: 'var(--green-highlight)',
+        弱化: 'var(--green-muted)',
     },
     红: {
-        主: '#CC7A73',    // 陶土红 (Muted Clay)
-        高亮: '#E09892',
-        弱化: '#F8ECEA',
+        主: 'var(--red-main)',
+        高亮: 'var(--red-highlight)',
+        弱化: 'var(--red-muted)',
     },
     蓝: {
-        主: '#8E9CB0',    // 钢蓝灰 (Steel Blue)
-        高亮: '#B0BACF',
-        弱化: '#EEF1F6',
+        主: 'var(--blue-main)',
+        高亮: 'var(--blue-highlight)',
+        弱化: 'var(--blue-muted)',
     },
     黄: {
-        主: '#D9C688',    // 亚麻黄 (Harvest Gold)
-        高亮: '#E8D9AB',
-        弱化: '#F9F6EB',
+        主: 'var(--yellow-main)',
+        高亮: 'var(--yellow-highlight)',
+        弱化: 'var(--yellow-muted)',
     },
     紫: {
-        主: '#B5AEC4',    // 雾灰紫 (Muted Lavender)
-        弱化: '#F6F5F9',
+        主: 'var(--purple-main)',
+        弱化: 'var(--purple-muted)',
     }
 };
 
@@ -80,11 +90,8 @@ export const UIcolor = {
         主: 基础色.灰.一级,
         次: 基础色.灰.三级,
         禁用: 基础色.灰.四级,
-        主色上的文字: 基础色.纯白, // 鼠尾草绿较深，配白字更好？或者配深黑。复古风格通常配白或深棕。这里用白试一下，或者保持黑。
-        // User didn't specify text on primary. Sage Green #7BAA7A is mid-tone. Black text is safer for contrast (AAA). White might be AA.
-        // Let's stick to Soft Black for "Tool Manual" feel (ink on paper).
-        // Actually, usually tool manuals have black text on colored labels.
-        强调色上的文字: 基础色.纯黑,
+        主色上的文字: 'var(--text-on-primary)',
+        强调色上的文字: 'var(--text-on-accent)',
     },
 
     语义色: {
@@ -98,35 +105,38 @@ export const UIcolor = {
 
     描边: {
         边框: {
-            默认: 基础色.纯黑, // #111111
-            强烈: 基础色.纯黑,
-            柔和: 基础色.灰.六级,
+            默认: 'var(--border-color)',
+            强烈: 'var(--border-color)',
+            柔和: 'var(--border-soft)',
         },
         分割线: {
-            默认: 基础色.纯黑,
-            柔和: 基础色.灰.七级,
+            默认: 'var(--divider)',
+            柔和: 'var(--divider)',
         },
         聚焦环: 基础色.绿.主,
     },
 
     阴影: {
         硬阴影: {
-            xs: `2px 2px 0 0 ${基础色.纯黑}`,
-            sm: `3px 3px 0 0 ${基础色.纯黑}`,
-            md: `5px 5px 0 0 ${基础色.纯黑}`,
-            lg: `8px 8px 0px ${基础色.纯黑}`,
+            xs: `2px 2px 0 0 var(--shadow-color)`,
+            sm: `3px 3px 0 0 var(--shadow-color)`,
+            md: `5px 5px 0 0 var(--shadow-color)`,
+            lg: `8px 8px 0px var(--shadow-color)`,
+            color: 'var(--shadow-color)'
         },
         柔阴影: {
-            sm: '0 1px 2px 0 rgba(17, 17, 17, 0.05)',
+            // Note: alpha values in CSS vars are tricky if not using color-mix() or hsl components.
+            // keeping this minimal for now.
+            sm: '0 1px 2px 0 var(--border-soft)',
         },
     },
 
     状态: {
         悬浮: {
-            背景: 基础色.灰.九级,
+            背景: 'var(--hover-bg)',
         },
         按下: {
-            背景: 基础色.绿.弱化,
+            背景: 'var(--active-bg)',
         },
         选中: {
             背景: 基础色.绿.主,
@@ -141,21 +151,21 @@ export const UIcolor = {
 
     图表: {
         序列: {
-            1: 基础色.绿.主,
-            2: 基础色.红.主,
-            3: 基础色.蓝.主,
-            4: 基础色.黄.主,
-            5: 基础色.紫.主,
+            1: 'var(--chart-seq-1)',
+            2: 'var(--chart-seq-2)',
+            3: 'var(--chart-seq-3)',
+            4: 'var(--chart-seq-4)',
+            5: 'var(--chart-seq-5)',
         },
-        网格线: 基础色.灰.七级,
-        坐标轴: 基础色.灰.三级,
+        网格线: 'var(--chart-grid)',
+        坐标轴: 'var(--chart-axis)',
     },
 
     // 3. 组件族 (Component Tokens)
     组件: {
         卡片: {
-            背景: 基础色.纸张底2, // 白卡片
-            边框: 基础色.纯黑,   // 黑边框
+            背景: 基础色.纸张底2,
+            边框: 'var(--border-color)',
         },
         KPI大卡: {
             类型1: { 背景: 基础色.蓝.弱化 },
@@ -164,9 +174,9 @@ export const UIcolor = {
             文字: 基础色.纯黑,
         },
         标签: {
-            背景: 基础色.纸张底2, // 白底
+            背景: 基础色.纸张底2,
             文字: 基础色.纯黑,
-            边框: 基础色.纯黑,
+            边框: 'var(--border-color)',
         },
         Tab: {
             默认: {
@@ -176,14 +186,14 @@ export const UIcolor = {
             选中: {
                 背景: 基础色.绿.主,
                 文字: 基础色.纯黑,
-                边框: 基础色.纯黑,
+                边框: 'var(--border-color)',
             }
         },
         按钮: {
             默认: {
-                背景: 基础色.纸张底2, // 白按钮
+                背景: 基础色.纸张底2,
                 文字: 基础色.纯黑,
-                边框: 基础色.纯黑,
+                边框: 'var(--border-color)',
             },
             主按钮: {
                 背景: 基础色.绿.主,
@@ -196,17 +206,24 @@ export const UIcolor = {
         },
         图表容器: {
             背景: 基础色.纸张底2,
-            边框: 基础色.纯黑,
+            边框: 'var(--border-color)',
         },
         开关: {
             轨道: {
                 默认: 基础色.纸张底3,
-                激活: 基础色.绿.主, // Unified with Primary Sage Green
+                激活: 基础色.绿.主,
             },
             滑块: 基础色.纯白,
-            边框: 基础色.纯黑
+            边框: 'var(--border-color)'
         }
     }
 };
+
+// Backwards compatibility alias for shadow
+UIcolor.阴影.硬阴影.xs = `2px 2px 0 0 var(--shadow-color)`; // Re-assign with correct variable
+UIcolor.阴影.硬阴影.sm = `3px 3px 0 0 var(--shadow-color)`;
+UIcolor.阴影.硬阴影.md = `5px 5px 0 0 var(--shadow-color)`;
+UIcolor.阴影.硬阴影.lg = `8px 8px 0px var(--shadow-color)`;
+
 
 export default UIcolor;

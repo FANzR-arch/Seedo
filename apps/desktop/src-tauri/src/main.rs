@@ -14,15 +14,17 @@ mod collector;
 mod windows_api;
 mod migration;
 mod icon;
+mod http_server; // [NEW]
 
 use crate::db::DbManager;
 use crate::collector::start_collector;
+use crate::http_server::BrowserState; // [NEW]
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, TrayIconBuilder, TrayIconEvent},
     Manager, State,
 };
-use std::sync::{Arc, Mutex};
+use tauri_plugin_autostart::MacosLauncher;use std::sync::{Arc, Mutex};
 use chrono::Datelike;
 
 struct AppState {
@@ -137,6 +139,7 @@ fn submit_offline_activity(state: State<AppState>, start_ts: i64, duration_secs:
 fn main() {
     tauri::Builder::default()
         .manage(AppState { db: Arc::new(Mutex::new(None)) })
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![])))
         .setup(|app| {
             let db_manager = DbManager::new(app.handle());
             
@@ -146,8 +149,14 @@ fn main() {
             let state = app.state::<AppState>();
             *state.db.lock().unwrap() = Some(db_manager);
             
+            // [NEW] 1. Initialize Browser State
+            let browser_state = Arc::new(Mutex::new(BrowserState::default()));
+            
+            // [NEW] 2. Start HTTP Server
+            http_server::start_server(browser_state.clone());
+
             // Start activity collector with AppHandle for event emission
-            start_collector(Arc::clone(&state.db), app.handle().clone());
+            start_collector(Arc::clone(&state.db), app.handle().clone(), browser_state); // [UPDATED]
             
             // System Tray Setup
             let quit_i = MenuItem::with_id(app.handle(), "quit", "Quit", true, None::<&str>).unwrap();

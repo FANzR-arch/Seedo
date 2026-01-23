@@ -82,7 +82,8 @@ const DatePicker = ({ mode, value, onChange, t, style, className }) => {
                         boxShadow: `5px 5px 0 0 ${UIcolor.基础色.纯黑}`,
                         padding: '16px',
                         zIndex: 1000,
-                        minWidth: '320px'
+                        minWidth: '320px',
+                        color: 'var(--text-main)'
                     }}
                 >
                     {mode === 'day' && <DayPicker date={tempDate} setDate={setTempDate} />}
@@ -146,7 +147,8 @@ const DayPicker = ({ date, setDate }) => {
                         style={{
                             padding: '8px',
                             border: `2px solid ${UIcolor.基础色.纯黑}`,
-                            background: day && date.getDate() === day && date.getMonth() === viewMonth && date.getFullYear() === viewYear ? 'var(--accent-primary)' : UIcolor.基础色.纯白,
+                            background: day && date.getDate() === day && date.getMonth() === viewMonth && date.getFullYear() === viewYear ? 'var(--accent-primary)' : 'var(--bg-tertiary)',
+                            color: day && date.getDate() === day && date.getMonth() === viewMonth && date.getFullYear() === viewYear ? 'var(--color-black)' : 'var(--text-main)',
                             cursor: day ? 'pointer' : 'default',
                             fontWeight: 700,
                             opacity: day ? 1 : 0
@@ -190,7 +192,8 @@ const MonthPicker = ({ date, setDate }) => {
                         className="brutalist-btn"
                         onClick={() => setDate(new Date(viewYear, i, 1))}
                         style={{
-                            background: date.getFullYear() === viewYear && date.getMonth() === i ? 'var(--accent-primary)' : UIcolor.基础色.纯白
+                            background: date.getFullYear() === viewYear && date.getMonth() === i ? 'var(--accent-primary)' : 'var(--bg-tertiary)',
+                            color: date.getFullYear() === viewYear && date.getMonth() === i ? 'var(--color-black)' : 'var(--text-main)'
                         }}
                     >
                         {i + 1}月
@@ -222,7 +225,8 @@ const YearPicker = ({ date, setDate }) => {
                             className="brutalist-btn"
                             onClick={() => setDate(new Date(year, 0, 1))}
                             style={{
-                                background: date.getFullYear() === year ? 'var(--accent-primary)' : UIcolor.基础色.纯白
+                                background: date.getFullYear() === year ? 'var(--accent-primary)' : 'var(--bg-tertiary)',
+                                color: date.getFullYear() === year ? 'var(--color-black)' : 'var(--text-main)'
                             }}
                         >
                             {year}

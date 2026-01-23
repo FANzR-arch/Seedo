@@ -121,7 +121,7 @@ export const translations = {
 
         // Data Settings
         importHistory: 'Import History',
-        importDesc: 'Import historical data from Tai or Seedo (CSV/Excel). Duplicates will be skipped automatically.',
+        importDesc: 'Import historical data from Seedo (CSV/Excel). Duplicates will be skipped automatically.',
         selectFileImport: 'Select File to Import',
         supportedFormats: 'Supported: .xlsx, .csv',
         exportExcelBtn: 'Export Excel',
@@ -254,7 +254,7 @@ export const translations = {
 
         // Data Settings
         importHistory: '导入历史',
-        importDesc: '从 Tai 或 Seedo 导入历史数据（CSV/Excel）。重复数据将自动跳过。',
+        importDesc: '从 Seedo 导入历史数据（CSV/Excel）。重复数据将自动跳过。',
         selectFileImport: '选择文件导入',
         supportedFormats: '支持格式: .xlsx, .csv',
         exportExcelBtn: '导出 Excel',

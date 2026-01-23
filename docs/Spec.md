@@ -76,12 +76,18 @@ CREATE TABLE apps (
 
 ---
 
-## 3. Web 精确追踪实现 (Windows Only)
-- **库**: `windows-rs`.
-- **逻辑**:
-    - 当 `GetForegroundWindow` 变更为 `chrome.exe` 或 `msedge.exe`。
-    - 触发 `UIAutomation` Walker，查找 `Address Bar`。
-    - **Privacy**: 匹配黑名单 -> 脱敏 -> 存库。
+## 3. Web 精确追踪实现 (Browser Extension)
+- **架构**: Browser Extension -> HTTP (Localhost) -> Rust Sidecar.
+- **Extension (Seedo Helper)**:
+    - 监听 `tabs.onActivated` 与 `tabs.onUpdated`。
+    - 将当前活动页面的 `url` 和 `title` 发送至 `http://127.0.0.1:16123/activity`。
+- **Sidecar (Rust)**:
+    - `monitor.rs` 维护一个 `BrowserState` (Thread-safe).
+    - 当 `GetForegroundWindow` 检测到 Chrome/Edge 时，优先读取 `BrowserState` 的缓存数据。
+    - **Fallback**: 若 HTTP 数据过期 (>3s)，则仅记录窗口标题。
+- **Privacy**: 
+    - 扩展端不做过滤（保持轻量）。
+    - 核心过滤逻辑仍在 Rust 端（黑名单匹配 -> 脱敏）。
 
 ## 4. 迁移计划 (Migration Strategy)
 ### 4.1 json-to-sqlite (Auto on Startup)

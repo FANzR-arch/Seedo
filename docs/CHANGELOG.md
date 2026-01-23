@@ -96,7 +96,7 @@
     - [NEW] Added local icon caching mechanism in `tracker.js`.
     - [UPDATE] Refactored `App.jsx` to prioritize cached icons.
 - **Import/Export**
-    - [NEW] Implemented `import_tai_data.js` for importing Tai ecosystem data.
+    - [NEW] Implemented `import_data.js` for importing historical data.
     - [NEW] Data verification logic.
 
 ### Changed

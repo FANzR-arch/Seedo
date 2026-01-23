@@ -49,11 +49,18 @@ export const setupMockElectron = async () => {
             saveOfflineTags: async () => true,
 
             getSettings: async () => ({
-                general: { topDisplayCount: 10, moreDisplayCount: 20 },
+                general: {
+                    topDisplayCount: 10,
+                    moreDisplayCount: 20,
+                    autoStart: await tauriAPI.isEnabledAutostart()
+                },
                 behavior: { idleThreshold: 300, minimizeToTray: true }
             }),
             saveSettings: async () => true,
-            setAutoStart: async () => true,
+            setAutoStart: async (enable) => {
+                if (enable) return { success: await tauriAPI.enableAutostart() };
+                else return { success: await tauriAPI.disableAutostart() };
+            },
 
             // Window Controls
             minimize: () => tauriAPI.minimize(),

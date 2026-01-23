@@ -8,6 +8,7 @@ mod db;
 mod monitor;
 mod legacy_import;
 mod browser;
+mod http_server; // [NEW]
 
 extern crate simplelog;
 use simplelog::*;
@@ -19,6 +20,7 @@ use std::sync::{Arc, Mutex};
 use serde::{Deserialize, Serialize};
 use crate::db::Database;
 use crate::monitor::Monitor;
+use crate::http_server::BrowserState;
 
 #[derive(Serialize, Deserialize, Debug)]
 struct Request {
@@ -69,8 +71,12 @@ fn main() {
         }
     }
 
+    // 1.8 Browser State & Server
+    let browser_state = Arc::new(Mutex::new(BrowserState::default()));
+    http_server::start_server(browser_state.clone());
+
     // 2. Start Monitor
-    let monitor = Monitor::new(db.clone());
+    let monitor = Monitor::new(db.clone(), browser_state);
     monitor.start();
 
     // 3. IPC Loop

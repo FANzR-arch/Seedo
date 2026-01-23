@@ -5,6 +5,7 @@
 [DECISION]：Encapsulate all Tauri invoke calls here to keep UI components unaware of IPC details.
 */
 import { invoke } from '@tauri-apps/api/core';
+import { enable, disable, isEnabled } from '@tauri-apps/plugin-autostart';
 
 // Tauri Command Adapter
 export const tauriAPI = {
@@ -131,6 +132,34 @@ export const tauriAPI = {
         } catch (err) {
             console.error('[Tauri] get_app_icon error:', err);
             return null;
+        }
+    },
+
+    // Auto Start
+    enableAutostart: async () => {
+        try {
+            await enable();
+            return true;
+        } catch (err) {
+            console.error('[Tauri] enableAutostart error:', err);
+            return false;
+        }
+    },
+    disableAutostart: async () => {
+        try {
+            await disable();
+            return true;
+        } catch (err) {
+            console.error('[Tauri] disableAutostart error:', err);
+            return false;
+        }
+    },
+    isEnabledAutostart: async () => {
+        try {
+            return await isEnabled();
+        } catch (err) {
+            console.error('[Tauri] isEnabledAutostart error:', err);
+            return false;
         }
     },
 

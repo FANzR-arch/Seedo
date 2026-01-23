@@ -17,21 +17,24 @@ use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use crate::db::Database;
 use crate::browser;
+use crate::http_server::BrowserState; // [NEW]
 
 // [NEW] Blacklist Configuration
 const BLACKLIST: &[&str] = &["bank", "password", "porn", "wallet", "secret"];
 
 pub struct Monitor {
     db: Arc<Mutex<Database>>,
+    browser_state: Arc<Mutex<BrowserState>>,
 }
 
 impl Monitor {
-    pub fn new(db: Arc<Mutex<Database>>) -> Self {
-        Monitor { db }
+    pub fn new(db: Arc<Mutex<Database>>, browser_state: Arc<Mutex<BrowserState>>) -> Self {
+        Monitor { db, browser_state }
     }
 
     pub fn start(&self) {
         let db = self.db.clone();
+        let browser_state = self.browser_state.clone();
         
         thread::spawn(move || {
             // Initialize COM for UIAutomation (Must be in the thread)
@@ -45,7 +48,23 @@ impl Monitor {
             loop {
                 thread::sleep(Duration::from_secs(1));
 
-                let (process, title, url, full_path) = get_foreground_info();
+                let (process, title, mut url, full_path) = get_foreground_info();
+
+                // [NEW] Browser Extension Integration
+                if process == "chrome.exe" || process == "msedge.exe" {
+                    if let Ok(state) = browser_state.lock() {
+                        let now = current_unix_time();
+                        // Allow 3 seconds latency
+                        if now - state.last_update < 3 { 
+                             // Only use extension data if it matches the active browser? 
+                             // Actually, since the extension pushes 'active tab', it implies it's the user's focus.
+                             // But if user has Chrome OPEN but NOT FOCUSED?
+                             // The extension sends data on "Activated" and "Updated". 
+                             // We should only use it if Chrome is actually the Foreground Window (checked by 'process').
+                             url = Some(state.url.clone());
+                        }
+                    }
+                }
                 let now = current_unix_time();
 
                 // Check if activity changed

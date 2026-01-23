@@ -569,18 +569,18 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
                                 strokeWidth={3}
                                 dot={false}
                                 activeDot={{ r: 6, strokeWidth: 2, stroke: 'var(--bg-secondary)' }}
-                                animationDuration={1500}
-                                animationEasing="cubic-bezier(0.25, 0.46, 0.45, 0.94)"
+                                animationDuration={300}
+                                animationEasing="ease-out"
                             />
                         ))}
                         <Line
                             type="monotone"
                             dataKey="Unclassified"
-                            stroke={COLORS.Unclassified || '#94a3b8'}
+                            stroke={COLORS.Unclassified || 'var(--gray-4)'}
                             strokeWidth={3}
                             dot={false}
-                            animationDuration={1500}
-                            animationEasing="cubic-bezier(0.25, 0.46, 0.45, 0.94)"
+                            animationDuration={300}
+                            animationEasing="ease-out"
                         />
                     </LineChart>
                 </ResponsiveContainer>
@@ -616,7 +616,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
                                 cursor={{ fill: 'transparent' }}
                                 formatter={(value) => [`${(value / 60).toFixed(1)} m`, 'Duration']}
                             />
-                            <Bar dataKey="total_duration" radius={[0, 4, 4, 0]}>
+                            <Bar dataKey="total_duration" radius={[0, 4, 4, 0]} animationDuration={300} animationEasing="ease-out">
                                 {
                                     (safeStats.stats || []).slice(0, 10).map((entry, index) => (
                                         <Cell key={`cell-${index}`} fill={COLORS[entry.category] || COLORS.Unclassified} />

@@ -1,3 +1,9 @@
+/*
+[INPUT]  : Executable Path (String)
+[OUTPUT] : Base64 PNG Data (String)
+[POS]    : Tauri Core / Icon Extraction Module
+[DECISION]: Use Windows Shell32 API to extract icons, convert HICON to PNG via GDI+ and Image crate, returning Base64 for direct frontend rendering.
+*/
 use windows::Win32::Storage::FileSystem::FILE_FLAGS_AND_ATTRIBUTES;
 
 use std::path::Path;

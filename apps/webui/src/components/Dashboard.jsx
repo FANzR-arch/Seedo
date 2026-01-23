@@ -22,6 +22,16 @@ const formatDuration = (minutes) => {
     return `${h}h ${m}m`;
 };
 
+// Helper to determine if it's a website
+const isWeb = (item) => {
+    // If it has a path, it's likely a desktop app (e.g. "C:\Program Files...")
+    // If path is null OR process_name looks like a domain, it's web.
+    // Simple domain check: contains dot, no space, no backslash
+    const name = item.process_name || '';
+    if (item.path) return false;
+    return name.includes('.') && !name.includes(' ') && !name.endsWith('.exe');
+};
+
 const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetCategory, contextMenu, setContextMenu, selectedDate, setSelectedDate }) => {
     // 监听窗口缩放状态，用于动态禁用动画
     const [isResizing, setIsResizing] = useState(false);
@@ -50,7 +60,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
     }, []);
     // 根据分类生成颜色映射 (Top 3 降噪策略)
     const COLORS = useMemo(() => {
-        const NEUTRAL_GRAY = '#E2E8F0'; // Low-noise 灰色
+        const NEUTRAL_GRAY = 'var(--gray-7)'; // Low-noise 灰色
         const map = { Unclassified: NEUTRAL_GRAY };
 
         if (categories && Array.isArray(categories)) {
@@ -75,6 +85,16 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
         map['Entertainment'] = map['entertainment'] || UIcolor.基础色.黄.主;
         return map;
     }, [categories, stats.categories]);
+
+    const processedStats = useMemo(() => {
+        if (!stats.stats) return { appCount: 0, webCount: 0 };
+        const web = stats.stats.filter(s => isWeb(s));
+        const app = stats.stats.filter(s => !isWeb(s));
+        return {
+            appCount: app.length,
+            webCount: web.length
+        };
+    }, [stats.stats]);
 
     // Pre-process trend data to re-format labels based on current language
     const processedTrend = useMemo(() => {
@@ -144,7 +164,6 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                 }
 
                 // Fallback: Try mapping common English aliases to Chinese inputs if any
-                // (Optional: specifically for Tai migration scenarios)
                 if (value === undefined) {
                     if ((cat.id === '工作' || cat.name === '工作') && catsMap['Work']) value = catsMap['Work'];
                     if ((cat.id === '娱乐' || cat.name === '娱乐') && catsMap['Entertainment']) value = catsMap['Entertainment'];
@@ -244,8 +263,8 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                         {/* 左侧：图标 + 文字区域 */}
                         <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
                             {/* 黑色图标框 */}
-                            <div style={{ width: '48px', height: '48px', background: '#000', border: '2px solid #000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                <Clock size={24} color="#fff" strokeWidth={2.5} />
+                            <div style={{ width: '48px', height: '48px', background: 'var(--icon-box-bg)', border: '2px solid var(--icon-box-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <Clock size={24} color="var(--icon-box-fg)" strokeWidth={2.5} />
                             </div>
 
                             {/* 文字区域 */}
@@ -273,7 +292,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                             }
                             const isPositive = percentage >= 0;
                             return (
-                                <div className="trend-badge" style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', border: '2px solid #000', background: '#fff', fontSize: '0.75rem', fontWeight: 700 }}>
+                                <div className="trend-badge" style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', border: `2px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, fontSize: '0.75rem', fontWeight: 700 }}>
                                     {isPositive ? <TrendingUp size={12} strokeWidth={3} /> : <TrendingDown size={12} strokeWidth={3} />}
                                     {Math.abs(percentage)}%
                                 </div>
@@ -290,8 +309,8 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', position: 'relative', zIndex: 1 }}>
                         <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                            <div style={{ width: '48px', height: '48px', background: '#000', border: '2px solid #000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                <LayoutGrid size={24} color="#fff" strokeWidth={2.5} />
+                            <div style={{ width: '48px', height: '48px', background: 'var(--icon-box-bg)', border: '2px solid var(--icon-box-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                <LayoutGrid size={24} color="var(--icon-box-fg)" strokeWidth={2.5} />
                             </div>
 
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -300,19 +319,19 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                                 </div>
                                 <div style={{ display: 'flex', gap: '16px', alignItems: 'baseline' }}>
                                     <div>
-                                        <span style={{ fontSize: '2.2rem', fontWeight: 900, fontFamily: 'var(--font-heading)', lineHeight: 1 }}>{stats.stats?.length || 0}</span>
+                                        <span style={{ fontSize: '2.2rem', fontWeight: 900, fontFamily: 'var(--font-heading)', lineHeight: 1 }}>{processedStats.appCount}</span>
                                         <span style={{ fontSize: '0.7rem', fontWeight: 700, marginLeft: '4px', opacity: 0.6 }}>{lang === 'zh' ? '应用' : 'APP'}</span>
                                     </div>
-                                    <div style={{ width: '2px', height: '24px', background: '#000', opacity: 0.2 }}></div>
+                                    <div style={{ width: '2px', height: '24px', background: UIcolor.基础色.纯黑, opacity: 0.2 }}></div>
                                     <div>
-                                        <span style={{ fontSize: '2.2rem', fontWeight: 900, fontFamily: 'var(--font-heading)', lineHeight: 1 }}>{stats.webCount || 0}</span>
+                                        <span style={{ fontSize: '2.2rem', fontWeight: 900, fontFamily: 'var(--font-heading)', lineHeight: 1 }}>{processedStats.webCount}</span>
                                         <span style={{ fontSize: '0.7rem', fontWeight: 700, marginLeft: '4px', opacity: 0.6 }}>{lang === 'zh' ? '网页' : 'WEB'}</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="trend-badge" style={{ padding: '4px 8px', border: '2px solid #000', background: '#fff', fontSize: '0.75rem', fontWeight: 700 }}>
+                        <div className="trend-badge" style={{ padding: '4px 8px', border: `2px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, fontSize: '0.75rem', fontWeight: 700 }}>
                             {lang === 'zh' ? '统计' : 'STAT'}
                         </div>
                     </div>
@@ -332,8 +351,8 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', position: 'relative', zIndex: 1 }}>
                                     {/* 左侧：图标 + 名称 */}
                                     <div style={{ display: 'flex', gap: '16px', alignItems: 'center', maxWidth: '65%' }}>
-                                        <div style={{ width: '48px', height: '48px', background: '#000', border: '2px solid #000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                            <AppIcon processName={topApp.process_name} path={topApp.path} category={topApp.category} colors={COLORS} categories={categories} size={38} iconColor="#fff" style={{ filter: 'invert(1)' }} />
+                                        <div style={{ width: '48px', height: '48px', background: 'var(--icon-box-bg)', border: '2px solid var(--icon-box-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                                            <AppIcon processName={topApp.process_name} path={topApp.path} category={topApp.category} colors={COLORS} categories={categories} size={38} iconColor="var(--icon-box-fg)" style={{ filter: 'invert(1)' }} />
                                         </div>
 
                                         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
@@ -348,14 +367,14 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
 
                                     {/* 右侧：百分比 + 标签 (移到右侧) */}
                                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
-                                        <div className="trend-badge" style={{ padding: '4px 8px', border: '2px solid #000', background: '#fff', fontSize: '0.75rem', fontWeight: 700 }}>
+                                        <div className="trend-badge" style={{ padding: '4px 8px', border: `2px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, color: UIcolor.基础色.纯黑, fontSize: '0.75rem', fontWeight: 700 }}>
                                             {percentage}%
                                         </div>
                                         <div style={{ display: 'flex', gap: '4px' }}>
-                                            <span style={{ fontSize: '0.65rem', fontWeight: 800, background: COLORS[topApp.category] || '#eee', padding: '2px 6px', border: '1px solid #000', whiteSpace: 'nowrap' }}>
+                                            <span style={{ fontSize: '0.65rem', fontWeight: 800, background: COLORS[topApp.category] || 'var(--gray-8)', color: UIcolor.基础色.纯黑, padding: '2px 6px', border: `1px solid ${UIcolor.基础色.纯黑}`, whiteSpace: 'nowrap' }}>
                                                 {getCategoryName(topApp.category)}
                                             </span>
-                                            <span style={{ fontSize: '0.65rem', fontWeight: 800, padding: '2px 6px', border: '1px solid #000', background: '#fff', whiteSpace: 'nowrap' }}>
+                                            <span style={{ fontSize: '0.65rem', fontWeight: 800, padding: '2px 6px', border: `1px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, color: UIcolor.基础色.纯黑, whiteSpace: 'nowrap' }}>
                                                 {formatDuration(Math.floor(topApp.total_duration / 60))}
                                             </span>
                                         </div>
@@ -402,14 +421,14 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                                 }}
                             />
                             {categories && categories.map(cat => (
-                                <Bar key={cat.id} dataKey={cat.id} stackId="a" fill={cat.color} stroke="#000" strokeWidth={1} isAnimationActive={!isResizing} />
+                                <Bar key={cat.id} dataKey={cat.id} stackId="a" fill={cat.color} stroke={UIcolor.基础色.纯黑} strokeWidth={1} isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
                             ))}
-                            <Bar dataKey="Unclassified" stackId="a" fill={COLORS.Unclassified || '#94a3b8'} stroke="#000" strokeWidth={1} isAnimationActive={!isResizing} />
+                            <Bar dataKey="Unclassified" stackId="a" fill={COLORS.Unclassified || 'var(--gray-4)'} stroke={UIcolor.基础色.纯黑} strokeWidth={1} isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
                             {!categories && (
                                 <>
-                                    <Bar dataKey="Dev" stackId="a" fill={COLORS.Dev} stroke="#000" strokeWidth={1} isAnimationActive={!isResizing} />
-                                    <Bar dataKey="Work" stackId="a" fill={COLORS.Work} stroke="#000" strokeWidth={1} isAnimationActive={!isResizing} />
-                                    <Bar dataKey="Entertainment" stackId="a" fill={COLORS.Entertainment} stroke="#000" strokeWidth={1} isAnimationActive={!isResizing} />
+                                    <Bar dataKey="Dev" stackId="a" fill={COLORS.Dev} stroke={UIcolor.基础色.纯黑} strokeWidth={1} isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
+                                    <Bar dataKey="Work" stackId="a" fill={COLORS.Work} stroke={UIcolor.基础色.纯黑} strokeWidth={1} isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
+                                    <Bar dataKey="Entertainment" stackId="a" fill={COLORS.Entertainment} stroke={UIcolor.基础色.纯黑} strokeWidth={1} isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
                                 </>
                             )}
                         </BarChart>
@@ -422,30 +441,30 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                     <ResponsiveContainer width="100%" height={280}>
                         <RadarChart outerRadius="65%" data={radarData}>
                             {/* 强化网格线：主网格实线 + 次网格虚线感 */}
-                            <PolarGrid stroke="#000" strokeWidth={1} opacity={0.1} gridType="polygon" />
-                            <PolarGrid stroke="#000" strokeWidth={0.5} opacity={0.05} gridType="circle" />
+                            <PolarGrid stroke="var(--text-main)" strokeWidth={1} opacity={0.1} gridType="polygon" />
+                            <PolarGrid stroke="var(--text-main)" strokeWidth={0.5} opacity={0.05} gridType="circle" />
 
                             {/* 坐标轴文字：极致清晰的黑体 */}
                             <PolarAngleAxis
                                 dataKey="subject"
-                                tick={{ fill: '#000', fontSize: 10, fontWeight: 900, letterSpacing: '0.02em' }}
+                                tick={{ fill: 'var(--text-main)', fontSize: 10, fontWeight: 900, letterSpacing: '0.02em' }}
                             />
 
                             <PolarRadiusAxis
                                 angle={90}
                                 domain={[0, 'auto']}
                                 tick={false}
-                                axisLine={{ stroke: '#000', strokeOpacity: 0.1, strokeWidth: 1 }}
+                                axisLine={{ stroke: 'var(--text-main)', strokeOpacity: 0.1, strokeWidth: 1 }}
                             />
 
                             {/* 背景外廓：虚线描边，代表“潜力”或“基准” */}
                             <Radar
                                 name="Reference"
                                 dataKey="fullMark"
-                                stroke="#111"
+                                stroke="var(--text-main)"
                                 strokeWidth={1}
                                 strokeDasharray="4 4"
-                                fill="#000"
+                                fill="var(--text-main)"
                                 fillOpacity={0.02}
                                 isAnimationActive={false}
                             />
@@ -454,13 +473,13 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                             <Radar
                                 name="Actual"
                                 dataKey="A"
-                                stroke="#000"
+                                stroke="var(--text-main)"
                                 strokeWidth={2.5}
                                 fill="var(--color-mint)"
                                 fillOpacity={0.65}
                                 isAnimationActive={!isResizing}
-                                animationDuration={1000}
-                                animationEasing="ease-in-out"
+                                animationDuration={300}
+                                animationEasing="ease-out"
                             />
                         </RadarChart>
                     </ResponsiveContainer>
@@ -480,7 +499,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
                                     <span className="app-name text-ellipsis" style={{ width: '100%' }}>{item.process_name}</span>
                                     <span style={{ display: 'flex', gap: '6px' }}>
-                                        <span className="app-tag" style={{ background: COLORS[item.category] || COLORS.Unclassified }}>
+                                        <span className="app-tag" style={{ background: COLORS[item.category] || COLORS.Unclassified, color: UIcolor.基础色.纯黑 }}>
                                             {getCategoryName(item.category)}
                                         </span>
                                     </span>
@@ -527,7 +546,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                         }}
                         className="context-menu-item"
                     >
-                        <div style={{ width: 12, height: 12, borderRadius: '50%', background: '#94a3b8', border: `2px solid ${UIcolor.基础色.纯黑}` }} />
+                        <div style={{ width: 12, height: 12, borderRadius: '50%', background: 'var(--gray-4)', border: `2px solid ${UIcolor.基础色.纯黑}` }} />
                         {t.unclassified || '未分类'}
                     </button>
                     {categories && categories.filter(cat => cat.id !== 'Unclassified').map(cat => (

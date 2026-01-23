@@ -5,72 +5,215 @@
 [DECISION]：Color values below are FALLBACKS. Actual values are injected dynamically from `@/UIcolor.js` by `ThemeInjector`.
 */
 :root {
-  /* 背景：复古纸张 (Vintage Paper) */
-  --bg-primary: #F5F1E8;
-  --bg-secondary: #FFFFFF;
-  /* 纸张底3 */
-  --bg-tertiary: #EFE9DD;
+  /* =========================================
+     1. 基础色族 (Primitive Palette)
+     ========================================= */
 
-  /* 文字：柔和黑 (Soft Black) */
-  --text-main: #111111;
-  --text-dim: #6B6B6B;
+  /* 基础黑白 - 语义反转基准 */
+  --color-black: #111111;
+  --color-white: #FFFFFF;
 
-  /* 功能色板：复古工具手册 (Vintage Manual) */
-  /* [主色] 活力绿 */
-  --color-mint: #4ECDC4;
-  /* [次色] 朱红 */
+  /* 纸张色系 (Paper) */
+  --color-paper-1: #F5F1E8;
+  /* 纸张底 */
+  --color-paper-2: #FFFFFF;
+  /* 纸张底2 (卡片) */
+  --color-paper-3: #EFE9DD;
+  /* 纸张底3 (分区) */
+
+  /* 灰色系 (Gray Scale) */
+  --gray-1: #111111;
+  /* 主文本 */
+  --gray-2: #4B4B4B;
+  /* 次级 */
+  --gray-3: #6B6B6B;
+  /* 次要/说明 */
+  --gray-4: #999999;
+  /* 禁用/弱 */
+  --gray-5: #111111;
+  /* 边框 */
+  --gray-6: #D1D5DB;
+  /* 禁用边框 */
+  --gray-7: #E5E5E5;
+  /* 分割线 */
+  --gray-8: #F4F4F5;
+  /* 禁用背景 */
+  --gray-9: #F0F0F0;
+  /* 悬浮 */
+  --gray-10: #E5E5E5;
+  /* 按下 */
+
+  /* 品牌色 (Brand Colors) */
+  /* 绿 */
+  --green-main: #4ECDC4;
+  --green-highlight: #71D7D0;
+  --green-muted: #E0F7F6;
+
+  /* 红 */
+  --red-main: #CC7A73;
+  --red-highlight: #E09892;
+  --red-muted: #F8ECEA;
+
+  /* 蓝 */
+  --blue-main: #8E9CB0;
+  --blue-highlight: #B0BACF;
+  --blue-muted: #EEF1F6;
+
+  /* 黄 */
+  --yellow-main: #D9C688;
+  --yellow-highlight: #E8D9AB;
+  --yellow-muted: #F9F6EB;
+
+  /* 紫 */
+  --purple-main: #B5AEC4;
+  --purple-muted: #F6F5F9;
+
+  /* =========================================
+     2. 语义映射 (Semantic Tokens)
+     ========================================= */
+
+  /* 背景 */
+  --bg-primary: var(--color-paper-1);
+  --bg-secondary: var(--color-paper-2);
+  --bg-tertiary: var(--color-paper-3);
+
+  /* 文字 */
+  --text-main: var(--gray-1);
+  --text-secondary: var(--gray-2);
+  --text-dim: var(--gray-3);
+  --text-disabled: var(--gray-4);
+  --text-on-primary: var(--color-white);
+  --text-on-accent: var(--color-black);
+
+  /* 边框与分割 */
+  --border-color: var(--color-black);
+  /* 强边框 */
+  --border-soft: var(--gray-6);
+  /* 柔边框 */
+  --divider: var(--gray-7);
+
+  /* 图表 */
+  --chart-seq-1: var(--green-main);
+  --chart-seq-2: var(--red-main);
+  --chart-seq-3: var(--blue-main);
+  --chart-seq-4: var(--yellow-main);
+  --chart-seq-5: var(--purple-main);
+  --chart-grid: var(--gray-7);
+  --chart-axis: var(--gray-3);
+
+  /* 阴影 */
+  --shadow-color: var(--color-black);
+
+  /* 状态背景 */
+  --hover-bg: var(--gray-9);
+  --active-bg: var(--green-muted);
+  --disabled-bg: var(--gray-8);
+
+  /* 图标框 */
+  --icon-box-bg: #111111;
+  /* 浅色模式：黑色背景 */
+  --icon-box-fg: #FFFFFF;
+  /* 浅色模式：白色图标 */
+
+  /* Misc */
+  --color-mint: var(--green-main);
+  /* Keep existing ref compatible */
+
+  /* Feature Colors */
   --color-pink: #E64A2E;
-  /* [辅色] 警告黄 */
-  --color-yellow: #F2C94C;
-  /* [辅色] 蓝灰 */
-  --color-blue: #6E86B6;
-  /* [辅色] 蓝紫 */
-  --color-purple: #9D8DB5;
+  --color-yellow: var(--yellow-main);
+  --color-blue: var(--blue-main);
+  --color-mint: var(--green-main);
+  /* Legacy ref if needed */
 
-  --accent-primary: var(--color-mint);
-  /* 默认强调色 */
-
-  /* 交互状态色 */
-  --hover-bg: #e0e0e0;
-  /* 悬浮背景：极浅中性灰 */
-
-  /* 新野性主义特征 */
-  --border-width: 1px;
-  --border-color: #111111;
-
-  --shadow-hard: 5px 5px 0 0 #111111;
-  --shadow-hover: 8px 8px 0px #111111;
-  --shadow-active: 2px 2px 0px #111111;
-
-  --radius-main: 0px;
-  --radius-pill: 9999px;
-  --radius-sm: 0px;
-
-
+  /* Fonts */
   --font-main: 'JetBrains Mono', 'Noto Sans SC', 'Outfit', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-heading: 'Noto Sans SC', 'JetBrains Mono', 'Outfit', sans-serif;
+
+  /* Props */
+  --border-width: 1px;
+  --radius-main: 0px;
+  --radius-sm: 0px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-hard: 5px 5px 0 0 var(--shadow-color);
+  --shadow-hover: 8px 8px 0px var(--shadow-color);
+  --shadow-active: 2px 2px 0px var(--shadow-color);
 }
 
 [data-theme='dark'] {
-  /* 暗色新野性主义 (Dark Mode Fallbacks) */
-  --bg-primary: #1C1C1E;
-  --bg-secondary: #2C2C2E;
-  --bg-tertiary: #3A3A3C;
+  /* =========================================
+     DARK MODE OVERRIDES
+     ========================================= */
 
-  --text-main: #F2F2F7;
-  --text-dim: #AEAEB2;
-  --text-inverted: #000000;
+  /* 基础反转 */
+  --color-black: #0B0E14;
+  /* 深灰色边框和阴影，低调而不抢眼 */
+  --color-white: #1C1C1E;
+  /* white 变成了深底色 */
 
-  --border-color: #636366;
+  /* 纸张/背景 (Dark Grays) */
+  --color-paper-1: #151516;
+  /* 主背景：极深灰 */
+  --color-paper-2: #242426;
+  /* 卡片：深灰 */
+  --color-paper-3: #2F2F32;
+  /* 强调：略浅灰 */
 
-  --shadow-hard: 4px 4px 0px #000000;
-  --shadow-hover: 6px 6px 0px #000000;
-  --shadow-active: 2px 2px 0px #000000;
+  /* 灰色系 (Inverted for Dark) */
+  --gray-1: #E0E0E0;
+  /* 主文本：亮灰 */
+  --gray-2: #B0B0B0;
+  /* 次级 */
+  --gray-3: #858585;
+  /* 说明 */
+  --gray-4: #525252;
+  /* 禁用 */
+  --gray-5: #0B0E14;
+  /* 边框 */
+  --gray-6: #404040;
+  /* 禁用边框 */
+  --gray-7: #333333;
+  /* 分割线 */
+  --gray-8: #2A2A2A;
+  /* 禁用背景 */
+  --gray-9: #353538;
+  /* 悬浮 */
+  --gray-10: #454548;
+  /* 按下 */
 
-  /* 暗色模式下的按钮对比度调优 */
-  .brutalist-btn {
-    border-color: #8E8E93;
-  }
+  /* 品牌色 - 暗模式下通常需要降低饱和度或提高明度以保证对比度 */
+  /* 这里先保持一致，或者微调 */
+  --green-main: #4ECDC4;
+  --green-highlight: #7CDDD6;
+  --green-muted: #2A3B3A;
+  /* 弱化色需要变暗，不能是白底绿，要是黑底绿 */
+
+  --red-main: #CC7A73;
+  --red-muted: #3B2A29;
+
+  --blue-main: #8E9CB0;
+  --blue-muted: #2A2E35;
+
+  --yellow-main: #D9C688;
+  --yellow-muted: #3B3625;
+
+  --purple-main: #B5AEC4;
+  --purple-muted: #2E2C33;
+
+  /* Shadow Override */
+  /* Using fallback var(--color-black) for visible shadows */
+
+  /* 图标框 - 深色模式反转 */
+  --icon-box-bg: #FFFFFF;
+  /* 深色模式：白色背景 */
+  --icon-box-fg: #111111;
+  /* 深色模式：黑色图标 */
+
+  /* Re-bind Semantic Vars if needed (mostly auto-handled by primitives above) */
+  --text-on-primary: #111111;
+  /* 亮色主色上的文字，暗模式下可能需要深色 */
 }
 
 * {
@@ -133,7 +276,8 @@ body {
   border: var(--border-width) solid var(--border-color);
   box-shadow: var(--shadow-hard);
   border-radius: var(--radius-sm);
-  color: var(--基础色-纯黑);
+  color: var(--color-black);
+  /* 统一为深色，以适应浅色背景 */
   font-weight: 700;
   padding: 8px 16px;
   cursor: pointer;
@@ -177,14 +321,13 @@ body {
 .win-btn {
   width: 32px;
   height: 32px;
-  background: var(--基础色-纯白);
+  background: var(--bg-secondary);
   border: var(--border-width) solid var(--border-color);
-
-  box-shadow: 3px 3px 0 0 var(--基础色-纯黑);
+  box-shadow: 3px 3px 0 0 var(--border-color);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--基础色-纯黑);
+  color: var(--text-main);
   cursor: pointer;
   transition: all 0.1s ease;
   -webkit-app-region: no-drag;
@@ -192,8 +335,8 @@ body {
 
 .win-btn:hover {
   transform: translate(1px, 1px);
-  box-shadow: 2px 2px 0 0 var(--基础色-纯黑);
-  background: var(--状态-悬浮-背景);
+  box-shadow: 2px 2px 0 0 var(--border-color);
+  background: var(--hover-bg);
 }
 
 .win-btn:active {
@@ -202,7 +345,7 @@ body {
 }
 
 .win-btn.close:hover {
-  background: var(--基础色-红-主);
+  background: var(--red-main);
   color: white;
 }
 
@@ -598,8 +741,10 @@ nav button.active:hover {
 .app-icon-frame {
   width: 32px;
   height: 32px;
-  background: white;
-  border: var(--border-width) solid black;
+  /* background: white; */
+  /* border: var(--border-width) solid black; */
+  background: transparent;
+  border: none;
 
   border-radius: 0px;
   align-items: center;
@@ -652,10 +797,11 @@ nav button.active:hover {
   font-family: var(--font-main);
   font-weight: 700;
   font-size: 0.95rem;
-  color: var(--text-main);
+  color: var(--color-black);
+  /* 统一为深色 */
   background: var(--color-yellow);
   padding: 2px 6px;
-  border: var(--border-width) solid black;
+  border: var(--border-width) solid var(--border-color);
 
   border-radius: 0px;
 }

@@ -1,17 +1,20 @@
+/*
+[INPUT]  : Windows API, DbManager, AppHandle
+[OUTPUT] : Background Activity Collector with AFK Detection
+[POS]    : Backend Service (Daemon)
+[DECISION]: Run in a separate thread with 1s tick. Buffer events in memory and flush every 10s to minimize DB I/O.
+           AFK detection triggers a popup window when user returns after idle threshold.
+*/
 use crate::db::{DbManager, Event};
 use crate::windows_api::{get_foreground_window_info, get_idle_time};
 use chrono::Local;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, WebviewUrl, WebviewWindowBuilder};
-/*
-[INPUT]  ：Windows API, DbManager, AppHandle
-[OUTPUT] ：Background Activity Collector with AFK Detection
-[POS]    ：Backend Service (Daemon)
-[DECISION]：Run in a separate thread with 1s tick. Buffer events in memory and flush every 10s to minimize DB I/O.
-           AFK detection triggers a popup window when user returns after idle threshold.
-*/
 use std::thread;
-use std::time::Duration;
+
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use crate::http_server::BrowserState; // [NEW]
+use url::Url;
 
 // AFK threshold in milliseconds (5 minutes)
 const AFK_THRESHOLD_MS: u64 = 5 * 60 * 1000;
@@ -29,9 +32,9 @@ impl SessionBuffer {
         }
     }
 
-    fn process(&mut self, app_name: String, title: String, path: Option<String>, now_ms: i64) -> Option<Vec<Event>> {
+    fn process(&mut self, app_name: String, title: String, path: Option<String>, url: Option<String>, now_ms: i64) -> Option<Vec<Event>> {
         let should_merge = self.current.as_ref().map_or(false, |curr| {
-            curr.app_or_domain == app_name && curr.title == title
+            curr.app_or_domain == app_name && curr.title == title && curr.url == url
         });
 
         if should_merge {
@@ -58,7 +61,7 @@ impl SessionBuffer {
                 end_ts: now_ms,
                 app_or_domain: app_name,
                 title,
-                url: None,
+                url, // [UPDATED]
                 path,
                 is_redacted: false,
             });
@@ -170,7 +173,7 @@ fn show_return_popup(app_handle: &AppHandle, afk_start: i64, afk_end: i64) {
     }
 }
 
-pub fn start_collector(db: Arc<Mutex<Option<DbManager>>>, app_handle: AppHandle) {
+pub fn start_collector(db: Arc<Mutex<Option<DbManager>>>, app_handle: AppHandle, browser_state: Arc<Mutex<BrowserState>>) {
     thread::spawn(move || {
         let mut buffer = SessionBuffer::new();
         let mut afk_state = AfkState::new();
@@ -180,6 +183,7 @@ pub fn start_collector(db: Arc<Mutex<Option<DbManager>>>, app_handle: AppHandle)
             thread::sleep(Duration::from_millis(1000));
 
             let now = Local::now().timestamp_millis();
+            let now_sec = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() as i64;
             
             // AFK Detection
             let idle_ms = get_idle_time();
@@ -192,7 +196,38 @@ pub fn start_collector(db: Arc<Mutex<Option<DbManager>>>, app_handle: AppHandle)
             if !afk_state.is_afk {
                 // Get foreground window
                 if let Some((app_name, title, path)) = get_foreground_window_info() {
-                    if let Some(events) = buffer.process(app_name, title, path, now) {
+                    
+                    // [NEW] Browser Extension Integration
+                    let mut url = None;
+                    let app_lower = app_name.to_lowercase();
+                    if app_lower == "chrome.exe" || app_lower == "msedge.exe" || app_lower == "brave.exe" {
+                        if let Ok(state) = browser_state.lock() {
+                            // Valid for 3 seconds
+                            if now_sec - state.last_update < 3 {
+                                url = Some(state.url.clone());
+                            }
+                        }
+                    }
+
+                    // Override app_name with domain for websites
+                    let mut final_app_name = app_name; 
+                    let mut final_path = path;
+                    if let Some(ref u) = url {
+                         if let Ok(parsed) = Url::parse(u) {
+                             if let Some(domain) = parsed.host_str() {
+                                 // Strip 'www.' prefix if present
+                                 final_app_name = if domain.starts_with("www.") {
+                                     domain[4..].to_string()
+                                 } else {
+                                     domain.to_string()
+                                 };
+                                 // Clear path for websites so frontend can distinguish them
+                                 final_path = None;
+                             }
+                         }
+                    }
+
+                    if let Some(events) = buffer.process(final_app_name, title, final_path, url, now) {
                         // Flush to DB
                         if let Ok(db_guard) = db.lock() {
                             if let Some(manager) = db_guard.as_ref() {
@@ -202,6 +237,7 @@ pub fn start_collector(db: Arc<Mutex<Option<DbManager>>>, app_handle: AppHandle)
                     }
                 }
             }
+
 
             // Time-based flush (every 10s)
             if now - last_flush > 10000 {

@@ -67,7 +67,18 @@ const AppIcon = memo(({ processName, path, category, colors, categories, size = 
                 return;
             }
 
-            // 3. 最终回退：设为空
+            // 3. 网站 Favicon (DuckDuckGo Service)
+            // 如果 processName 看起来像域名 (有 . 且没空格 且没 .exe) 或者是已知的 Web App
+            if (!path && processName.includes('.') && !processName.includes(' ') && !processName.endsWith('.exe')) {
+                // Remove www. if exists (though backend should handle it)
+                const domain = processName.replace(/^www\./, '');
+                // Use a high-quality favicon service
+                setIconSrc(`https://icons.duckduckgo.com/ip3/${domain}.ico`);
+                setUseNetworkIcon(true);
+                return;
+            }
+
+            // 4. 最终回退：设为空
             setIconSrc(null);
             setUseNetworkIcon(false);
         };
@@ -84,7 +95,7 @@ const AppIcon = memo(({ processName, path, category, colors, categories, size = 
                 width: size, height: size, flexShrink: 0,
                 background: 'transparent',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                overflow: 'hidden', border: '1px solid var(--border-color)',
+                overflow: 'hidden',
                 borderRadius: '0px' // Sharp corners
             }}>
                 <img
