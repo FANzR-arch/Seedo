@@ -5,7 +5,7 @@
 [DECISION]：Use Rusqlite bounded mode for simple, synchronous SQLite access. Store aggregated stats in JSON for flexible schema.
 */
 use rusqlite::{params, Connection, Result};
-use chrono::{Local, TimeZone, Timelike, Datelike};
+use chrono::{Local, TimeZone, Datelike};
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 use tauri::Manager;
@@ -19,6 +19,7 @@ pub struct Event {
     pub app_or_domain: String,
     pub title: String,
     pub url: Option<String>,
+    pub path: Option<String>,
     pub is_redacted: bool,
 }
 
@@ -58,11 +59,16 @@ impl DbManager {
                 app_or_domain TEXT NOT NULL,
                 title TEXT NOT NULL,
                 url TEXT,
+                path TEXT,
                 is_redacted INTEGER DEFAULT 0,
                 created_at INTEGER DEFAULT (cast(strftime('%s','now') as int))
             )",
             [],
         )?;
+
+        // Migration: Attempt to add path column if it doesn't exist (e.g. old DB)
+        // Parse error to ignore 'duplicate column name'
+        let _ = conn.execute("ALTER TABLE events ADD COLUMN path TEXT", []);
 
         // Indexes
         let _ = conn.execute("CREATE INDEX IF NOT EXISTS idx_events_start_ts ON events(start_ts DESC)", []);
@@ -200,8 +206,8 @@ impl DbManager {
 
         {
             let mut stmt = tx.prepare(
-                "INSERT INTO events (source, start_ts, end_ts, app_or_domain, title, url, is_redacted)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)"
+                "INSERT INTO events (source, start_ts, end_ts, app_or_domain, title, url, path, is_redacted)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"
             )?;
 
             for evt in events {
@@ -212,6 +218,7 @@ impl DbManager {
                     evt.app_or_domain,
                     evt.title,
                     evt.url,
+                    evt.path,
                     evt.is_redacted as i32
                 ])?;
                 count += 1;
@@ -225,7 +232,7 @@ impl DbManager {
     pub fn list_events(&self, limit: i32) -> Result<Vec<Event>> {
         let conn = self.connect()?;
         let mut stmt = conn.prepare(
-            "SELECT id, source, start_ts, end_ts, app_or_domain, title, url, is_redacted 
+            "SELECT id, source, start_ts, end_ts, app_or_domain, title, url, path, is_redacted 
              FROM events 
              ORDER BY start_ts DESC 
              LIMIT ?1"
@@ -240,7 +247,8 @@ impl DbManager {
                 app_or_domain: row.get(4)?,
                 title: row.get(5)?,
                 url: row.get(6)?,
-                is_redacted: row.get::<_, i32>(7)? != 0,
+                path: row.get(7)?,
+                is_redacted: row.get::<_, i32>(8)? != 0,
             })
         })?;
 
@@ -255,8 +263,8 @@ impl DbManager {
     pub fn debug_insert_fake_data(&self) -> Result<()> {
         let now = Local::now().timestamp_millis();
         let events = vec![
-            Event { id: None, source: "desktop".to_string(), start_ts: now - 5000, end_ts: now, app_or_domain: "Code.exe".to_string(), title: "db.rs - seedo".to_string(), url: None, is_redacted: false },
-            Event { id: None, source: "web".to_string(), start_ts: now - 10000, end_ts: now - 5000, app_or_domain: "github.com".to_string(), title: "Pull Request".to_string(), url: Some("https://github.com".to_string()), is_redacted: false }
+            Event { id: None, source: "desktop".to_string(), start_ts: now - 5000, end_ts: now, app_or_domain: "Code.exe".to_string(), title: "db.rs - seedo".to_string(), url: None, path: Some("C:\\Users\\User\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe".to_string()), is_redacted: false },
+            Event { id: None, source: "web".to_string(), start_ts: now - 10000, end_ts: now - 5000, app_or_domain: "github.com".to_string(), title: "Pull Request".to_string(), url: Some("https://github.com".to_string()), path: None, is_redacted: false }
         ];
         self.insert_events_batch(&events)?;
         Ok(())
@@ -271,10 +279,10 @@ impl DbManager {
         
         // Get per-app stats with category info
         let mut stmt = conn.prepare(
-            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category
+            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category, MAX(e.path) as path
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.source = 'desktop'
+             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline')
              GROUP BY e.app_or_domain 
              ORDER BY total_duration DESC"
         )?;
@@ -283,7 +291,8 @@ impl DbManager {
             Ok(serde_json::json!({
                 "process_name": row.get::<_, String>(0)?,
                 "total_duration": row.get::<_, i64>(1)?,
-                "category": row.get::<_, String>(2)?
+                "category": row.get::<_, String>(2)?,
+                "path": row.get::<_, Option<String>>(3)?
             }))
         })?;
         
@@ -309,7 +318,7 @@ impl DbManager {
                     COALESCE(r.category_id, 'Unclassified') as category
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.source = 'desktop'
+             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline')
              GROUP BY hour, category"
         )?;
         
@@ -358,10 +367,10 @@ impl DbManager {
         
         // 1. App Stats
         let mut stmt = conn.prepare(
-            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category
+            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category, MAX(e.path) as path
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source = 'desktop'
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline')
              GROUP BY e.app_or_domain 
              ORDER BY total_duration DESC"
         )?;
@@ -370,7 +379,8 @@ impl DbManager {
             Ok(serde_json::json!({
                 "process_name": row.get::<_, String>(0)?,
                 "total_duration": row.get::<_, i64>(1)?,
-                "category": row.get::<_, String>(2)?
+                "category": row.get::<_, String>(2)?,
+                "path": row.get::<_, Option<String>>(3)?
             }))
         })?;
         
@@ -395,7 +405,7 @@ impl DbManager {
                     COALESCE(r.category_id, 'Unclassified') as category
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source = 'desktop'
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline')
              GROUP BY hour, category"
         )?;
         
@@ -444,7 +454,7 @@ impl DbManager {
              now
         };
 
-        let (start_ts, end_ts) = match range {
+        let (start_ts, _) = match range {
             "week" => {
                 let weekday = anchor.weekday().num_days_from_monday();
                 let start = (anchor - chrono::Duration::days(weekday as i64))
@@ -483,10 +493,10 @@ impl DbManager {
 
         // 1. Total & App Stats with category info
         let mut stmt = conn.prepare(
-            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category
+            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category, MAX(e.path) as path
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.source = 'desktop'
+             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline')
              GROUP BY e.app_or_domain 
              ORDER BY total_duration DESC"
         )?;
@@ -495,7 +505,8 @@ impl DbManager {
             Ok(serde_json::json!({
                 "process_name": row.get::<_, String>(0)?,
                 "total_duration": row.get::<_, i64>(1)?,
-                "category": row.get::<_, String>(2)?
+                "category": row.get::<_, String>(2)?,
+                "path": row.get::<_, Option<String>>(3)?
             }))
         })?;
         let stats: Vec<serde_json::Value> = stats_iter.filter_map(|r| r.ok()).collect();
@@ -518,7 +529,7 @@ impl DbManager {
             "SELECT e.start_ts, e.end_ts, COALESCE(r.category_id, 'Unclassified') 
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.source = 'desktop' 
+             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline') 
              ORDER BY e.start_ts ASC"
         )?;
         
@@ -680,5 +691,17 @@ impl DbManager {
         }
 
         Ok(serde_json::Value::Object(data))
+    }
+
+    pub fn submit_offline_activity(&self, start_ts: i64, duration_secs: i64, label: String) -> Result<()> {
+        let conn = self.connect()?;
+        let end_ts = start_ts + duration_secs * 1000;
+        
+        conn.execute(
+             "INSERT INTO events (source, start_ts, end_ts, app_or_domain, title, url, path, is_redacted)
+              VALUES ('offline', ?1, ?2, ?3, ?4, NULL, NULL, 0)",
+             params![start_ts, end_ts, label, format!("Offline: {}", label)]
+        )?;
+        Ok(())
     }
 }

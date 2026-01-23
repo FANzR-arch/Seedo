@@ -8,7 +8,7 @@
 use windows::{
     core::PWSTR,
     Win32::{
-        Foundation::{HWND, MAX_PATH},
+        Foundation::{MAX_PATH},
         System::Threading::{GetCurrentProcessId, OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION},
         UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId},
         UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
@@ -17,7 +17,7 @@ use windows::{
 };
 
 #[cfg(windows)]
-pub fn get_foreground_window_info() -> Option<(String, String)> {
+pub fn get_foreground_window_info() -> Option<(String, String, Option<String>)> {
     unsafe {
         let hwnd = GetForegroundWindow();
         if hwnd.0.is_null() {
@@ -33,7 +33,7 @@ pub fn get_foreground_window_info() -> Option<(String, String)> {
             String::from("(No Title)")
         };
 
-        // Get process name
+        // Get process name and path
         let mut process_id = 0u32;
         GetWindowThreadProcessId(hwnd, Some(&mut process_id));
         
@@ -41,14 +41,14 @@ pub fn get_foreground_window_info() -> Option<(String, String)> {
             return None; // Ignore self
         }
 
-        let process_name = get_process_name(process_id).unwrap_or_else(|| "Unknown".to_string());
+        let (process_name, full_path) = get_process_info(process_id).unwrap_or_else(|| ("Unknown".to_string(), None));
 
-        Some((process_name, title))
+        Some((process_name, title, full_path))
     }
 }
 
 #[cfg(windows)]
-fn get_process_name(process_id: u32) -> Option<String> {
+fn get_process_info(process_id: u32) -> Option<(String, Option<String>)> {
     unsafe {
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id).ok()?;
         
@@ -66,7 +66,7 @@ fn get_process_name(process_id: u32) -> Option<String> {
             let path = String::from_utf16_lossy(&path_buffer[..size as usize]);
             // Extract filename from path
             if let Some(filename) = path.rsplit('\\').next() {
-                return Some(filename.to_string());
+                return Some((filename.to_string(), Some(path)));
             }
         }
         None

@@ -32,28 +32,31 @@ const AppIcon = memo(({ processName, path, category, colors, categories, size = 
             // Reset states
             setImageError(false);
 
-            // 1. 从 Electron API 获取本地图标 (Base64)
-            if (window.electronAPI && window.electronAPI.getAppIcon) {
-                try {
-                    // Check Cache First
-                    if (iconCache.has(processName)) {
-                        setIconSrc(iconCache.get(processName));
-                        setUseNetworkIcon(false);
-                        return;
-                    }
+            // 1. 从 Tauri API 获取本地图标 (Base64)
+            // 优先尝试使用 path (全路径)，如果失败或没有 path，则尝试 processName
+            try {
+                // Check Cache First
+                const cacheKey = path || processName;
+                if (iconCache.has(cacheKey)) {
+                    setIconSrc(iconCache.get(cacheKey));
+                    setUseNetworkIcon(false);
+                    return;
+                }
 
-                    // Use path if available, otherwise fallback to processName (which usually fails for full path reqs)
-                    const target = path || processName;
-                    const base64Icon = await window.electronAPI.getAppIcon(target);
+                const target = path || processName;
+                // Import dynamically or assume global if needed, but here we can rely on window.tauriAPI which we exposed
+                const api = window.tauriAPI;
+                if (api && api.getAppIcon) {
+                    const base64Icon = await api.getAppIcon(target);
                     if (base64Icon) {
-                        iconCache.set(processName, base64Icon); // Cache it
+                        iconCache.set(cacheKey, base64Icon); // Cache it
                         setIconSrc(base64Icon);
                         setUseNetworkIcon(false);
                         return;
                     }
-                } catch (e) {
-                    console.warn('Local icon fetch failed:', e);
                 }
+            } catch (e) {
+                console.warn('Local icon fetch failed:', e);
             }
 
             // 2. 查找网络图标库映射

@@ -65,7 +65,7 @@ fn migrate_content(db: &DbManager, content: &str) -> Result<usize, String> {
     let mut categories_to_save = Vec::new();
 
     // 1. Extract Activities
-    for (idx, record) in activities.iter().enumerate() {
+    for (_idx, record) in activities.iter().enumerate() {
          let process_name = record.get("processName")
             .or(record.get("app"))
             .and_then(|v| v.as_str());
@@ -122,6 +122,7 @@ fn migrate_content(db: &DbManager, content: &str) -> Result<usize, String> {
             app_or_domain: app_name,
             title,
             url: None,
+            path: None,
             is_redacted: false
         });
     }

@@ -13,10 +13,15 @@ mod db;
 mod collector;
 mod windows_api;
 mod migration;
+mod icon;
 
 use crate::db::DbManager;
 use crate::collector::start_collector;
-use tauri::{Manager, State};
+use tauri::{
+    menu::{Menu, MenuItem},
+    tray::{MouseButton, TrayIconBuilder, TrayIconEvent},
+    Manager, State,
+};
 use std::sync::{Arc, Mutex};
 use chrono::Datelike;
 
@@ -119,6 +124,16 @@ fn get_heatmap_data(state: State<AppState>, year: Option<i32>) -> Result<serde_j
     }
 }
 
+#[tauri::command]
+fn submit_offline_activity(state: State<AppState>, start_ts: i64, duration_secs: i64, label: String) -> Result<(), String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.submit_offline_activity(start_ts, duration_secs, label).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState { db: Arc::new(Mutex::new(None)) })
@@ -134,6 +149,44 @@ fn main() {
             // Start activity collector with AppHandle for event emission
             start_collector(Arc::clone(&state.db), app.handle().clone());
             
+            // System Tray Setup
+            let quit_i = MenuItem::with_id(app.handle(), "quit", "Quit", true, None::<&str>).unwrap();
+            let show_i = MenuItem::with_id(app.handle(), "show", "Show Seedo", true, None::<&str>).unwrap();
+            let menu = Menu::with_items(app.handle(), &[&show_i, &quit_i]).unwrap();
+
+            let _tray = TrayIconBuilder::new()
+                .icon(app.default_window_icon().unwrap().clone())
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, event| {
+                    match event.id.as_ref() {
+                        "quit" => {
+                            app.exit(0);
+                        }
+                        "show" => {
+                            if let Some(window) = app.get_webview_window("main") {
+                                let _ = window.show();
+                                let _ = window.set_focus();
+                            }
+                        }
+                        _ => {}
+                    }
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        ..
+                    } = event
+                    {
+                        let app = tray.app_handle();
+                        if let Some(window) = app.get_webview_window("main") {
+                            let _ = window.show();
+                            let _ = window.set_focus();
+                        }
+                    }
+                })
+                .build(app)?;
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -145,7 +198,10 @@ fn main() {
             get_categories,
             save_categories,
             set_category_rule,
-            get_heatmap_data
+            get_heatmap_data,
+
+            submit_offline_activity,
+            icon::get_app_icon
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

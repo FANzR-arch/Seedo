@@ -29,7 +29,7 @@ impl SessionBuffer {
         }
     }
 
-    fn process(&mut self, app_name: String, title: String, now_ms: i64) -> Option<Vec<Event>> {
+    fn process(&mut self, app_name: String, title: String, path: Option<String>, now_ms: i64) -> Option<Vec<Event>> {
         let should_merge = self.current.as_ref().map_or(false, |curr| {
             curr.app_or_domain == app_name && curr.title == title
         });
@@ -59,6 +59,7 @@ impl SessionBuffer {
                 app_or_domain: app_name,
                 title,
                 url: None,
+                path,
                 is_redacted: false,
             });
 
@@ -190,8 +191,8 @@ pub fn start_collector(db: Arc<Mutex<Option<DbManager>>>, app_handle: AppHandle)
             // 只在非 AFK 状态下记录活动
             if !afk_state.is_afk {
                 // Get foreground window
-                if let Some((app_name, title)) = get_foreground_window_info() {
-                    if let Some(events) = buffer.process(app_name, title, now) {
+                if let Some((app_name, title, path)) = get_foreground_window_info() {
+                    if let Some(events) = buffer.process(app_name, title, path, now) {
                         // Flush to DB
                         if let Ok(db_guard) = db.lock() {
                             if let Some(manager) = db_guard.as_ref() {

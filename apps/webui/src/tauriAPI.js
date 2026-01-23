@@ -123,7 +123,16 @@ export const tauriAPI = {
             return false;
         }
     },
-
+    getAppIcon: async (path) => {
+        try {
+            const result = await invoke('get_app_icon', { path });
+            // console.log('[Tauri] get_app_icon result length:', result ? result.length : 0);
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_app_icon error:', err);
+            return null;
+        }
+    },
 
     // Window Controls
     minimize: async () => {

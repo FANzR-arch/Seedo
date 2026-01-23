@@ -333,7 +333,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                                     {/* 左侧：图标 + 名称 */}
                                     <div style={{ display: 'flex', gap: '16px', alignItems: 'center', maxWidth: '65%' }}>
                                         <div style={{ width: '48px', height: '48px', background: '#000', border: '2px solid #000', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                            <AppIcon processName={topApp.process_name} path={topApp.path} category={topApp.category} colors={COLORS} categories={categories} size={24} iconColor="#fff" style={{ filter: 'invert(1)' }} />
+                                            <AppIcon processName={topApp.process_name} path={topApp.path} category={topApp.category} colors={COLORS} categories={categories} size={38} iconColor="#fff" style={{ filter: 'invert(1)' }} />
                                         </div>
 
                                         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
