@@ -34,8 +34,16 @@ export const tauriAPI = {
 
     getTodayStats: async () => {
         try {
-            const result = await invoke('get_today_stats');
-            console.log('[Tauri] get_today_stats result:', result);
+            // [v4.4] Redirect to smart attribution logic for instant auto-classification
+            // Use local date string matching Rust's expectation (NaiveDate parsed from string)
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const dateStr = `${year}-${month}-${day}`;
+
+            const result = await invoke('get_stats_with_attribution', { date: dateStr });
+            console.log('[Tauri] get_today_stats (redirected) result:', result);
             return result;
         } catch (err) {
             console.error('[Tauri] get_today_stats error:', err);
@@ -56,8 +64,9 @@ export const tauriAPI = {
 
     getStatsByDate: async (date) => {
         try {
-            const result = await invoke('get_stats_by_date', { date });
-            console.log('[Tauri] get_stats_by_date result:', result);
+            // [v4.4] Use attribution-aware stats
+            const result = await invoke('get_stats_with_attribution', { date });
+            console.log('[Tauri] get_stats_with_attribution result:', result);
             return result;
         } catch (err) {
             console.error('[Tauri] get_stats_by_date error:', err);
@@ -131,6 +140,77 @@ export const tauriAPI = {
             return result;
         } catch (err) {
             console.error('[Tauri] get_app_icon error:', err);
+            return null;
+        }
+    },
+
+    // v4.4 Smart Review
+    saveDailyPlan: async (date, content) => {
+        try {
+            const result = await invoke('save_daily_plan', { date, content });
+            return result;
+        } catch (err) {
+            console.error('[Tauri] save_daily_plan error:', err);
+            return null;
+        }
+    },
+
+    getDailyPlan: async (date) => {
+        try {
+            const result = await invoke('get_daily_plan', { date });
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_daily_plan error:', err);
+            return null;
+        }
+    },
+
+    createRule: async (name, category, priority, matchCriteria) => {
+        try {
+            const result = await invoke('create_rule', { name, category, priority, matchCriteria });
+            return result;
+        } catch (err) {
+            console.error('[Tauri] create_rule error:', err);
+            return null;
+        }
+    },
+
+    updateRule: async (id, name, category, priority, matchCriteria) => {
+        try {
+            await invoke('update_rule', { id, name, category, priority, matchCriteria });
+            return true;
+        } catch (err) {
+            console.error('[Tauri] update_rule error:', err);
+            return false;
+        }
+    },
+
+    deleteRule: async (id) => {
+        try {
+            await invoke('delete_rule', { id });
+            return true;
+        } catch (err) {
+            console.error('[Tauri] delete_rule error:', err);
+            return false;
+        }
+    },
+
+    getAttributionRules: async () => {
+        try {
+            const result = await invoke('get_attribution_rules');
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_attribution_rules error:', err);
+            return [];
+        }
+    },
+
+    getStatsWithAttribution: async (date) => {
+        try {
+            const result = await invoke('get_stats_with_attribution', { date });
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_stats_with_attribution error:', err);
             return null;
         }
     },

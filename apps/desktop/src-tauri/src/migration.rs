@@ -62,6 +62,37 @@ pub fn upgrade_db(conn: &Connection) -> Result<()> {
         
         println!("[Database] Upgrade to version 2 successful.");
     }
+
+    // Version 3: Seedo v4.4 Smart Review (Plans & Attribution Rules)
+    if version < 3 {
+        println!("[Database] Upgrading to version 3 (v4.4 Schema)...");
+
+        conn.execute_batch(r#"
+            CREATE TABLE IF NOT EXISTS daily_plans (
+                id TEXT PRIMARY KEY,
+                date TEXT NOT NULL UNIQUE,
+                content TEXT,
+                status TEXT DEFAULT 'active',
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            );
+
+            CREATE TABLE IF NOT EXISTS attribution_rules (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                category TEXT NOT NULL,
+                priority INTEGER DEFAULT 0,
+                match_criteria TEXT NOT NULL,
+                is_system BOOLEAN DEFAULT 0,
+                created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+            );
+        "#)?;
+
+        // Update version using PRAGMA via execute is fine, or helper.
+        // Existing code used SQL for v2. Here use execute for v3.
+        let _ = conn.execute("PRAGMA user_version = 3", []); 
+        println!("[Database] Upgrade to version 3 successful.");
+    }
     
     Ok(())
 }

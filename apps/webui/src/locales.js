@@ -164,7 +164,19 @@ export const translations = {
         range_last7: 'Last 7 Days',
         copySuccess: 'Prompt copied! Ready to paste into AI.',
         downloadSuccess: 'Export downloaded successfully!',
-        segmentCsvNa: 'CSV not supported for Segments yet'
+        segmentCsvNa: 'CSV not supported for Segments yet',
+
+        // v4.4 New Features
+        dailyIntent_title: 'DAILY INTENT',
+        dailyIntent_placeholder: 'What is your main focus today?',
+        smartRules: 'Smart Rules',
+        addRule: 'Add Rule',
+        editRule: 'Edit Rule',
+        ruleName: 'Rule Name',
+        matchKeyword: 'Match Keyword (Process Name)',
+        assignCategory: 'Assign Category',
+        noRules: 'No Auto-Attribution Rules',
+        deleteRuleConfirm: 'Delete this rule?',
     },
     zh: {
         dashboard: '概 览',
@@ -326,6 +338,20 @@ export const translations = {
         range_last7: '近7天',
         copySuccess: '已复制 Prompt！可直接发送给 AI。',
         downloadSuccess: '文件导出成功！',
-        segmentCsvNa: 'Segments暂不支持CSV格式'
+        segmentCsvNa: 'Segments暂不支持CSV格式',
+
+        // v4.4 New Features
+        dailyIntent_title: '今日意图',
+        dailyIntent_placeholder: '今天要做什么？',
+        smartRules: '智能规则',
+        addRule: '添加规则',
+        editRule: '编辑规则',
+        ruleName: '规则名称',
+        matchKeyword: '匹配关键词 (进程名)',
+        assignCategory: '分配分类',
+        noRules: '暂无自动归类规则',
+        deleteRuleConfirm: '确定删除此规则？',
+        categories: '专注分类'
     }
 };
+

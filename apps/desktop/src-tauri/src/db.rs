@@ -5,7 +5,7 @@
 [DECISION]：Use Rusqlite bounded mode for simple, synchronous SQLite access. Store aggregated stats in JSON for flexible schema.
 */
 use rusqlite::{params, Connection, Result};
-use chrono::{Local, TimeZone, Datelike};
+use chrono::{Local, TimeZone, Datelike, Timelike};
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 use tauri::Manager;
@@ -132,7 +132,65 @@ impl DbManager {
         // [NEW] Run v4.3 Migration (Schema Upgrade)
         // Make sure to commit existing transaction if any (none here, execute is auto-commit in bounded mode)
         crate::migration::upgrade_db(&conn)?;
+
+        // [NEW v4.4] Seed default rules if empty
+        self.seed_default_rules(&conn)?;
         
+        // [NEW v4.4] Force rename legacy categories to Chinese (Cleanup)
+        // This ensures "Dev" becomes "开发" even for existing users.
+        let _ = conn.execute("UPDATE categories SET name = '开发' WHERE id = 'Dev' OR name = 'Dev'", []);
+        let _ = conn.execute("UPDATE categories SET name = '工作' WHERE id = 'Work' OR name = 'Work'", []);
+        let _ = conn.execute("UPDATE categories SET name = '娱乐' WHERE id = 'Entertainment' OR name = 'Entertainment'", []);
+        let _ = conn.execute("UPDATE categories SET name = '社交' WHERE id = 'Social' OR name = 'Social'", []);
+        let _ = conn.execute("UPDATE categories SET name = '其他' WHERE id = 'Other' OR name = 'Other'", []);
+        let _ = conn.execute("UPDATE categories SET name = '未分类' WHERE id = 'Unclassified' OR name = 'Unclassified'", []);
+        
+        Ok(())
+    }
+
+    pub fn seed_default_rules(&self, conn: &Connection) -> Result<()> {
+        // Check if rules exist
+        let count: i64 = conn.query_row("SELECT COUNT(*) FROM attribution_rules", [], |row| row.get(0)).unwrap_or(0);
+        
+        if count == 0 {
+            // Seed defaults with Chinese Category Names
+            let defaults = vec![
+                ("VSCode", "开发", 100, "{\"app_name\": \"Code\"}"),
+                ("JetBrains", "开发", 90, "{\"app_name\": \"idea64\"}"),
+                ("Visual Studio", "开发", 90, "{\"app_name\": \"devenv\"}"),
+                ("Terminal", "开发", 80, "{\"app_name\": \"WindowsTerminal\"}"),
+                
+                ("Chrome", "工作", 50, "{\"app_name\": \"chrome\"}"),
+                ("Edge", "工作", 50, "{\"app_name\": \"msedge\"}"),
+                ("Slack", "工作", 80, "{\"app_name\": \"Slack\"}"),
+                ("Teams", "工作", 80, "{\"app_name\": \"Teams\"}"),
+                ("Zoom", "工作", 80, "{\"app_name\": \"Zoom\"}"),
+                
+                ("Spotify", "娱乐", 60, "{\"app_name\": \"Spotify\"}"),
+                ("Steam", "娱乐", 70, "{\"app_name\": \"steam\"}"),
+                ("Discord", "社交", 70, "{\"app_name\": \"Discord\"}"),
+                ("WeChat", "社交", 70, "{\"app_name\": \"WeChat\"}")
+            ];
+
+            let mut stmt = conn.prepare(
+                "INSERT INTO attribution_rules (id, name, category, priority, match_criteria, is_system) 
+                 VALUES (?1, ?2, ?3, ?4, ?5, 1)"
+            )?;
+
+            for (name, cat, prio, criteria) in defaults {
+                let id = uuid::Uuid::new_v4().to_string();
+                
+                // Ensure Category Exists (Upsert with Chinese name)
+                conn.execute(
+                    "INSERT INTO categories (id, name, color, icon_type, icon_value) 
+                     VALUES (?1, ?1, '#cbd5e1', 'emoji', '📦')
+                     ON CONFLICT(id) DO UPDATE SET name=excluded.name",
+                    params![cat]
+                )?;
+
+                stmt.execute(params![id, name, cat, prio, criteria])?;
+            }
+        }
         Ok(())
     }
     
@@ -905,5 +963,293 @@ impl DbManager {
         
         tx.commit()?;
         Ok(())
+    }
+}
+
+// ==================================================================================
+//  v4.4 Smart Review & Auto-Attribution
+// ==================================================================================
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct DailyPlan {
+    pub id: String,
+    pub date: String,
+    pub content: String,
+    pub status: String,
+    pub created_at: Option<String>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct AttributionRule {
+    pub id: String,
+    pub name: String,
+    pub category: String,
+    pub priority: i32,
+    pub match_criteria: String, // JSON String
+    pub is_system: bool,
+}
+
+impl DbManager {
+    pub fn save_daily_plan(&self, date: String, content: String) -> Result<DailyPlan> {
+        let conn = self.connect()?;
+        let id = uuid::Uuid::new_v4().to_string();
+        
+        conn.execute(
+            "INSERT INTO daily_plans (id, date, content, status) 
+             VALUES (?1, ?2, ?3, 'active')
+             ON CONFLICT(date) DO UPDATE SET 
+                content=excluded.content,
+                updated_at=CURRENT_TIMESTAMP",
+            params![id, date, content],
+        )?;
+        
+        self.get_daily_plan(&date).map(|opt| opt.expect("Plan should exist"))
+    }
+
+    pub fn get_daily_plan(&self, date: &str) -> Result<Option<DailyPlan>> {
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare("SELECT id, date, content, status, created_at FROM daily_plans WHERE date = ?1")?;
+        
+        let mut rows = stmt.query_map([date], |row| {
+            Ok(DailyPlan {
+                id: row.get(0)?,
+                date: row.get(1)?,
+                content: row.get(2)?,
+                status: row.get(3)?,
+                created_at: row.get(4)?,
+            })
+        })?;
+        
+        if let Some(row) = rows.next() {
+            Ok(Some(row?))
+        } else {
+            Ok(None)
+        }
+    }
+    
+    // --- Attribution Rules ---
+
+    pub fn create_rule(&self, name: String, category: String, priority: i32, match_criteria: String) -> Result<AttributionRule> {
+        let conn = self.connect()?;
+        let id = uuid::Uuid::new_v4().to_string();
+        
+        conn.execute(
+            "INSERT INTO attribution_rules (id, name, category, priority, match_criteria, is_system) 
+             VALUES (?1, ?2, ?3, ?4, ?5, 0)",
+            params![id, name, category, priority, match_criteria],
+        )?;
+        
+        Ok(AttributionRule {
+            id,
+            name,
+            category,
+            priority,
+            match_criteria,
+            is_system: false,
+        })
+    }
+
+    pub fn update_rule(&self, id: String, name: Option<String>, category: Option<String>, priority: Option<i32>, match_criteria: Option<String>) -> Result<()> {
+        let conn = self.connect()?;
+        
+        // Dynamic update is tricky with rusqlite without building string, simplified for MVP:
+        // Using explicit updates usually better but verbose.
+        // Let's assume frontend sends full object or we fetch first. 
+        // For efficiency, let's just use COALESCE in SQL if possible or just multiple statements.
+        // Actually, simplest is to fetch, merge, save. But here we just take params.
+        
+        if let Some(n) = name {
+            conn.execute("UPDATE attribution_rules SET name = ?1 WHERE id = ?2", params![n, id])?;
+        }
+        if let Some(c) = category {
+            conn.execute("UPDATE attribution_rules SET category = ?1 WHERE id = ?2", params![c, id])?;
+        }
+        if let Some(p) = priority {
+            conn.execute("UPDATE attribution_rules SET priority = ?1 WHERE id = ?2", params![p, id])?;
+        }
+        if let Some(m) = match_criteria {
+            conn.execute("UPDATE attribution_rules SET match_criteria = ?1 WHERE id = ?2", params![m, id])?;
+        }
+        
+        Ok(())
+    }
+
+    pub fn delete_rule(&self, id: String) -> Result<()> {
+        let conn = self.connect()?;
+        conn.execute("DELETE FROM attribution_rules WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
+    pub fn get_attribution_rules(&self) -> Result<Vec<AttributionRule>> {
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare("SELECT id, name, category, priority, match_criteria, is_system FROM attribution_rules ORDER BY priority DESC")?;
+        
+        let rules_iter = stmt.query_map([], |row| {
+            Ok(AttributionRule {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                category: row.get(2)?,
+                priority: row.get(3)?,
+                match_criteria: row.get(4)?,
+                is_system: row.get(5)?,
+            })
+        })?;
+        
+        let rules: Vec<AttributionRule> = rules_iter.filter_map(|r| r.ok()).collect();
+        Ok(rules)
+    }
+
+    // High-Level Calculation
+    pub fn get_stats_with_attribution(&self, date_str: &str) -> Result<serde_json::Value> {
+        let date = chrono::NaiveDate::parse_from_str(date_str, "%Y-%m-%d")
+            .unwrap_or_else(|_| Local::now().date_naive());
+        let start_ts = date.and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+        let end_ts = date.succ_opt().unwrap().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+
+        // 1. Fetch Rules
+        let rules = self.get_attribution_rules()?;
+        
+        // 2. Fetch Events
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, source, start_ts, end_ts, app_or_domain, title, url 
+             FROM events 
+             WHERE start_ts >= ?1 AND start_ts < ?2
+             AND source IN ('desktop', 'offline', 'web')"
+        )?;
+        
+        let events_iter = stmt.query_map([start_ts, end_ts], |row| {
+             Ok(Event {
+                id: row.get(0)?,
+                source: row.get(1)?,
+                start_ts: row.get(2)?,
+                end_ts: row.get(3)?,
+                app_or_domain: row.get(4)?,
+                title: row.get(5)?,
+                url: row.get(6)?,
+                path: None,
+                is_redacted: false
+            })
+        })?;
+        
+        // ... existing aggregation ... (Need to reconstruct full Fn)
+        // actually let's rewrite the loop to collect hourly too.
+
+        // 3. Aggregate in memory
+        let mut category_duration_map: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+        let mut app_map: std::collections::HashMap<String, (i64, String)> = std::collections::HashMap::new();
+        
+        // Hourly: Vec of Maps { "hour": 0, "Unclassified": 100, "Dev": 200 }
+        let mut hourly_map: std::collections::HashMap<u32, std::collections::HashMap<String, i64>> = std::collections::HashMap::new();
+        for i in 0..24 {
+            hourly_map.insert(i, std::collections::HashMap::new());
+        }
+
+        for evt in events_iter.filter_map(|r| r.ok()) {
+            let duration = evt.end_ts - evt.start_ts; // ms
+            if duration <= 0 { continue; }
+            
+            // Match Rule
+            let mut matched_category = "Unclassified".to_string(); // Default to English "Unclassified" which maps to "未分类" if migrated, but keys are keys.
+            // Actually new default is "未分类" in DB, but let's stick to key string.
+            // Wait, migration renamed "Unclassified" ID to "未分类"? NO.
+            // Migration did: UPDATE categories SET name = '未分类' WHERE id = 'Unclassified'. ID is still 'Unclassified'.
+            // Matches.
+
+            // Priority 1: Attribution Rules
+            let mut rule_hit = false;
+            for rule in &rules {
+                if let Ok(criteria) = serde_json::from_str::<serde_json::Value>(&rule.match_criteria) {
+                    let mut matches = true;
+                    
+                    // Check App Name
+                    if let Some(app_pattern) = criteria.get("app_name").and_then(|v| v.as_str()) {
+                         if !evt.app_or_domain.to_lowercase().contains(&app_pattern.to_lowercase()) {
+                             matches = false;
+                         }
+                    }
+                    
+                    // Check Title
+                    if matches {
+                         if let Some(title_pattern) = criteria.get("title").and_then(|v| v.as_str()) {
+                             if !evt.title.to_lowercase().contains(&title_pattern.to_lowercase()) {
+                                 matches = false;
+                             }
+                         }
+                    }
+                    
+                    // Check URL
+                    if matches {
+                         if let Some(url_pattern) = criteria.get("url").and_then(|v| v.as_str()) {
+                             if let Some(u) = &evt.url {
+                                 if !u.to_lowercase().contains(&url_pattern.to_lowercase()) {
+                                     matches = false;
+                                 }
+                             } else {
+                                 matches = false;
+                             }
+                         }
+                    }
+
+                    if matches {
+                        matched_category = rule.category.clone();
+                        rule_hit = true;
+                        break;
+                    }
+                }
+            }
+            
+            // Priority 2: Legacy Category Rules (Fallback)
+             // ... skipped for MVP ...
+
+            *category_duration_map.entry(matched_category.clone()).or_insert(0) += duration;
+            
+            // App Breakdown
+            let app_entry = app_map.entry(evt.app_or_domain.clone()).or_insert((0, matched_category.clone()));
+            app_entry.0 += duration;
+            
+            // Hourly Breakdown
+            let start_dt = Local.timestamp_millis_opt(evt.start_ts).single().unwrap_or(date.and_hms_opt(0,0,0).unwrap().and_local_timezone(Local).unwrap());
+            let hour = start_dt.hour();
+            if let Some(h_map) = hourly_map.get_mut(&hour) {
+                *h_map.entry(matched_category.clone()).or_insert(0) += duration / 1000;
+            }
+        }
+        
+        // Convert map to responses
+        let stats_list: Vec<serde_json::Value> = app_map.into_iter().map(|(app, (dur, cat))| {
+            serde_json::json!({
+                "process_name": app,
+                "total_duration": dur / 1000, // s
+                "category": cat
+            })
+        }).collect();
+        // Sort stats_list? Frontend usually sorts. 
+        
+        let categories_list: std::collections::HashMap<String, i64> = category_duration_map.into_iter()
+            .map(|(k, v)| (k, v / 1000))
+            .collect();
+
+        // Convert hourly map to vec
+        let mut hourly_res: Vec<serde_json::Value> = Vec::new();
+        for i in 0..24 {
+            let mut obj = serde_json::Map::new();
+            obj.insert("hour".to_string(), serde_json::json!(i));
+            obj.insert("label".to_string(), serde_json::json!(format!("{}:00", i)));
+            
+            if let Some(h_map) = hourly_map.get(&i) {
+                for (cat, dur) in h_map {
+                    obj.insert(cat.clone(), serde_json::json!(dur));
+                }
+            }
+            hourly_res.push(serde_json::Value::Object(obj));
+        }
+
+        Ok(serde_json::json!({
+            "stats": stats_list,
+            "categories": categories_list,
+            "hourly": hourly_res,
+            "total": categories_list.values().sum::<i64>()
+        }))
     }
 }

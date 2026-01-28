@@ -10,6 +10,7 @@ import {
     Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
     PieChart, Pie, Cell, Sector
 } from 'recharts';
+import DailyIntentWidget from './DailyIntentWidget';
 import AppIcon from './ui/AppIcon';
 import DatePicker from './ui/DatePicker';
 import { BarChart3, Clock, Users, Globe, TrendingUp, TrendingDown, LayoutGrid, Hourglass } from 'lucide-react';
@@ -59,6 +60,14 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
         };
         loadSettings();
     }, []);
+
+    const dateStr = useMemo(() => {
+        if (!selectedDate) return '';
+        const d = selectedDate instanceof Date ? selectedDate : new Date(selectedDate);
+        const offset = d.getTimezoneOffset() * 60000;
+        return (new Date(d.getTime() - offset)).toISOString().split('T')[0];
+    }, [selectedDate]);
+
     // 根据分类生成颜色映射 (Top 3 降噪策略)
     const COLORS = useMemo(() => {
         const NEUTRAL_GRAY = 'var(--gray-7)'; // Low-noise 灰色
@@ -400,10 +409,11 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                 </div>
             </div>
 
-            {/* Main Grid Layout */}
-            <div className="dashboard-layout" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '20px' }}>
+            {/* Daily Intent Widget */}
+            <DailyIntentWidget date={dateStr} t={t} />
 
-                {/* Row 1: Stats Cards - 三个卡片并排 */}
+            {/* Row 1: Stats Cards - 三个卡片并排 */}
+            <div className="dashboard-layout" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '20px' }}>
 
                 {/* Card 1: Focus Time */}
                 <div className="stat-card" style={{ position: 'relative', overflow: 'hidden', padding: '0 20px', height: '120px', display: 'flex', alignItems: 'center' }}>
@@ -713,47 +723,26 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
             </div>
 
             {/* 上下文菜单 */}
-            {contextMenu && (
-                <div
-                    className="context-menu"
-                    style={{
-                        position: 'fixed',
-                        top: contextMenu.y,
-                        left: contextMenu.x,
-                        background: 'var(--bg-secondary)',
-                        border: `2px solid ${UIcolor.基础色.纯黑}`,
-                        borderRadius: '0px',
-                        boxShadow: `5px 5px 0 0 ${UIcolor.基础色.纯黑}`,
-                        padding: '8px',
-                        zIndex: 9999,
-                        minWidth: '150px'
-                    }}
-                >
-                    <div style={{ fontWeight: 700, fontSize: '0.75rem', padding: '8px', opacity: 0.6 }}>{t.setCategory || 'Set Category'}</div>
-                    <button
-                        onClick={() => onSetCategory(contextMenu.processName, 'Unclassified')}
+            {
+                contextMenu && (
+                    <div
+                        className="context-menu"
                         style={{
-                            width: '100%',
-                            textAlign: 'left',
-                            padding: '10px 12px',
-                            border: 'none',
-                            background: 'transparent',
-                            cursor: 'pointer',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            fontWeight: 700,
-                            fontSize: '0.9rem'
+                            position: 'fixed',
+                            top: contextMenu.y,
+                            left: contextMenu.x,
+                            background: 'var(--bg-secondary)',
+                            border: `2px solid ${UIcolor.基础色.纯黑}`,
+                            borderRadius: '0px',
+                            boxShadow: `5px 5px 0 0 ${UIcolor.基础色.纯黑}`,
+                            padding: '8px',
+                            zIndex: 9999,
+                            minWidth: '150px'
                         }}
-                        className="context-menu-item"
                     >
-                        <div style={{ width: 12, height: 12, borderRadius: '50%', background: 'var(--gray-4)', border: `2px solid ${UIcolor.基础色.纯黑}` }} />
-                        {t.unclassified || '未分类'}
-                    </button>
-                    {categories && categories.filter(cat => cat.id !== 'Unclassified').map(cat => (
+                        <div style={{ fontWeight: 700, fontSize: '0.75rem', padding: '8px', opacity: 0.6 }}>{t.setCategory || 'Set Category'}</div>
                         <button
-                            key={cat.id}
-                            onClick={() => onSetCategory(contextMenu.processName, cat.id)}
+                            onClick={() => onSetCategory(contextMenu.processName, 'Unclassified')}
                             style={{
                                 width: '100%',
                                 textAlign: 'left',
@@ -769,12 +758,35 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                             }}
                             className="context-menu-item"
                         >
-                            <div style={{ width: 12, height: 12, borderRadius: '50%', background: cat.color, border: `2px solid ${UIcolor.基础色.纯黑}` }} />
-                            {cat.name}
+                            <div style={{ width: 12, height: 12, borderRadius: '50%', background: 'var(--gray-4)', border: `2px solid ${UIcolor.基础色.纯黑}` }} />
+                            {t.unclassified || '未分类'}
                         </button>
-                    ))}
-                </div>
-            )}
+                        {categories && categories.filter(cat => cat.id !== 'Unclassified').map(cat => (
+                            <button
+                                key={cat.id}
+                                onClick={() => onSetCategory(contextMenu.processName, cat.id)}
+                                style={{
+                                    width: '100%',
+                                    textAlign: 'left',
+                                    padding: '10px 12px',
+                                    border: 'none',
+                                    background: 'transparent',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '8px',
+                                    fontWeight: 700,
+                                    fontSize: '0.9rem'
+                                }}
+                                className="context-menu-item"
+                            >
+                                <div style={{ width: 12, height: 12, borderRadius: '50%', background: cat.color, border: `2px solid ${UIcolor.基础色.纯黑}` }} />
+                                {cat.name}
+                            </button>
+                        ))}
+                    </div>
+                )
+            }
         </div >
     );
 };

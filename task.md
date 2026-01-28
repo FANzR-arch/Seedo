@@ -1,31 +1,36 @@
 # Task Checklist: Seedo v4.4 (Smart Review)
 
 ## Phase 1: Database & Backend Core
-- [ ] **Schema Migration**
-    - [ ] Create `daily_plans` table migration script.
-    - [ ] Create `attribution_rules` table migration script.
-    - [ ] Run migration and verify `seedo.db` schema.
-- [ ] **Rust Commands (Plans)**
-    - [ ] Implement `save_daily_plan` command.
-    - [ ] Implement `get_daily_plan` command.
-- [ ] **Rust Commands (Rules)**
-    - [ ] Implement `create_rule`, `update_rule`, `delete_rule`, `get_rules` commands.
-    - [ ] Implement `CategoryStats` calculation logic with rule matching (in-memory aggregation).
-    - [ ] Expose `get_stats_with_attribution` command.
+- [x] **Schema Migration**
+    - [x] Create `daily_plans` table migration script.
+    - [x] Create `attribution_rules` table migration script.
+    - [x] Run migration and verify `seedo.db` schema.
+- [x] **Rust Commands (Plans)**
+    - [x] Implement `save_daily_plan` command.
+    - [x] Implement `get_daily_plan` command.
+- [x] **Rust Commands (Rules)**
+    - [x] Implement `create_rule`, `update_rule`, `delete_rule`, `get_rules` commands.
+    - [x] Implement `CategoryStats` calculation logic with rule matching (in-memory aggregation).
+    - [x] Expose `get_stats_with_attribution` command.
 
 ## Phase 2: Frontend - Daily Intent
-- [ ] **UI Component: PlanInput**
-    - [ ] Create `DailyIntentWidget` in Dashboard header.
-    - [ ] Implement autosave or "Press Enter to Save" logic.
-    - [ ] Connect to `save_daily_plan` / `get_daily_plan` IPC.
+- [x] **UI Component: PlanInput**
+    - [x] Create `DailyIntentWidget` in Dashboard header.
+    - [x] Implement autosave or "Press Enter to Save" logic.
+    - [x] Connect to `save_daily_plan` / `get_daily_plan` IPC.
 
 ## Phase 3: Frontend - Smart Attribution
-- [ ] **Rule Management UI**
-    - [ ] Create "Rules & Categories" Settings page (CRUD).
+- [x] **Rule Management UI**
+    - [x] Create "Rules & Categories" Settings page (CRUD).
+    - [x] UI Refinement: Merge Rules & Categories (Modal, Left-click edit).
 - [ ] **Timeline Integration**
-    - [ ] Update timeline visualization to use `get_stats_with_attribution`.
+    - [x] Update timeline visualization to use `get_stats_with_attribution`.
     - [ ] Implement Context Menu on timeline items: "Change Category" -> Opens Rule Creator Modal.
     - [ ] Implement Rule Creator Modal (Input keyword, Select Category).
+- [x] **Data Cleanup & Upgrade**
+  - [x] Migrate legacy categories (En -> Zh).
+  - [x] Expand color palette (Morandi/Macaroon).
+  - [x] Auto-classify today's data instantly (Redirect API).
 
 ## Phase 4: AI Prompt & Polish
 - [ ] **Prompt Generator**

@@ -3404,6 +3404,7 @@ dependencies = [
  "tauri-plugin-autostart",
  "tiny_http",
  "url",
+ "uuid",
  "windows 0.58.0",
 ]
 

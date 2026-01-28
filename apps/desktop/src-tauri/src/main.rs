@@ -166,6 +166,77 @@ fn export_data(
     }
 }
 
+// [NEW] v4.4
+#[tauri::command]
+fn save_daily_plan(state: State<AppState>, date: String, content: String) -> Result<db::DailyPlan, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.save_daily_plan(date, content).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn get_daily_plan(state: State<AppState>, date: String) -> Result<Option<db::DailyPlan>, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.get_daily_plan(&date).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn create_rule(state: State<AppState>, name: String, category: String, priority: i32, match_criteria: String) -> Result<db::AttributionRule, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.create_rule(name, category, priority, match_criteria).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn update_rule(state: State<AppState>, id: String, name: Option<String>, category: Option<String>, priority: Option<i32>, match_criteria: Option<String>) -> Result<(), String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.update_rule(id, name, category, priority, match_criteria).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn delete_rule(state: State<AppState>, id: String) -> Result<(), String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.delete_rule(id).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn get_attribution_rules(state: State<AppState>) -> Result<Vec<db::AttributionRule>, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.get_attribution_rules().map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn get_stats_with_attribution(state: State<AppState>, date: String) -> Result<serde_json::Value, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.get_stats_with_attribution(&date).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState { db: Arc::new(Mutex::new(None)) })
@@ -242,7 +313,16 @@ fn main() {
             submit_offline_activity,
             get_segments,
             export_data,
-            icon::get_app_icon
+            icon::get_app_icon,
+
+            // v4.4
+            save_daily_plan,
+            get_daily_plan,
+            create_rule,
+            update_rule,
+            delete_rule,
+            get_attribution_rules,
+            get_stats_with_attribution
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
