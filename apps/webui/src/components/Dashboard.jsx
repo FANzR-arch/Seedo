@@ -6,8 +6,9 @@
 */
 import React, { useMemo, useState, useEffect } from 'react';
 import {
-    BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
-    Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis
+    BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid,
+    Radar, RadarChart, PolarGrid, PolarAngleAxis, PolarRadiusAxis,
+    PieChart, Pie, Cell, Sector
 } from 'recharts';
 import AppIcon from './ui/AppIcon';
 import DatePicker from './ui/DatePicker';
@@ -184,6 +185,120 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
         });
     }, [stats.categories, categories, t.unclassified]);
 
+    const pieData = useMemo(() => {
+        const catDurations = stats.categories || {};
+        const total = Object.values(catDurations).reduce((a, b) => a + b, 0);
+
+        // Filter out zero values and map to data format
+        const data = Object.entries(catDurations)
+            .filter(([, value]) => value > 0)
+            .map(([id, value]) => {
+                const name = getCategoryName(id);
+                // Use the simplified COLORS map (which might have grayed out non-top-3)
+                // OR use original category colors for the Pie to be more colorful?
+                // Let's stick to the context's COLORS for consistency with the rest of the dashboard
+                const color = COLORS[id] || 'var(--gray-4)';
+                return { name, value, color };
+            })
+            .sort((a, b) => b.value - a.value);
+
+        return data;
+    }, [stats.categories, COLORS, categories, t]);
+
+    // Pie Chart Active State
+    const [activeIndex, setActiveIndex] = useState(-1);
+    const onPieEnter = (_, index) => {
+        setActiveIndex(index);
+    };
+    const onPieLeave = () => {
+        setActiveIndex(-1);
+    };
+
+    // Custom Tooltip Component for Pie Chart
+    // 使用鼠标坐标，紧贴扇区外边缘弹出
+    const CustomPieTooltip = ({ active, payload, coordinate }) => {
+        if (!active || !payload || !payload.length || !coordinate) return null;
+
+        const data = payload[0];
+        const { x: mouseX, y: mouseY } = coordinate;
+
+        // 获取图表容器（第三个 chart-card 是饼图）
+        const chartCard = document.querySelectorAll('.chart-card')[2];
+        if (!chartCard) return null;
+
+        const cardRect = chartCard.getBoundingClientRect();
+
+        // 图表中心坐标 (cx=49%, cy=45%, height=280px)
+        const chartHeight = 280;
+        const chartWidth = cardRect.width;
+        const centerX = chartWidth * 0.49;
+        const centerY = chartHeight * 0.45;
+
+        // 计算鼠标相对于饼图中心的方向
+        const dx = mouseX - centerX;
+        const dy = mouseY - centerY;
+
+        // 判断鼠标在哪个象限（相对于饼图中心）
+        const isRight = dx >= 0;
+        const isBottom = dy >= 0;
+
+        // tooltip 紧贴鼠标位置，根据象限调整锚点使其向外弹出
+        let transformX, transformY;
+
+        if (isRight) {
+            transformX = '10px';  // 向右偏移
+        } else {
+            transformX = 'calc(-100% - 10px)';  // 向左偏移
+        }
+
+        if (isBottom) {
+            transformY = '10px';  // 向下偏移
+        } else {
+            transformY = 'calc(-100% - 10px)';  // 向上偏移
+        }
+
+        // Tooltip 样式 - 使用鼠标坐标
+        const tooltipStyle = {
+            position: 'absolute',
+            left: `${mouseX}px`,
+            top: `${mouseY}px`,
+            transform: `translate(${transformX}, ${transformY})`,
+            background: 'var(--bg-secondary)',
+            borderRadius: '8px',
+            border: `2px solid ${UIcolor.基础色.纯黑}`,
+            boxShadow: `4px 4px 0 ${UIcolor.基础色.纯黑}`,
+            padding: '8px 12px',
+            fontWeight: 700,
+            fontSize: '0.9rem',
+            pointerEvents: 'none',
+            zIndex: 1000,
+            whiteSpace: 'nowrap'
+        };
+
+        return (
+            <div style={tooltipStyle}>
+                {data.name} : {formatDuration(Math.floor(data.value / 60))}
+            </div>
+        );
+    };
+
+    const renderActiveShape = (props) => {
+        const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
+        return (
+            <Sector
+                cx={cx}
+                cy={cy}
+                innerRadius={innerRadius}
+                outerRadius={outerRadius + 8}
+                startAngle={startAngle}
+                endAngle={endAngle}
+                fill={fill}
+                stroke="var(--bg-secondary)"
+                strokeWidth={3}
+            />
+        );
+    };
+
     const handleContextMenu = (e, processName) => {
         e.preventDefault();
 
@@ -211,6 +326,18 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
             processName
         });
     };
+
+    // --- Chart Configuration ---
+    // Pie Chart
+    const pieCx = '49%'; // Horizontal Center
+    const pieCy = '45%'; // Vertical Center (Slightly lowered to visual center)
+    const pieInnerRadius = 55; // Size of hole
+    const pieOuterRadius = 110; // Overall size
+
+    // Radar Chart
+    const radarCx = '50%';
+    const radarCy = '45%';
+    const radarRadius = '75%'; // Use percentage for responsive scaling
 
     return (
         <div className="dashboard-grid" onClick={() => setContextMenu && setContextMenu(null)}>
@@ -391,13 +518,14 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                 </div>
             </div>
 
-            {/* Row 3: Charts */}
-            <div className="dashboard-layout" style={{ display: 'grid', gridTemplateColumns: '1.8fr 1fr', gap: '20px', marginTop: '20px' }}>
+            {/* Row 3: Charts - Now 3 columns */}
+            <div className="dashboard-layout" style={{ display: 'grid', gridTemplateColumns: '1.8fr 1fr 1fr', gap: '20px', marginTop: '20px' }}>
                 {/* Chart 1: Time Distribution */}
                 <div className="chart-card" style={{ height: '350px', position: 'relative' }}>
                     <h4>{t.timeDist}</h4>
                     <ResponsiveContainer width="100%" height={280}>
                         <BarChart data={processedTrend} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
+                            <CartesianGrid vertical={true} horizontal={false} stroke="var(--text-main)" strokeOpacity={0.05} />
                             <XAxis
                                 dataKey="label"
                                 stroke="var(--text-main)"
@@ -424,14 +552,14 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                                 }}
                             />
                             {categories && categories.map(cat => (
-                                <Bar key={cat.id} dataKey={cat.id} stackId="a" fill={cat.color} stroke={UIcolor.基础色.纯黑} strokeWidth={1} isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
+                                <Bar key={cat.id} dataKey={cat.id} stackId="a" fill={cat.color} stroke="none" isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
                             ))}
-                            <Bar dataKey="Unclassified" stackId="a" fill={COLORS.Unclassified || 'var(--gray-4)'} stroke={UIcolor.基础色.纯黑} strokeWidth={1} isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
+                            <Bar dataKey="Unclassified" stackId="a" fill={COLORS.Unclassified || 'var(--gray-4)'} stroke="none" isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
                             {!categories && (
                                 <>
-                                    <Bar dataKey="Dev" stackId="a" fill={COLORS.Dev} stroke={UIcolor.基础色.纯黑} strokeWidth={1} isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
-                                    <Bar dataKey="Work" stackId="a" fill={COLORS.Work} stroke={UIcolor.基础色.纯黑} strokeWidth={1} isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
-                                    <Bar dataKey="Entertainment" stackId="a" fill={COLORS.Entertainment} stroke={UIcolor.基础色.纯黑} strokeWidth={1} isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
+                                    <Bar dataKey="Dev" stackId="a" fill={COLORS.Dev} stroke="none" isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
+                                    <Bar dataKey="Work" stackId="a" fill={COLORS.Work} stroke="none" isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
+                                    <Bar dataKey="Entertainment" stackId="a" fill={COLORS.Entertainment} stroke="none" isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
                                 </>
                             )}
                         </BarChart>
@@ -442,7 +570,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                 <div className="chart-card" style={{ height: '350px', position: 'relative' }}>
                     <h4>{t.energyRadar}</h4>
                     <ResponsiveContainer width="100%" height={280}>
-                        <RadarChart outerRadius="65%" data={radarData}>
+                        <RadarChart outerRadius={radarRadius} cx={radarCx} cy={radarCy} data={radarData}>
                             {/* 强化网格线：主网格实线 + 次网格虚线感 */}
                             <PolarGrid stroke="var(--text-main)" strokeWidth={1} opacity={0.1} gridType="polygon" />
                             <PolarGrid stroke="var(--text-main)" strokeWidth={0.5} opacity={0.05} gridType="circle" />
@@ -476,8 +604,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                             <Radar
                                 name="Actual"
                                 dataKey="A"
-                                stroke="var(--text-main)"
-                                strokeWidth={2.5}
+                                stroke="none"
                                 fill="var(--color-mint)"
                                 fillOpacity={0.65}
                                 isAnimationActive={!isResizing}
@@ -485,6 +612,57 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                                 animationEasing="ease-out"
                             />
                         </RadarChart>
+                    </ResponsiveContainer>
+                </div>
+
+                {/* Chart 3: Pie Chart (New) */}
+                <div className="chart-card" style={{ height: '350px', position: 'relative' }}>
+                    <h4>{t.pieChart || 'Distribution'}</h4>
+                    <ResponsiveContainer width="100%" height={280}>
+                        <PieChart>
+                            <Pie
+                                data={pieData}
+                                cx={pieCx}
+                                cy={pieCy}
+                                innerRadius={pieInnerRadius}
+                                outerRadius={pieOuterRadius}
+                                dataKey="value"
+                                stroke="var(--bg-secondary)"
+                                strokeWidth={3}
+                                activeIndex={activeIndex}
+                                activeShape={renderActiveShape}
+                                onMouseEnter={onPieEnter}
+                                onMouseLeave={onPieLeave}
+                                isAnimationActive={!isResizing}
+                                animationBegin={0}
+                                animationDuration={300}
+                                animationEasing="ease-out"
+                            >
+                                {pieData.map((entry, index) => (
+                                    <Cell
+                                        key={`cell-${index}`}
+                                        fill={entry.fill || entry.color}
+                                        style={{ transition: 'opacity 0.3s' }}
+                                    />
+                                ))}
+                            </Pie>
+                            <Tooltip content={<CustomPieTooltip />} />
+                            {/* Center Text */}
+                            <text x={pieCx} y={pieCy} textAnchor="middle" dominantBaseline="middle">
+                                <tspan x={pieCx} dy="-10" fontSize="24" fontWeight="900" fill="var(--text-main)" fontFamily="var(--font-heading)">
+                                    {activeIndex !== -1 && pieData[activeIndex]
+                                        ? Math.floor(pieData[activeIndex].value / 60)
+                                        : Math.floor(stats.total / 60)
+                                    }
+                                </tspan>
+                                <tspan x={pieCx} dy="25" fontSize="12" fontWeight="700" fill="var(--text-dim)">
+                                    {activeIndex !== -1 && pieData[activeIndex]
+                                        ? pieData[activeIndex].name
+                                        : (lang === 'zh' ? '分钟' : 'min')
+                                    }
+                                </tspan>
+                            </text>
+                        </PieChart>
                     </ResponsiveContainer>
                 </div>
             </div>

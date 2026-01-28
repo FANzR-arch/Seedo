@@ -17,6 +17,7 @@ export const translations = {
         webCount: 'Websites',
         topActivity: 'Top Activity',
         timeDist: 'Time Distribution',
+        pieChart: 'Distribution', // Added
         energyRadar: 'Energy Radar',
         activityList: 'Recent Activities',
         tagHint: 'Right click to tag',
@@ -177,6 +178,7 @@ export const translations = {
         webCount: '网站',
         topActivity: '最长专注',
         timeDist: '时间分布',
+        pieChart: '分布', // Added
         energyRadar: '精力雷达',
         activityList: '活动清单',
         tagHint: '右键点击应用可分类',
