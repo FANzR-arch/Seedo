@@ -135,7 +135,35 @@ export const translations = {
         // About Settings
         appSlogan: 'Time Seed · Every drop counts, nurturing your growth',
         version: 'Version',
-        openSource: 'Open Source · GitHub'
+        openSource: 'Open Source · GitHub',
+
+        // Export Center
+        exportCenter: 'Export Center',
+        reportMode: 'AI Report',
+        rawMode: 'Raw Data',
+        timeRange: 'Time Range',
+        redactInfo: 'Redact Sensitive Info',
+        exportLevel: 'Level',
+        format: 'Format',
+        eventLevel: 'Events (Raw)',
+        segmentLevel: 'Segments (Tasks)',
+        downloadMarkdown: 'Download Markdown',
+        copyPrompt: 'Copy Prompt + Data',
+        exportFile: 'Export File',
+        promptLibrary: 'AI Prompt Library',
+        prompt_daily: 'Daily Report',
+        prompt_weekly: 'Weekly Review',
+        prompt_deep: 'Deep Work Analysis',
+        prompt_daily_desc: 'Daily summary with core achievements & flow analysis.',
+        prompt_weekly_desc: 'Weekly focus trends & goal tracking.',
+        prompt_deep_desc: 'Fragmentation vs. Deep Work analysis.',
+        range_today: 'Today',
+        range_yesterday: 'Yesterday',
+        range_week: 'This Week',
+        range_last7: 'Last 7 Days',
+        copySuccess: 'Prompt copied! Ready to paste into AI.',
+        downloadSuccess: 'Export downloaded successfully!',
+        segmentCsvNa: 'CSV not supported for Segments yet'
     },
     zh: {
         dashboard: '概 览',
@@ -268,6 +296,34 @@ export const translations = {
         // About Settings
         appSlogan: '时间种子 · 点滴记录，皆为成长的养分',
         version: '版本号',
-        openSource: '开源 · GitHub'
+        openSource: '开源 · GitHub',
+
+        // Export Center
+        exportCenter: '导出中心',
+        reportMode: 'AI 报表',
+        rawMode: '原始数据',
+        timeRange: '时间范围',
+        redactInfo: '隐私脱敏',
+        exportLevel: '导出粒度',
+        format: '文件格式',
+        eventLevel: '原始事件 (Events)',
+        segmentLevel: '聚合任务 (Segments)',
+        downloadMarkdown: '仅下载 Markdown',
+        copyPrompt: '复制 Prompt + 数据',
+        exportFile: '导出文件',
+        promptLibrary: '选择 AI 分析模板',
+        prompt_daily: '日报生成',
+        prompt_weekly: '周报复盘',
+        prompt_deep: '深度工作分析',
+        prompt_daily_desc: '生成包含核心产出、时间分布的日报。',
+        prompt_weekly_desc: '分析本周工作重心、效率趋势及目标。',
+        prompt_deep_desc: '分析碎片化时间与深度工作比例。',
+        range_today: '今天',
+        range_yesterday: '昨天',
+        range_week: '本周',
+        range_last7: '近7天',
+        copySuccess: '已复制 Prompt！可直接发送给 AI。',
+        downloadSuccess: '文件导出成功！',
+        segmentCsvNa: 'Segments暂不支持CSV格式'
     }
 };

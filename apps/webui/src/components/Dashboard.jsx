@@ -151,6 +151,11 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
             ? categories
             : [{ id: 'Unclassified', name: t.unclassified || 'Unclassified' }];
 
+        // 计算最大值，并设置一个基础偏移量（8% 的最大值），防止 0 值导致图案塌陷
+        const rawMax = Math.max(...Object.values(catsMap), 0);
+        const max = Math.max(rawMax, 1);
+        const baseline = max * 0.08;
+
         return baseCategories.map(cat => {
             // Use category ID to look up value, but display category NAME
             // Handle case mismatch (e.g. 'work' in categories vs 'Work' in stats)
@@ -172,9 +177,9 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
             }
 
             return {
-                subject: cat.id === 'Unclassified' ? (t.unclassified || cat.name) : cat.name, // Use translation for Unclassified
-                A: value || 0,
-                fullMark: Math.max(...Object.values(catsMap), 1)
+                subject: cat.id === 'Unclassified' ? (t.unclassified || cat.name) : cat.name,
+                A: (value || 0) + baseline,
+                fullMark: max + baseline
             };
         });
     }, [stats.categories, categories, t.unclassified]);
@@ -351,9 +356,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', position: 'relative', zIndex: 1 }}>
                                     {/* 左侧：图标 + 名称 */}
                                     <div style={{ display: 'flex', gap: '16px', alignItems: 'center', maxWidth: '65%' }}>
-                                        <div style={{ width: '48px', height: '48px', background: 'var(--icon-box-bg)', border: '2px solid var(--icon-box-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                            <AppIcon processName={topApp.process_name} path={topApp.path} category={topApp.category} colors={COLORS} categories={categories} size={38} iconColor="var(--icon-box-fg)" style={{ filter: 'invert(1)' }} />
-                                        </div>
+                                        <AppIcon processName={topApp.process_name} path={topApp.path} category={topApp.category} colors={COLORS} categories={categories} size={48} />
 
                                         <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
                                             <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '2px', opacity: 0.7 }}>

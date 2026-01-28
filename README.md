@@ -7,29 +7,23 @@
 ---
 
 ## 🚀 当前阶段 (Current Stage)
-- **版本 (Version)**: v4.2 (i18n & Settings Refactor)
-- **聚焦 (Focus)**: 全量国际化支持与极简设置中心
+- **版本 (Version)**: v4.3 (Evidence Tracking & Export)
+- **聚焦 (Focus)**: 行为证据链、导出中心与数据可解释性
 - **状态 (Status)**: 
-    - [x] **Core**: Tauri 2 + React Monorepo 架构搭建完成
-    - [x] **Backend**: Rust 采集器 + SQLite 存储实现
-    - [x] **Frontend**: 每日数据与活动列表展示修复
-    - [x] **P0**: 完整统计分析（周/月/年）
-    - [x] **P1**: 国际化适配 (i18n) - 中英文完美切换 (v4.2)
-    - [x] **P1**: 设置中心重构 - 模块化解耦与翻译字典集成 (v4.2)
-    - [x] **Fix**: icon修复 - 实现全路径采集与 DB Schema 升级 (v4.2.1)
-    - [x] **P1 离线回归弹窗**: 实现闲置检测与活动补录 (v3.5)。
-    - [x] **P2 UI 重构**: 实施 "E-Ink / Paper" 电子墨水主题，统一语义化配色与图标系统 (v3.9)。
-    - [x] **P0 数据导入系统**: 支持 CSV/Excel 历史数据导入与智能去重 (v4.0)。
-    - [x] **P1 托盘支持**: 已实现最小化至托盘与右键菜单。
-    - [x] **P1 自动启动**: 已集成 tauri-plugin-autostart，支持开关机自启。
-    - [x] **P0 网站追踪**: 已实现 Chrome/Edge 扩展 (Seedo Helper) + 本地 HTTP 聚合架构。
-    - [ ] **P4 目标追踪**: (Planned)
+    - [x] **Core**: Tauri 2 + React Monorepo 架构
+    - [x] **Backend**: Rust 采集器 + SQLite 存储
+    - [x] **P0 行为证据链**: 应用/窗口/URL 完整追踪 (Auto-Media 增强)
+    - [x] **P0 导出中心**: 支持 CSV/JSON/Markdown 导出 (v4.3)
+    - [x] **P0 网站追踪**: Chrome/Edge 精确 URL 采集
+    - [x] **P1 国际化**: 中英文热切换
+    - [x] **P1 任务化归因**: 后端聚合引擎就绪 (Frontend Pending)
+    - [ ] **P2 本地/云端 AI 分析**: (Future)
 
 ---
 
 ## 🌟 核心信条
-1. **隐私至上**：数据 100% 留在本地（`data/*.json`），永不上传。
-2. **极低干扰**：Ghost Mode 设计，异步采集引擎，CPU 占用 < 1%。
+1. **证据优先**：记录尽可能真实、可核验的行为线索，避免凭空“猜测”。
+2. **可控交付**：数据默认本地，通过“导出”将价值交还给用户；AI 只是可选的增强。
 3. **分形文档**：遵循 Antigravity Rules，文档与代码同步演进。
 
 ## 🛠️ 技术架构

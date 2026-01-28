@@ -8,6 +8,63 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use crate::db::{DbManager, Event};
 use chrono::DateTime;
+use rusqlite::{Connection, Result}; // [Added]
+
+pub fn upgrade_db(conn: &Connection) -> Result<()> {
+    let version: i32 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    
+    // Version 2: Seedo v4.3 features (metadata + segments + rules)
+    if version < 2 {
+        println!("[Database] Upgrading to version 2 (v4.3 Schema)...");
+        
+        // 1. Add metadata to events (Ignore error if exists)
+        let _ = conn.execute("ALTER TABLE events ADD COLUMN metadata TEXT", []);
+        
+        // 2. Create new tables
+        conn.execute_batch(r#"
+            CREATE TABLE IF NOT EXISTS segments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                start_ts INTEGER NOT NULL,
+                end_ts INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                category_id TEXT,
+                confidence REAL DEFAULT 1.0,
+                attribution_rule TEXT,
+                created_at INTEGER DEFAULT (cast(strftime('%s','now') as int))
+            );
+            
+            CREATE INDEX IF NOT EXISTS idx_segments_start_ts ON segments(start_ts DESC);
+            CREATE INDEX IF NOT EXISTS idx_segments_category ON segments(category_id, start_ts DESC);
+            
+            CREATE TABLE IF NOT EXISTS segment_events (
+                segment_id INTEGER NOT NULL,
+                event_id INTEGER NOT NULL,
+                PRIMARY KEY (segment_id, event_id),
+                FOREIGN KEY (segment_id) REFERENCES segments(id) ON DELETE CASCADE,
+                FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE
+            );
+            
+            CREATE TABLE IF NOT EXISTS task_rules (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                rule_type TEXT NOT NULL,
+                pattern TEXT NOT NULL,
+                task_title TEXT NOT NULL,
+                category_id TEXT,
+                priority INTEGER DEFAULT 0,
+                created_by TEXT DEFAULT 'user',
+                created_at INTEGER DEFAULT (cast(strftime('%s','now') as int))
+            );
+            
+            CREATE INDEX IF NOT EXISTS idx_task_rules_pattern ON task_rules(pattern, priority DESC);
+            
+            PRAGMA user_version = 2;
+        "#)?;
+        
+        println!("[Database] Upgrade to version 2 successful.");
+    }
+    
+    Ok(())
+}
 
 pub fn check_and_migrate_legacy_data(db: &DbManager) {
     // Look for data/db.json relative to the app execution path

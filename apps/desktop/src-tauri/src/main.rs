@@ -15,10 +15,12 @@ mod windows_api;
 mod migration;
 mod icon;
 mod http_server; // [NEW]
+mod export; // [NEW] v4.3
 
 use crate::db::DbManager;
 use crate::collector::start_collector;
 use crate::http_server::BrowserState; // [NEW]
+use crate::export::{ExportFormat, ExportLevel}; // [NEW]
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, TrayIconBuilder, TrayIconEvent},
@@ -136,6 +138,34 @@ fn submit_offline_activity(state: State<AppState>, start_ts: i64, duration_secs:
     }
 }
 
+// [NEW] v4.3 Aggregation
+#[tauri::command]
+fn get_segments(state: State<AppState>, start_ts: i64, end_ts: i64) -> Result<Vec<db::Segment>, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.aggregate_segments(start_ts, end_ts).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn export_data(
+    state: State<AppState>, 
+    start_ts: i64, 
+    end_ts: i64, 
+    level: ExportLevel, 
+    format: ExportFormat, 
+    redact: bool
+) -> Result<String, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        crate::export::export_data(manager, start_ts, end_ts, level, format, redact)
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState { db: Arc::new(Mutex::new(None)) })
@@ -210,6 +240,8 @@ fn main() {
             get_heatmap_data,
 
             submit_offline_activity,
+            get_segments,
+            export_data,
             icon::get_app_icon
         ])
         .run(tauri::generate_context!())
