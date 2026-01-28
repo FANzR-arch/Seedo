@@ -246,15 +246,35 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
         let transformX, transformY;
 
         if (isRight) {
-            transformX = '10px';  // 向右偏移
+            // 尝试向右 (W=140, Gap=15)
+            if (mouseX + 155 > chartWidth) {
+                transformX = 'calc(-100% - 15px)';
+            } else {
+                transformX = '15px';
+            }
         } else {
-            transformX = 'calc(-100% - 10px)';  // 向左偏移
+            // 尝试向左
+            if (mouseX - 155 < 0) {
+                transformX = '15px';
+            } else {
+                transformX = 'calc(-100% - 15px)';
+            }
         }
 
         if (isBottom) {
-            transformY = '10px';  // 向下偏移
+            // 尝试向下 (H=50, Gap=15, ChartH=280)
+            if (mouseY + 65 > 280) {
+                transformY = 'calc(-100% - 15px)';
+            } else {
+                transformY = '15px';
+            }
         } else {
-            transformY = 'calc(-100% - 10px)';  // 向上偏移
+            // 尝试向上
+            if (mouseY - 65 < 0) {
+                transformY = '15px';
+            } else {
+                transformY = 'calc(-100% - 15px)';
+            }
         }
 
         // Tooltip 样式 - 使用鼠标坐标

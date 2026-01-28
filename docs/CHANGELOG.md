@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.4.0] - Planned
+### Added
+- **Smart Review (智能复盘)**: 引入 "Plan vs. Actual" 闭环机制。
+- **Daily Intent**: 支持输入“每日意图”，与实际行为进行对比。
+- **Auto-Categorization**: 基于规则引擎的自动归类系统，支持“越用越准”的即时纠错。
+- **AI Prompter**: 一键生成“复盘 Prompt”，支持手动分析。
+
 ## [4.2.0] - 2026-01-23
 ### Added
 - **Internationalization (i18n)**: 实现了全量多语言适配，支持中英文一键切换。
