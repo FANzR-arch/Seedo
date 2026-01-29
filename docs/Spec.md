@@ -1,107 +1,73 @@
-# Technical Specification (Spec)
+# 技术规格说明书 (Spec): 智能分类重构
 
-> **Version**: 4.4 (Smart Review)
-> **Status**: Draft
-> **Updated**: 2026-01-28
+## 1. 技术栈选择
+- **Frontend**: React + Vite (维持现状)
+- **Backend**: Rust (Tauri) (维持现状)
+- **Database**: SQLite (维持现状)
 
-## 1. 数据库概要 (Database Schema)
+## 2. 数据库设计变更 (Database Schema)
 
-### 1.1 新增表：`daily_plans`
-存储用户的每日意图。
+### 2.1 `attribution_rules` (归因规则表)
+简化原有设计，专注于“进程名 -> 分类ID”的直接映射。
+
 ```sql
-CREATE TABLE daily_plans (
-    id TEXT PRIMARY KEY,          -- UUID
-    date TEXT NOT NULL UNIQUE,    -- YYYY-MM-DD
-    content TEXT,                 -- 用户输入的 Markdown 文本
-    status TEXT DEFAULT 'active', -- active, archived
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-```
-
-### 1.2 新增表：`attribution_rules`
-存储归因规则，实现“越用越准”。
-```sql
-CREATE TABLE attribution_rules (
-    id TEXT PRIMARY KEY,
-    name TEXT NOT NULL,           -- 规则名称 (e.g., "VSCode Project A")
-    category TEXT NOT NULL,       -- 归属分类 (e.g., "Development", "Design")
-    priority INTEGER DEFAULT 0,   -- 优先级 (数字越大越优先)
-    
-    -- 匹配条件 (JSON)
-    -- 格式: { "app_name": "Code", "title_keyword": "Seedo", "url_keyword": null }
-    match_criteria TEXT NOT NULL, 
-    
-    is_system BOOLEAN DEFAULT 0,  -- 是否系统预设
+CREATE TABLE IF NOT EXISTS attribution_rules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    process_name TEXT NOT NULL UNIQUE, -- 核心匹配字段，如 "chrome.exe"
+    category_id TEXT NOT NULL,         -- 关联 categories 表
+    is_user_defined BOOLEAN DEFAULT 1, -- 1=用户手动, 0=系统预设
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 ```
 
-### 1.3 字段扩展：`activity_logs`
-不做硬性 Schema 变更，而是通过 Runtime Join 或 View 关联规则。
-*(考虑到性能，暂不给 log 表加 category 字段，而是查询时动态计算，或者每日归档时计算 snapshot)*
+### 2.2 预设数据 (Preset Data)
+系统启动或初始化时，应检查并注入常见应用的默认规则（`is_user_defined = 0`），且**不覆盖用户已修改的规则**（`ON CONFLICT DO NOTHING`）。
 
----
+## 3. 接口规范 (Tauri Commands)
 
-## 2. 接口设计 (API / IPC)
+### 3.1 `set_process_category` (核心/新增)
+- **输入**: `process_name: String`, `category_id: String`
+- **逻辑**:
+  1. **Upsert Rule**: 插入或更新 `attribution_rules` 表。如果存在记录，更新 `category_id` 并设 `is_user_defined = 1`。
+  2. **Recalculate History**: 执行批量更新 SQL：
+     ```sql
+     UPDATE activities 
+     SET category = ? 
+     WHERE process_name = ?; -- 注意：activities表中字段可能叫 category 或 category_id，需核对代码
+     ```
+  3. **Return**: 成功/失败。
 
-### 2.1 每日意图管理
-- `get_daily_plan(date: string) -> Plan | null`
-- `save_daily_plan(date: string, content: string) -> Plan`
+### 3.2 `get_uncategorized_processes` (辅助)
+- **输入**: 无
+- **逻辑**: 查询 `activities` 表中 `category` 为 'uncategorized' 或空的去重进程名列表，用于可能的“待办处理”界面。
 
-### 2.2 规则与归类
-- `get_rules() -> Rule[]`
-- `create_rule(criteria: RuleCriteria, category: string) -> Rule`
-- `update_rule(id: string, updates: Partial<Rule>) -> Rule`
-- `delete_rule(id: string) -> void`
+### 3.3 `auto_classify_activity` (后端内部函数)
+- **时机**: 在监听器捕获到新活动写入 DB 前调用。
+- **逻辑**:
+  1. 查询 `attribution_rules` 匹配 `process_name`。
+  2. 若命中 -> 使用对应 `category_id`。
+  3. 若未命中 -> 标记为 `uncategorized`。
 
-### 2.3 核心统计增强
-- `get_stats_with_attribution(date: string)`
-  - **逻辑**：
-    1. 拉取当日原始 `activity_logs`。
-    2. 拉取所有 `attribution_rules` (按 priority 降序)。
-    3. 内存中遍历 logs，匹配第一条命中的 Rule。
-    4. 未命中的归为 "Uncategorized" 或按默认 App 类型归类。
-    5. 返回聚合后的 `CategoryStats`。
+## 4. 前端组件变更
 
----
+### 4.1 `Dashboard / ActivityList`
+- **新增 ContextMenu**:
+  - `RightClick` on row -> `Set Category` -> Submenu `[Category List]`.
+  - 点击后调用 `set_process_category`。
+  - 调用成功后触发 `onRefresh` 刷新列表数据。
 
-## 3. 模块设计
+### 4.2 `CategoryManager`
+- **简化**:
+  - 移除 `RuleManager` 弹窗中关于“优先级”、“正则匹配”等复杂表单。
+  - 仅保留基础分类 CRUD。
+  - (可选) 展示“该分类下关联的应用”简单列表。
 
-### 3.1 自动归类引擎 (Auto-Categorizer)
-- **位置**：Rust Core (Backend)
-- **时机**：
-  - 查询统计时实时计算 (Real-time aggregation)。
-  - *优点*：修改规则后，刷新页面立即生效，无须重跑批处理。
-  - *风险*：若当日 Log 量极大 (>10k)，需评估性能。若慢则引入 Cache。
+## 5. 迁移计划
+- **Phase 1**: 后端实现 `set_process_category` 及历史重算逻辑。
+- **Phase 2**: 后端注入内置预设库 (Preset Library)。
+- **Phase 3**: 前端 `ActivityList` 增加右键菜单功能。
+- **Phase 4**: 清理 `CategoryManager` 旧代码。
 
-### 3.2 AI Prompt 生成器 (Prompt Builder)
-- **位置**：Frontend (React)
-- **逻辑**：
-  - Template String 注入数据：
-    ```javascript
-    const prompt = `
-    我是 Seedo 用户，这是我今天的记录：
-    【今日意图】
-    ${plan.content}
-
-    【实际投入】
-    - ${stats.topCategory1}: ${stats.duration1}
-    - ${stats.topCategory2}: ${stats.duration2}
-    ...
-    
-    请像一位温和的效率教练一样，对比我的意图和实际情况，给出 3 点简短的总结与建议。
-    `;
-    ```
-
----
-
-## 4. 迁移策略
-- **数据迁移**：`scripts/migrate_v4.4.sql` 创建新表。
-- **预设规则初始化**：首次启动时，写入一套通用的 System Rules。
-
----
-
-## 5. 测试计划
-- **Unit Test**: 测试 Rule Matcher 的匹配逻辑（正则/包含/完全匹配）。
-- **Integration Test**: 模拟一天 Logs，应用规则，验证聚合结果准确性。
+## 6. 验证与测试
+- **Test Case 1**: 对已存在的 "Notepad.exe" (Uncategorized) 执行 Set Category -> Work。检查 DB 中旧记录是否变为 Work。
+- **Test Case 2**: 新打开 Notepad.exe，应自动被记为 Work。

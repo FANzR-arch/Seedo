@@ -26,7 +26,9 @@ const Modal = ({ isOpen, onClose, title, children, style = {}, showCloseIcon = t
                         position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
                         backgroundColor: 'rgba(0,0,0,0.5)',
                         zIndex: 2000,
-                        display: 'flex', alignItems: 'center', justifyContent: 'center'
+                        display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
+                        overflowY: 'auto',
+                        padding: '40px 20px'
                     }}
                     onClick={onClose}
                 >

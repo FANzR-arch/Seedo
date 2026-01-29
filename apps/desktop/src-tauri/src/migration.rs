@@ -8,7 +8,8 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use crate::db::{DbManager, Event};
 use chrono::DateTime;
-use rusqlite::{Connection, Result}; // [Added]
+use rusqlite::{Connection, Result, params}; // [Updated]
+use std::collections::HashMap; // [Added]
 
 pub fn upgrade_db(conn: &Connection) -> Result<()> {
     let version: i32 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
@@ -93,7 +94,84 @@ pub fn upgrade_db(conn: &Connection) -> Result<()> {
         let _ = conn.execute("PRAGMA user_version = 3", []); 
         println!("[Database] Upgrade to version 3 successful.");
     }
-    
+
+    // Version 4: Seedo v4.5 Refactor (Smart Attribution)
+    if version < 4 {
+        println!("[Database] Upgrading to version 4 (v4.5 Schema)...");
+        
+        // Add is_user_defined to category_rules
+        // Default to 1 (true) for existing rules as they were likely created by user
+        let _ = conn.execute("ALTER TABLE category_rules ADD COLUMN is_user_defined INTEGER DEFAULT 1", []);
+        
+        // Clear old attribution_rules table if it exists as we are moving to category_rules
+        let _ = conn.execute("DROP TABLE IF EXISTS attribution_rules", []);
+
+        let _ = conn.execute("PRAGMA user_version = 4", []);
+        println!("[Database] Upgrade to version 4 successful.");
+    }
+
+
+
+    // Version 5: Merge Duplicate Categories (Fix for "Dev" vs "开发" IDs)
+    if version < 5 {
+        println!("[Database] Upgrading to version 5 (Merge Duplicate Categories)...");
+        
+        // 1. Find duplicates by name
+        let mut stmt = conn.prepare("SELECT id, name FROM categories")?;
+        let rows = stmt.query_map([], |row| {
+             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+        })?;
+        
+        let mut name_map: HashMap<String, Vec<String>> = HashMap::new();
+        for r in rows.filter_map(|r| r.ok()) {
+            name_map.entry(r.1).or_default().push(r.0);
+        }
+        
+        for (name, ids) in name_map {
+            if ids.len() > 1 {
+                println!("[Migration] Found duplicates for category '{}': {:?}", name, ids);
+                // Strategy: Keep legacy English IDs if present, otherwise first one.
+                let legacy_ids = vec!["Dev", "Work", "Social", "Entertainment", "Other", "Unclassified"];
+                
+                let mut target_id = ids[0].clone();
+                for id in &ids {
+                    // Bias towards legacy IDs (likely existing user data)
+                    if legacy_ids.contains(&id.as_str()) {
+                        target_id = id.clone();
+                        break;
+                    }
+                    // Or bias towards IDs that are NOT the Chinese Name (implying custom ID)
+                    if id != &name {
+                         target_id = id.clone();
+                    }
+                }
+                
+                // Merge others into target_id
+                for id in ids {
+                    if id != target_id {
+                        println!("[Migration] Merging '{}' (delete) -> '{}' (keep)", id, target_id);
+                        
+                        // 1. Reassign rules
+                        conn.execute("UPDATE category_rules SET category_id = ?1 WHERE category_id = ?2", 
+                            params![target_id, id])?;
+
+                        // 2. Reassign segments (if any exist using old ID)
+                        // Note: segments table might use category_id
+                        let _ = conn.execute("UPDATE segments SET category_id = ?1 WHERE category_id = ?2", 
+                            params![target_id, id]);
+                        
+                        // 3. Delete category
+                        conn.execute("DELETE FROM categories WHERE id = ?1", 
+                            params![id])?;
+                    }
+                }
+            }
+        }
+        
+        let _ = conn.execute("PRAGMA user_version = 5", []);
+        println!("[Database] Upgrade to version 5 successful.");
+    }
+
     Ok(())
 }
 

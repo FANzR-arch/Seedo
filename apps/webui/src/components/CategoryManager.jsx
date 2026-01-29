@@ -1,30 +1,34 @@
 /*
 [INPUT]  ：t (翻译字典), onUpdate (父组件回调函数)
 [OUTPUT] ：分类管理界面，支持分类的增删改操作
-[POS]    ：设置页面的子组件，通过 IPC 与主进程通信保存分类配置
-[DECISION]：使用本地状态管理，仅在保存时同步到数据库，减少频繁 IPC 调用
+[POS]    ：设置页面的子组件，与主进程通信保存分类并同步归属 rules
+[DECISION]：集成 emoji-picker-react 以提供更全面的图标选择，并修复了弹出层导致的布局变形问题。
 */
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, Edit2, List, Zap } from 'lucide-react';
+import { Plus, Trash2, List, Zap, X, Search, Image as ImageIcon, Smile, Upload } from 'lucide-react';
+import EmojiPicker, { Theme as EmojiTheme } from 'emoji-picker-react';
 import { UIcolor } from '../UIcolor';
 import Modal from './ui/Modal';
-import RuleManager from './RuleManager';
 import { tauriAPI } from '../tauriAPI';
 
-
-const EMOJI_LIST = [
-    '📅', '✅', '❌', '⏰', '🛌', '🧘', '🍳', '🧹',
-    '💻', '⌨️', '🖱️', '🧠', '💼', '📈', '🔧', '🛠️', '🐛', '🚀',
-    '📚', '🎓', '✏️', '📝', '🔬', '🎨', '🎵',
-    '🎮', '🕹️', '🎲', '🎬', '🍿', '🎧', '📷', '🚲', '🏋️', '⚽',
-    '💰', '🛒', '🎁', '📦', '🏠', '🚗', '✈️', '🌍',
-    '💡', '🔥', '⭐', '❤️', '⚠️', '🔒', '🔑', '🌈'
+const COLORS = [
+    '#4ECDC4', // Seedo Green
+    '#CC7A73', // Seedo Red
+    '#8E9CB0', // Seedo Blue
+    '#D9C688', // Seedo Gold
+    '#B5AEC4', // Seedo Purple
+    '#D1E3ED', // Muted Sky
+    '#D1EDE1', // Soft Mint
+    '#EDD1D1', // Dusty Rose
+    '#F2E7C3', // Pale Gold
+    '#E1D1ED', // Lavender
+    '#E8D5C4', // Soft Clay
+    '#FFFFFF'  // Pure White
 ];
 
 const CategoryManager = ({ t, onUpdate }) => {
-    // const [activeTab, setActiveTab] = useState('categories'); // REMOVED: Redundant
-    // const [showRulesModal, setShowRulesModal] = useState(false); // REMOVED: Redundant
     const [categories, setCategories] = useState([]);
+    const [allRules, setAllRules] = useState([]);
     const [isEditing, setIsEditing] = useState(null); // ID of category being edited
     const [newCategory, setNewCategory] = useState({
         name: '',
@@ -32,13 +36,23 @@ const CategoryManager = ({ t, onUpdate }) => {
         iconImage: null,
         description: '',
         iconType: 'emoji', // 'image', 'emoji'
-        iconValue: '📦'    // Default emoji
+        iconValue: '📦',
+        keywords: '' // Comma separated string for rules
     });
     const [showAdd, setShowAdd] = useState(false);
     const [showEmojiPicker, setShowEmojiPicker] = useState(false);
-    const [selectedCategoryForRule, setSelectedCategoryForRule] = useState(null); // Which category id's rules to manage
 
-    // Helper to read file as base64
+    useEffect(() => {
+        loadData();
+    }, []);
+
+    const loadData = async () => {
+        const catData = await tauriAPI.getCategories();
+        const ruleData = await tauriAPI.getAttributionRules();
+        setCategories(catData || []);
+        setAllRules(ruleData || []);
+    };
+
     const handleImageUpload = (e) => {
         const file = e.target.files[0];
         if (file) {
@@ -49,82 +63,39 @@ const CategoryManager = ({ t, onUpdate }) => {
                     iconImage: reader.result,
                     iconType: 'image'
                 }));
+                setShowEmojiPicker(false);
             };
             reader.readAsDataURL(file);
         }
     };
 
-    useEffect(() => {
-        loadCategories();
-    }, []);
-
-    const loadCategories = async () => {
-        const data = await tauriAPI.getCategories();
-        setCategories(data || []);
-    };
-
-    const handleSave = async (updatedList) => {
-        await tauriAPI.saveCategories(updatedList);
-        setCategories(updatedList);
-        if (onUpdate) onUpdate(); // Trigger parent refresh
-    };
-
-    const saveCategory = async () => {
-        if (!newCategory.name) return;
-
-        let id = isEditing;
-        if (!id) {
-            id = newCategory.name.toLowerCase().replace(/\s+/g, '_');
-        }
-
-        let newList;
-        if (isEditing) {
-            // Update existing
-            newList = categories.map(c => c.id === id ? { ...c, ...newCategory, id } : c);
-        } else {
-            // Create new (prevent duplicate ID)
-            if (categories.some(c => c.id === id)) {
-                alert(t.categoryExists || 'Category already exists!');
-                return;
-            }
-            newList = [...categories, { ...newCategory, id }];
-        }
-
-        await handleSave(newList);
-        resetForm();
-    };
-
     const resetForm = () => {
-        setNewCategory({ name: '', color: UIcolor.基础色.绿.主, iconImage: null, description: '', iconType: 'emoji', iconValue: '📦' });
+        setNewCategory({
+            name: '',
+            color: UIcolor.基础色.绿.主,
+            iconImage: null,
+            description: '',
+            iconType: 'emoji',
+            iconValue: '📦',
+            keywords: ''
+        });
         setIsEditing(null);
         setShowAdd(false);
         setShowEmojiPicker(false);
-        setSelectedCategoryForRule(null);
-    };
-
-    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-    const [itemToDelete, setItemToDelete] = useState(null);
-
-    const deleteCategory = async (id) => {
-        setItemToDelete(id);
-        setShowDeleteConfirm(true);
-    };
-
-    const confirmDelete = async () => {
-        if (itemToDelete) {
-            const newList = categories.filter(c => c.id !== itemToDelete);
-            await handleSave(newList);
-            setShowDeleteConfirm(false);
-            setItemToDelete(null);
-        }
-    };
-
-    const handleContextMenu = (e, cat) => {
-        e.preventDefault();
-        openEditModal(cat);
     };
 
     const openEditModal = (cat) => {
+        // Extract keywords from current rules for this category
+        const catRules = allRules.filter(r => r.category === cat.id);
+        const keywords = catRules.map(r => {
+            try {
+                const c = JSON.parse(r.match_criteria);
+                return c.keyword || c.process_name || '';
+            } catch (e) {
+                return r.match_criteria;
+            }
+        }).filter(k => k).join(', ');
+
         setIsEditing(cat.id);
         setNewCategory({
             name: cat.name,
@@ -132,307 +103,382 @@ const CategoryManager = ({ t, onUpdate }) => {
             iconImage: cat.iconImage,
             description: cat.description || '',
             iconType: cat.iconType || (cat.iconImage ? 'image' : 'emoji'),
-            iconValue: cat.iconValue || '📦'
+            iconValue: cat.iconValue || '📦',
+            keywords: keywords
         });
         setShowAdd(true);
     };
 
-    const COLORS = [
-        '#ffadad', '#ffd6a5', '#fdffb6', '#caffbf', '#9bf6ff', '#a0c4ff', '#bdb2ff', '#ffc6ff',
-        '#fcd5ce', '#e2ece9', '#dfe7fd', '#fde2e4', '#fff1e6', '#eae4e9', '#bee1e6', '#e63946',
-        '#f4a261', '#2a9d8f', '#264653', '#e9c46a'
-    ];
-    const PRESET_ICONS = ['Box', 'Briefcase', 'Code', 'Coffee', 'Gamepad2', 'Headphones', 'BookOpen', 'Zap'];
+    const saveCategory = async () => {
+        if (!newCategory.name) return;
 
-    // Icon Rendering Helper
-    const renderIcon = (cat) => {
+        let id = isEditing;
+        if (!id) {
+            // Generate simple ID for new category
+            id = newCategory.name.toLowerCase().replace(/\s+/g, '_');
+        }
+
+        // 1. Save Primary Category Data
+        let newList;
+        if (isEditing) {
+            newList = categories.map(c => c.id === id ? { ...c, ...newCategory, id } : c);
+        } else {
+            if (categories.some(c => c.id === id)) {
+                alert(t.categoryExists || 'Category already exists!');
+                return;
+            }
+            newList = [...categories, { ...newCategory, id }];
+        }
+        await tauriAPI.saveCategories(newList);
+
+        // 2. Sync Keywords with Attribution Rules
+        const newKeywords = newCategory.keywords.split(',').map(k => k.trim()).filter(k => k);
+        const oldCatRules = allRules.filter(r => r.category === id);
+
+        // Identify rules to delete
+        for (const rule of oldCatRules) {
+            let kw = '';
+            try {
+                const c = JSON.parse(rule.match_criteria);
+                kw = c.keyword || c.process_name || '';
+            } catch (e) { }
+            if (!newKeywords.includes(kw)) {
+                await tauriAPI.deleteRule(rule.id);
+            }
+        }
+
+        // Identify and create new rules
+        for (const kw of newKeywords) {
+            const exists = oldCatRules.some(r => {
+                try {
+                    const c = JSON.parse(r.match_criteria);
+                    return (c.keyword || c.process_name) === kw;
+                } catch (e) { return false; }
+            });
+
+            if (!exists) {
+                const criteria = JSON.stringify({ keyword: kw });
+                await tauriAPI.createRule(`${newCategory.name} - ${kw}`, id, 0, criteria);
+            }
+        }
+
+        await loadData();
+        if (onUpdate) onUpdate();
+        resetForm();
+    };
+
+    const deleteCategory = async (id) => {
+        if (confirm(t.deleteConfirmDesc || 'Are you sure you want to delete this category?')) {
+            const newList = categories.filter(c => c.id !== id);
+            // Also delete associated rules (optional, but cleaner)
+            const catRules = allRules.filter(r => r.category === id);
+            for (const rule of catRules) {
+                await tauriAPI.deleteRule(rule.id);
+            }
+            await tauriAPI.saveCategories(newList);
+            await loadData();
+            if (onUpdate) onUpdate();
+        }
+    };
+
+    const renderIcon = (cat, size = '1.2rem') => {
         if (cat.iconType === 'image' && cat.iconImage) {
             return <img src={cat.iconImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />;
         }
-        // For 'emoji' or 'preset' (if preset was implemented as text/emoji)
-        return <span style={{ fontSize: '1.2rem' }}>{cat.iconValue || '📦'}</span>;
+        return <span style={{ fontSize: size }}>{cat.iconValue || '📦'}</span>;
     };
 
     return (
-        <div style={{ padding: '24px' }}>
-            {/* Header / Tabs */}
-            <div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', marginBottom: '32px' }}>
-                <h2 style={{ fontWeight: 800, fontSize: '1.5rem', display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <List size={28} />
-                    {t.categories || 'Category Management'}
-                </h2>
-            </div>
+        <div style={{ padding: '32px' }}>
+            {/* Category Cards List - Grid */}
+            <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                gap: '24px'
+            }}>
+                {categories.map(cat => (
+                    <div
+                        key={cat.id}
+                        className="brutalist-card"
+                        onClick={() => openEditModal(cat)}
+                        style={{
+                            padding: '20px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '16px',
+                            cursor: 'pointer',
+                            transition: 'all 0.1s ease',
+                            background: '#fff',
+                            position: 'relative',
+                            minHeight: '80px'
+                        }}
+                    >
+                        {/* 1. Color Block */}
+                        <div style={{
+                            width: 16, height: 16,
+                            background: cat.color,
+                            border: `2px solid ${UIcolor.基础色.纯黑}`,
+                            flexShrink: 0
+                        }}></div>
 
-            {/* Per-Category Rules Modal */}
-            <Modal
-                isOpen={!!selectedCategoryForRule}
-                onClose={() => setSelectedCategoryForRule(null)}
-                title={`${t.smartRules || "Smart Rules"}: ${categories.find(c => c.id === selectedCategoryForRule)?.name}`}
-                style={{ width: '600px', maxHeight: '85vh', overflowY: 'auto' }}
-            >
-                {selectedCategoryForRule && (
-                    <RuleManager t={t} categories={categories} filterCategory={selectedCategoryForRule} />
-                )}
-            </Modal>
-
-            <>
-                {/* Edit/Add Category Modal ... (Existing) */}
-                <Modal
-                    isOpen={showAdd}
-                    onClose={resetForm}
-                    title={isEditing ? (t.editCategory || 'Edit Category') : (t.newCategory || 'New Category')}
-                    style={{
-                        background: newCategory.color, // Dynamic Background
-                        width: '400px',
-                        transition: 'background 0.3s ease'
-                    }}
-                >
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                        {/* ... form content ... */}
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                            <input
-                                type="text"
-                                placeholder={t.categoryName || "Category Name"}
-                                value={newCategory.name}
-                                onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
-                                style={{
-                                    width: '100%',
-                                    padding: '12px',
-                                    border: `2px solid ${UIcolor.基础色.纯黑}`,
-                                    borderRadius: '8px',
-                                    fontWeight: 800,
-                                    fontSize: '1.1rem',
-                                    background: 'rgba(255,255,255,0.5)'
-                                }}
-                            />
+                        {/* 2. Icon */}
+                        <div style={{
+                            width: 40, height: 40,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            background: '#f0f0f0',
+                            border: `2px solid ${UIcolor.基础色.纯黑}`,
+                            flexShrink: 0
+                        }}>
+                            {renderIcon(cat, '1.4rem')}
                         </div>
 
-                        {/* Color Picker */}
-                        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                        {/* 3. Name */}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                            <div className="text-ellipsis" style={{ fontWeight: 800, fontSize: '1.1rem' }}>{cat.name}</div>
+                            {cat.description && (
+                                <div className="text-ellipsis" style={{ fontSize: '0.75rem', opacity: 0.6, fontWeight: 600 }}>{cat.description}</div>
+                            )}
+                        </div>
+
+                        {/* 4. Delete Action */}
+                        <button
+                            onClick={(e) => { e.stopPropagation(); deleteCategory(cat.id); }}
+                            style={{
+                                width: 32, height: 32,
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                background: '#fff',
+                                border: `2px solid ${UIcolor.基础色.纯黑}`,
+                                cursor: 'pointer',
+                                color: '#E64A2E',
+                                flexShrink: 0
+                            }}
+                        >
+                            <Trash2 size={16} />
+                        </button>
+                    </div>
+                ))}
+
+                {/* New Category Card Button */}
+                <div
+                    className="brutalist-card"
+                    onClick={() => { resetForm(); setShowAdd(true); }}
+                    style={{
+                        padding: '20px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '12px',
+                        cursor: 'pointer',
+                        background: 'rgba(0,0,0,0.02)',
+                        border: `2px dashed ${UIcolor.基础色.纯黑}`,
+                        boxShadow: 'none',
+                        minHeight: '80px'
+                    }}
+                >
+                    <Plus size={24} />
+                    <span style={{ fontWeight: 800 }}>{t.addCategory || '新建分类'}</span>
+                </div>
+            </div>
+
+            {categories.length === 0 && (
+                <div style={{ textAlign: 'center', padding: '60px', borderRadius: '12px', border: '2px dashed #ccc', opacity: 0.5, marginTop: '20px' }}>
+                    {t.noData || 'No Categories Found'}
+                </div>
+            )}
+
+            {/* Redesigned Edit/Add Category Modal */}
+            <Modal
+                isOpen={showAdd}
+                onClose={resetForm}
+                title={isEditing ? (t.editCategory || '编辑分类') : (t.newCategory || '添加分类')}
+                style={{
+                    width: '550px',
+                    padding: '30px',
+                    background: newCategory.color,
+                    transition: 'background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+                    overflow: 'visible'
+                }}
+            >
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+                    {/* Name Input */}
+                    <input
+                        type="text"
+                        placeholder={t.categoryName || "分类名称"}
+                        value={newCategory.name}
+                        onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
+                        style={{
+                            width: '100%',
+                            padding: '16px',
+                            border: `2px solid ${UIcolor.基础色.纯黑}`,
+                            fontWeight: 800,
+                            fontSize: '1.4rem',
+                            background: 'rgba(255, 255, 255, 0.9)',
+                            outline: 'none',
+                            boxShadow: '4px 4px 0 rgba(0,0,0,0.1)'
+                        }}
+                    />
+
+                    {/* Description Input */}
+                    <input
+                        type="text"
+                        placeholder={t.description || "描述 (可选)"}
+                        value={newCategory.description}
+                        onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
+                        style={{
+                            width: '100%',
+                            padding: '12px 16px',
+                            border: `2px solid ${UIcolor.基础色.纯黑}`,
+                            fontWeight: 600,
+                            fontSize: '1rem',
+                            background: 'rgba(255, 255, 255, 0.8)',
+                            outline: 'none',
+                            color: '#4b5563',
+                            boxShadow: '4px 4px 0 rgba(0,0,0,0.05)'
+                        }}
+                    />
+
+                    {/* Icon & Color Selection Row */}
+                    <div style={{ display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
+                        {/* Left: Icon Selector */}
+                        <div style={{ position: 'relative', flexShrink: 0 }}>
+                            <div
+                                onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                                style={{
+                                    width: 80, height: 80,
+                                    background: '#fff',
+                                    border: `2px solid ${UIcolor.基础色.纯黑}`,
+                                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                    cursor: 'pointer',
+                                    fontSize: '2.5rem',
+                                    boxShadow: '4px 4px 0 rgba(0,0,0,0.1)',
+                                    transition: 'all 0.1s ease',
+                                    position: 'relative'
+                                }}
+                                onMouseEnter={(e) => e.currentTarget.style.transform = 'translate(-2px, -2px)'}
+                                onMouseLeave={(e) => e.currentTarget.style.transform = 'translate(0, 0)'}
+                            >
+                                {renderIcon(newCategory, '2.5rem')}
+                            </div>
+
+                            {/* Emoji Picker Dropdown */}
+                            {showEmojiPicker && (
+                                <>
+                                    <div
+                                        style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99 }}
+                                        onClick={() => setShowEmojiPicker(false)}
+                                    />
+                                    <div style={{
+                                        position: 'absolute', top: 0, left: '95px', zIndex: 100,
+                                        background: '#fff', border: `2px solid ${UIcolor.基础色.纯黑}`,
+                                        boxShadow: '10px 10px 0 rgba(0,0,0,0.3)',
+                                        animation: 'fadeIn 0.2s ease',
+                                        width: '320px'
+                                    }}>
+                                        <EmojiPicker
+                                            onEmojiClick={(emojiData) => {
+                                                setNewCategory({ ...newCategory, iconType: 'emoji', iconValue: emojiData.emoji });
+                                                setShowEmojiPicker(false);
+                                            }}
+                                            width="100%"
+                                            height={350}
+                                            previewConfig={{ showPreview: false }}
+                                            skinTonesDisabled
+                                            searchPlaceholder={t.searchEmoji || "搜索图标..."}
+                                            theme={EmojiTheme.LIGHT}
+                                        />
+                                        <label style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            gap: '8px',
+                                            padding: '10px',
+                                            borderTop: `2px solid ${UIcolor.基础色.纯黑}`,
+                                            fontSize: '0.85rem',
+                                            cursor: 'pointer',
+                                            fontWeight: 800,
+                                            background: '#f8fafc'
+                                        }}>
+                                            <Upload size={14} /> {t.uploadCustom || '上传自定义图片'}
+                                            <input type="file" accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} />
+                                        </label>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+
+                        {/* Right: Color Palette */}
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '12px', flex: 1, padding: '8px' }}>
                             {COLORS.map(c => (
-                                <button
+                                <div
                                     key={c}
                                     onClick={() => setNewCategory({ ...newCategory, color: c })}
                                     style={{
                                         width: 32, height: 32,
                                         borderRadius: '50%',
                                         background: c,
-                                        border: newCategory.color === c ? `2px solid ${UIcolor.基础色.纯黑}` : '2px solid rgba(0,0,0,0.1)',
+                                        border: newCategory.color === c ? `3px solid ${UIcolor.基础色.纯黑}` : '2px solid rgba(0,0,0,0.1)',
+                                        boxShadow: newCategory.color === c
+                                            ? `0 0 10px ${c}, inset 0 0 4px rgba(0,0,0,0.2)`
+                                            : 'inset 0 0 5px rgba(0,0,0,0.1)',
                                         cursor: 'pointer',
-                                        transform: newCategory.color === c ? 'scale(1.1)' : 'scale(1)',
-                                        transition: 'all 0.2s ease'
+                                        transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                                        transform: newCategory.color === c ? 'scale(1.25)' : 'scale(1)'
+                                    }}
+                                    onMouseEnter={(e) => {
+                                        if (newCategory.color !== c) e.currentTarget.style.transform = 'scale(1.15)';
+                                    }}
+                                    onMouseLeave={(e) => {
+                                        if (newCategory.color !== c) e.currentTarget.style.transform = 'scale(1)';
                                     }}
                                 />
                             ))}
                         </div>
+                    </div>
 
-                        {/* Description */}
-                        <input
-                            type="text"
-                            placeholder={t.description || "Description (Optional)"}
-                            value={newCategory.description}
-                            onChange={(e) => setNewCategory({ ...newCategory, description: e.target.value })}
+                    {/* Keywords Section */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#1f2937' }}>匹配关键词 (进程名)</div>
+                        <textarea
+                            placeholder="e.g. Code, Chrome, Spotify, ..."
+                            value={newCategory.keywords}
+                            onChange={(e) => setNewCategory({ ...newCategory, keywords: e.target.value })}
                             style={{
                                 width: '100%',
-                                padding: '10px 16px',
+                                height: '80px',
+                                padding: '12px',
                                 border: `2px solid ${UIcolor.基础色.纯黑}`,
-                                borderRadius: '0px',
-                                fontWeight: 600,
+                                background: 'rgba(255, 255, 255, 0.6)',
+                                fontWeight: 700,
                                 fontSize: '0.9rem',
                                 outline: 'none',
-                                background: 'rgba(255,255,255,0.5)'
+                                resize: 'none',
+                                boxShadow: 'inset 2px 2px 5px rgba(0,0,0,0.05)'
                             }}
                         />
-
-                        {/* Icon Selection */}
-                        <div className="brutalist-card" style={{ padding: '16px', background: 'rgba(255,255,255,0.4)', borderRadius: '8px' }}>
-                            <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                                <div style={{ display: 'flex', gap: '8px' }}>
-                                    <button
-                                        className="brutalist-btn"
-                                        style={{ padding: '6px 12px', fontSize: '0.8rem', background: newCategory.iconType === 'emoji' ? UIcolor.基础色.纯白 : 'transparent' }}
-                                        onClick={() => setNewCategory({ ...newCategory, iconType: 'emoji' })}
-                                    >
-                                        Emoji
-                                    </button>
-                                    <button
-                                        className="brutalist-btn"
-                                        style={{ padding: '6px 12px', fontSize: '0.8rem', background: newCategory.iconType === 'image' ? UIcolor.基础色.纯白 : 'transparent' }}
-                                        onClick={() => setNewCategory({ ...newCategory, iconType: 'image' })}
-                                    >
-                                        Image
-                                    </button>
-                                </div>
-                                <div style={{ flex: 1 }}>
-                                    {newCategory.iconType === 'emoji' ? (
-                                        <button
-                                            onClick={() => setShowEmojiPicker(!showEmojiPicker)}
-                                            style={{
-                                                width: '100%', padding: '8px', borderRadius: '6px', border: `2px solid ${UIcolor.基础色.纯黑}`,
-                                                textAlign: 'center', fontSize: '1.2rem', background: UIcolor.基础色.纯白,
-                                                cursor: 'pointer'
-                                            }}
-                                        >
-                                            {newCategory.iconValue || '📦'}
-                                        </button>
-                                    ) : (
-                                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                            <input id="icon-upload-modal" type="file" accept="image/*" onChange={handleImageUpload} style={{ display: 'none' }} />
-                                            <label htmlFor="icon-upload-modal" style={{ cursor: 'pointer', fontSize: '0.85rem', fontWeight: 700, textDecoration: 'underline' }}>{t.upload || 'Upload'}</label>
-                                            {newCategory.iconImage && <div style={{ width: 32, height: 32, borderRadius: 6, border: `2px solid ${UIcolor.基础色.纯黑}`, overflow: 'hidden' }}><img src={newCategory.iconImage} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /></div>}
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Actions */}
-                        <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '12px' }}>
-                            <button className="brutalist-btn" style={{ background: '#fff' }} onClick={resetForm}>{t.cancel || 'Cancel'}</button>
-                            <button className="brutalist-btn" onClick={saveCategory} style={{ background: UIcolor.基础色.纯黑, color: UIcolor.基础色.纯白 }}>{t.save || 'Save'}</button>
-                        </div>
                     </div>
-                </Modal>
 
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '24px' }}>
-                    {categories.map(cat => (
-                        <div
-                            key={cat.id}
-                            className="brutalist-card"
-                            style={{ padding: '20px', position: 'relative', minHeight: '130px', display: 'flex', flexDirection: 'column' }}
+                    {/* Action Bar */}
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '16px', marginTop: '10px' }}>
+                        <button
+                            className="brutalist-btn"
+                            style={{ background: 'rgba(0,0,0,0.2)', color: '#fff', border: '1px solid #000' }}
+                            onClick={resetForm}
                         >
-                            {/* Header: Icon + Name */}
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
-                                <div style={{
-                                    width: 36, height: 36,
-                                    borderRadius: '4px',
-                                    background: UIcolor.基础色.纯白,
-                                    border: `2px solid ${UIcolor.基础色.纯黑}`,
-                                    display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                }}>
-                                    {renderIcon(cat)}
-                                </div>
-                                <h3 style={{ fontWeight: 800, fontSize: '1.2rem' }}>{cat.name}</h3>
-                            </div>
-
-                            <p style={{ fontSize: '0.8rem', fontWeight: 600, opacity: 0.7, marginBottom: '20px', flex: 1 }}>{cat.description}</p>
-
-                            {/* Status Dot */}
-                            <div style={{
-                                width: 12, height: 12, borderRadius: '50%', background: cat.color, border: `2px solid ${UIcolor.基础色.纯黑}`,
-                                position: 'absolute', top: 12, right: 12
-                            }} />
-
-                            <div style={{ display: 'flex', gap: '10px', marginTop: 'auto' }}>
-                                <button
-                                    onClick={() => openEditModal(cat)}
-                                    style={{
-                                        flex: 1, padding: '8px', border: `2px solid ${UIcolor.基础色.纯黑}`, borderRadius: '4px',
-                                        background: UIcolor.基础色.纯白, fontWeight: 700, cursor: 'pointer', fontSize: '0.8rem'
-                                    }}
-                                >
-                                    {t.edit || 'Edit'}
-                                </button>
-                                <button
-                                    onClick={() => setSelectedCategoryForRule(cat.id)}
-                                    style={{
-                                        padding: '8px', border: `2px solid ${UIcolor.基础色.纯黑}`, borderRadius: '4px',
-                                        background: UIcolor.基础色.纯白, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                    }}
-                                    title={t.smartRules || "Smart Rules"}
-                                >
-                                    <Zap size={16} />
-                                </button>
-                                <button
-                                    onClick={(e) => { e.stopPropagation(); deleteCategory(cat.id); }}
-                                    style={{
-                                        padding: '8px', border: `2px solid ${UIcolor.基础色.纯黑}`, borderRadius: '4px',
-                                        background: UIcolor.基础色.红.副, color: UIcolor.基础色.红.主, cursor: 'pointer',
-                                        display: 'flex', alignItems: 'center', justifyContent: 'center'
-                                    }}
-                                >
-                                    <Trash2 size={16} />
-                                </button>
-                            </div>
-                        </div>
-                    ))}
-
-                    {/* New Category Placeholder Card */}
-                    <div
-                        className="brutalist-card"
-                        style={{
-                            padding: '20px',
-                            minHeight: '130px',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            cursor: 'pointer',
-                            background: 'rgba(0,0,0,0.02)',
-                            border: `1px dashed ${UIcolor.基础色.纯黑}`,
-                            transition: 'all 0.2s ease',
-                            gap: '8px'
-                        }}
-                        onClick={() => {
-                            resetForm();
-                            setShowAdd(true);
-                        }}
-                        onMouseEnter={e => {
-                            e.currentTarget.style.background = 'rgba(0,0,0,0.05)';
-                            e.currentTarget.style.borderStyle = 'solid';
-                        }}
-                        onMouseLeave={e => {
-                            e.currentTarget.style.background = 'rgba(0,0,0,0.02)';
-                            e.currentTarget.style.borderStyle = 'dashed';
-                        }}
-                    >
-                        <Plus size={32} strokeWidth={2} color={UIcolor.基础色.纯黑} />
-                        <span style={{ fontWeight: 800, fontSize: '1rem', color: UIcolor.基础色.纯黑 }}>{t.addCategory || 'New Category'}</span>
+                            {t.cancel || '取消'}
+                        </button>
+                        <button
+                            className="brutalist-btn"
+                            style={{ background: '#fff', color: '#000', padding: '10px 40px', fontSize: '1.1rem' }}
+                            onClick={saveCategory}
+                        >
+                            {t.save || '保存'}
+                        </button>
                     </div>
                 </div>
-
-                {/* Delete Confirmation Modal */}
-                <Modal
-                    isOpen={showDeleteConfirm}
-                    onClose={() => setShowDeleteConfirm(false)}
-                    title={null}
-                    showCloseIcon={false}
-                    style={{
-                        width: '320px',
-                        textAlign: 'center'
-                    }}
-                >
-                    <Trash2 size={48} style={{ color: '#ff6b6b', marginBottom: '16px' }} />
-                    <h3 style={{ marginBottom: '12px', fontWeight: 800, fontSize: '1.2rem' }}>
-                        {t.deleteConfirmTitle || 'Confirm Delete'}
-                    </h3>
-                    <p style={{ marginBottom: '24px', fontWeight: 600, opacity: 0.7, fontSize: '0.9rem' }}>
-                        {t.deleteConfirmDesc || 'Are you sure you want to delete this category?'}
-                    </p>
-                    <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
-                        <button
-                            className="brutalist-btn"
-                            style={{ background: '#fff', flex: 1 }}
-                            onClick={() => setShowDeleteConfirm(false)}
-                        >
-                            {t.cancel || 'Cancel'}
-                        </button>
-                        <button
-                            className="brutalist-btn"
-                            style={{ background: '#ff6b6b', color: '#fff', flex: 1 }}
-                            onClick={confirmDelete}
-                        >
-                            {t.confirmDelete || 'Delete'}
-                        </button>
-                    </div>
-                </Modal>
-
-            </>
-
-
-        </div >
+            </Modal>
+        </div>
     );
 };
 
 export default CategoryManager;
+

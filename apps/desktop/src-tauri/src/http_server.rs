@@ -14,6 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 pub struct BrowserState {
     pub url: String,
     pub title: String,
+    pub favicon: String,
     pub last_update: i64,
 }
 
@@ -21,6 +22,8 @@ pub struct BrowserState {
 struct ActivityPayload {
     url: String,
     title: String,
+    #[serde(default)]
+    favicon: String,
 }
 
 pub fn start_server(shared_state: Arc<Mutex<BrowserState>>) {
@@ -59,6 +62,7 @@ pub fn start_server(shared_state: Arc<Mutex<BrowserState>>) {
                         if let Ok(mut state) = shared_state.lock() {
                             state.url = payload.url.clone();
                             state.title = payload.title.clone();
+                            state.favicon = payload.favicon.clone();
                             state.last_update = SystemTime::now()
                                 .duration_since(UNIX_EPOCH)
                                 .unwrap()

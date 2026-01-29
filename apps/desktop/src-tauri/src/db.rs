@@ -149,46 +149,39 @@ impl DbManager {
     }
 
     pub fn seed_default_rules(&self, conn: &Connection) -> Result<()> {
-        // Check if rules exist
-        let count: i64 = conn.query_row("SELECT COUNT(*) FROM attribution_rules", [], |row| row.get(0)).unwrap_or(0);
+        // Check if system rules exist
+        let count: i64 = conn.query_row("SELECT COUNT(*) FROM category_rules WHERE is_user_defined = 0", [], |row| row.get(0)).unwrap_or(0);
         
         if count == 0 {
             // Seed defaults with Chinese Category Names
+            // (Process Name, Category Name)
             let defaults = vec![
-                ("VSCode", "开发", 100, "{\"app_name\": \"Code\"}"),
-                ("JetBrains", "开发", 90, "{\"app_name\": \"idea64\"}"),
-                ("Visual Studio", "开发", 90, "{\"app_name\": \"devenv\"}"),
-                ("Terminal", "开发", 80, "{\"app_name\": \"WindowsTerminal\"}"),
+                ("Code.exe", "开发"), ("idea64.exe", "开发"), ("devenv.exe", "开发"), ("WindowsTerminal.exe", "开发"),
+                ("cursor.exe", "开发"), ("git.exe", "开发"), ("node.exe", "开发"), 
                 
-                ("Chrome", "工作", 50, "{\"app_name\": \"chrome\"}"),
-                ("Edge", "工作", 50, "{\"app_name\": \"msedge\"}"),
-                ("Slack", "工作", 80, "{\"app_name\": \"Slack\"}"),
-                ("Teams", "工作", 80, "{\"app_name\": \"Teams\"}"),
-                ("Zoom", "工作", 80, "{\"app_name\": \"Zoom\"}"),
+                ("chrome.exe", "工作"), ("msedge.exe", "工作"), ("Slack.exe", "工作"), ("Teams.exe", "工作"), ("Zoom.exe", "工作"),
+                ("Lark.exe", "工作"), ("Feishu.exe", "工作"), ("WeChat.exe", "工作"), ("DingTalk.exe", "工作"),
                 
-                ("Spotify", "娱乐", 60, "{\"app_name\": \"Spotify\"}"),
-                ("Steam", "娱乐", 70, "{\"app_name\": \"steam\"}"),
-                ("Discord", "社交", 70, "{\"app_name\": \"Discord\"}"),
-                ("WeChat", "社交", 70, "{\"app_name\": \"WeChat\"}")
+                ("Spotify.exe", "娱乐"), ("steam.exe", "娱乐"), ("Discord.exe", "社交"),
+                ("PotPlayerMicro64.exe", "娱乐"), ("VLC.exe", "娱乐")
             ];
 
             let mut stmt = conn.prepare(
-                "INSERT INTO attribution_rules (id, name, category, priority, match_criteria, is_system) 
-                 VALUES (?1, ?2, ?3, ?4, ?5, 1)"
+                "INSERT INTO category_rules (app_or_domain, category_id, is_user_defined) 
+                 VALUES (?1, ?2, 0)
+                 ON CONFLICT(app_or_domain) DO NOTHING"
             )?;
 
-            for (name, cat, prio, criteria) in defaults {
-                let id = uuid::Uuid::new_v4().to_string();
-                
-                // Ensure Category Exists (Upsert with Chinese name)
-                conn.execute(
+            for (name, cat) in defaults {
+                // Ensure Category Exists (Upsert with Chinese name if needed, but categories usually exist from init)
+                 conn.execute(
                     "INSERT INTO categories (id, name, color, icon_type, icon_value) 
                      VALUES (?1, ?1, '#cbd5e1', 'emoji', '📦')
                      ON CONFLICT(id) DO UPDATE SET name=excluded.name",
                     params![cat]
                 )?;
 
-                stmt.execute(params![id, name, cat, prio, criteria])?;
+                stmt.execute(params![name, cat])?;
             }
         }
         Ok(())
@@ -276,7 +269,8 @@ impl DbManager {
     pub fn set_category_rule(&self, app_or_domain: &str, category_id: &str) -> Result<()> {
         let conn = self.connect()?;
         conn.execute(
-            "INSERT OR REPLACE INTO category_rules (app_or_domain, category_id) VALUES (?1, ?2)",
+            "INSERT INTO category_rules (app_or_domain, category_id, is_user_defined) VALUES (?1, ?2, 1)
+             ON CONFLICT(app_or_domain) DO UPDATE SET category_id = excluded.category_id, is_user_defined = 1",
             params![app_or_domain, category_id],
         )?;
         Ok(())
@@ -553,34 +547,52 @@ impl DbManager {
         let (start_ts, _) = match range {
             "week" => {
                 let weekday = anchor.weekday().num_days_from_monday();
-                let start = (anchor - chrono::Duration::days(weekday as i64))
-                    .date_naive().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
-                // End is end of the week (Sunday 23:59:59)
+                let start_naive = (anchor - chrono::Duration::days(weekday as i64))
+                    .date_naive().and_hms_opt(0, 0, 0).unwrap();
+                // Safe conversion: if 00:00:00 is invalid in Local, fall back to anchor
+                let start = start_naive.and_local_timezone(Local).single().unwrap_or(anchor);
+                
                 let end = start + chrono::Duration::days(6) + chrono::Duration::hours(23) + chrono::Duration::minutes(59) + chrono::Duration::seconds(59);
                 (start.timestamp_millis(), end.timestamp_millis())
             },
             "month" => {
-                let start = anchor.date_naive().with_day(1).unwrap()
-                    .and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
-                let days_in_month = if anchor.month() == 12 {
-                    31
+                // 1. Get 1st of current month
+                let start_naive = anchor.date_naive().with_day(1).unwrap()
+                     .and_hms_opt(0, 0, 0).unwrap();
+                let start_dt = start_naive.and_local_timezone(Local).single().unwrap_or(anchor);
+                
+                // 2. Get 1st of NEXT month (safely, starting from day 1)
+                let next_month_naive = if anchor.month() == 12 {
+                    anchor.date_naive().with_day(1).unwrap().with_year(anchor.year() + 1).unwrap().with_month(1).unwrap()
                 } else {
-                    anchor.date_naive().with_month(anchor.month() + 1).unwrap().with_day(1).unwrap().signed_duration_since(anchor.date_naive().with_day(1).unwrap()).num_days()
+                    anchor.date_naive().with_day(1).unwrap().with_month(anchor.month() + 1).unwrap()
                 };
-                let end = start + chrono::Duration::days(days_in_month - 1) + chrono::Duration::hours(23) + chrono::Duration::minutes(59) + chrono::Duration::seconds(59);
-                (start.timestamp_millis(), end.timestamp_millis())
+                
+                // 3. Days in month
+                let days_in_month = next_month_naive.signed_duration_since(anchor.date_naive().with_day(1).unwrap()).num_days();
+                
+                let end_dt = start_dt + chrono::Duration::days(days_in_month - 1) + chrono::Duration::hours(23) + chrono::Duration::minutes(59) + chrono::Duration::seconds(59);
+                (start_dt.timestamp_millis(), end_dt.timestamp_millis())
             },
             "year" => {
-                let start = anchor.date_naive().with_month(1).unwrap().with_day(1).unwrap()
-                    .and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
-                let end = anchor.date_naive().with_month(12).unwrap().with_day(31).unwrap()
-                    .and_hms_opt(23, 59, 59).unwrap().and_local_timezone(Local).unwrap();
+                let start_naive = anchor.date_naive().with_month(1).unwrap().with_day(1).unwrap()
+                    .and_hms_opt(0, 0, 0).unwrap();
+                let start = start_naive.and_local_timezone(Local).single().unwrap_or(anchor);
+
+                let end_naive = anchor.date_naive().with_month(12).unwrap().with_day(31).unwrap()
+                    .and_hms_opt(23, 59, 59).unwrap();
+                let end = end_naive.and_local_timezone(Local).single().unwrap_or(anchor);
+                
                 (start.timestamp_millis(), end.timestamp_millis())
             },
-            // Default to the specific day if unknown range, effectively get_stats_by_date logic but reused
+            // Default to the specific day
             _ => {
-                 let start = anchor.date_naive().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
-                 let end = anchor.date_naive().and_hms_opt(23, 59, 59).unwrap().and_local_timezone(Local).unwrap();
+                 let start_naive = anchor.date_naive().and_hms_opt(0, 0, 0).unwrap();
+                 let start = start_naive.and_local_timezone(Local).single().unwrap_or(anchor);
+                 
+                 let end_naive = anchor.date_naive().and_hms_opt(23, 59, 59).unwrap();
+                 let end = end_naive.and_local_timezone(Local).single().unwrap_or(anchor);
+                 
                  (start.timestamp_millis(), end.timestamp_millis())
             }
         };
@@ -588,11 +600,13 @@ impl DbManager {
         let conn = self.connect()?;
 
         // 1. Total & App Stats with category info
+        // [Fix] Include 'web' source to ensure all data is aggregated
         let mut stmt = conn.prepare(
-            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category, MAX(e.path) as path
+            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, 
+                    COALESCE(r.category_id, 'Unclassified') as category, MAX(e.path) as path
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline')
+             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline', 'web')
              GROUP BY e.app_or_domain 
              ORDER BY total_duration DESC"
         )?;
@@ -621,11 +635,13 @@ impl DbManager {
         // 4. Trend Analysis
         // We need to fetch all events and aggregate in Rust to ensure timezone correctness
         // Update: Join category rules to get breakdowns
+        // 4. Trend Analysis
+        // Update: Join category rules to get breakdowns, include 'web' source
         let mut stmt = conn.prepare(
             "SELECT e.start_ts, e.end_ts, COALESCE(r.category_id, 'Unclassified') 
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline') 
+             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline', 'web') 
              ORDER BY e.start_ts ASC"
         )?;
         
@@ -657,7 +673,12 @@ impl DbManager {
                 let days_in_month = if anchor.month() == 12 {
                     31
                 } else {
-                    anchor.date_naive().with_month(anchor.month() + 1).unwrap().with_day(1).unwrap().signed_duration_since(start_month).num_days()
+                    // Fix: Ensure we work with day 1 before changing month to avoid "Feb 30" panics
+                    let next_month_start = anchor.date_naive()
+                        .with_day(1).expect("Day 1 always exists")
+                        .with_month(anchor.month() + 1).expect("Next month should exist");
+                    
+                    next_month_start.signed_duration_since(start_month).num_days()
                 };
 
                 for i in 1..=days_in_month {
@@ -1115,161 +1136,90 @@ impl DbManager {
     pub fn get_stats_with_attribution(&self, date_str: &str) -> Result<serde_json::Value> {
         let date = chrono::NaiveDate::parse_from_str(date_str, "%Y-%m-%d")
             .unwrap_or_else(|_| Local::now().date_naive());
+            
         let start_ts = date.and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
-        let end_ts = date.succ_opt().unwrap().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+        // End of the day is start of next day for logic
+        let next_day = date.succ_opt().unwrap().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
 
-        // 1. Fetch Rules
-        let rules = self.get_attribution_rules()?;
-        
-        // 2. Fetch Events
         let conn = self.connect()?;
+        
+        // 1. App Stats with Category Lookup
+        // We use LEFT JOIN to get the category directly from category_rules table
+        // This leverages the new simplified schema where rules are direct "App -> Category" mappings
         let mut stmt = conn.prepare(
-            "SELECT id, source, start_ts, end_ts, app_or_domain, title, url 
-             FROM events 
-             WHERE start_ts >= ?1 AND start_ts < ?2
-             AND source IN ('desktop', 'offline', 'web')"
+            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, 
+                    COALESCE(r.category_id, 'Unclassified') as category,
+                    MAX(e.path) as path
+             FROM events e
+             LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline')
+             GROUP BY e.app_or_domain 
+             ORDER BY total_duration DESC"
         )?;
         
-        let events_iter = stmt.query_map([start_ts, end_ts], |row| {
-             Ok(Event {
-                id: row.get(0)?,
-                source: row.get(1)?,
-                start_ts: row.get(2)?,
-                end_ts: row.get(3)?,
-                app_or_domain: row.get(4)?,
-                title: row.get(5)?,
-                url: row.get(6)?,
-                path: None,
-                is_redacted: false
-            })
+        let stats_iter = stmt.query_map([start_ts, next_day], |row| {
+            Ok(serde_json::json!({
+                "process_name": row.get::<_, String>(0)?,
+                "total_duration": row.get::<_, i64>(1)?,
+                "category": row.get::<_, String>(2)?,
+                "path": row.get::<_, Option<String>>(3)?
+            }))
         })?;
         
-        // ... existing aggregation ... (Need to reconstruct full Fn)
-        // actually let's rewrite the loop to collect hourly too.
+        let stats: Vec<serde_json::Value> = stats_iter.filter_map(|r| r.ok()).collect();
 
-        // 3. Aggregate in memory
-        let mut category_duration_map: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
-        let mut app_map: std::collections::HashMap<String, (i64, String)> = std::collections::HashMap::new();
-        
-        // Hourly: Vec of Maps { "hour": 0, "Unclassified": 100, "Dev": 200 }
-        let mut hourly_map: std::collections::HashMap<u32, std::collections::HashMap<String, i64>> = std::collections::HashMap::new();
-        for i in 0..24 {
-            hourly_map.insert(i, std::collections::HashMap::new());
-        }
-
-        for evt in events_iter.filter_map(|r| r.ok()) {
-            let duration = evt.end_ts - evt.start_ts; // ms
-            if duration <= 0 { continue; }
-            
-            // Match Rule
-            let mut matched_category = "Unclassified".to_string(); // Default to English "Unclassified" which maps to "未分类" if migrated, but keys are keys.
-            // Actually new default is "未分类" in DB, but let's stick to key string.
-            // Wait, migration renamed "Unclassified" ID to "未分类"? NO.
-            // Migration did: UPDATE categories SET name = '未分类' WHERE id = 'Unclassified'. ID is still 'Unclassified'.
-            // Matches.
-
-            // Priority 1: Attribution Rules
-            let mut rule_hit = false;
-            for rule in &rules {
-                if let Ok(criteria) = serde_json::from_str::<serde_json::Value>(&rule.match_criteria) {
-                    let mut matches = true;
-                    
-                    // Check App Name
-                    if let Some(app_pattern) = criteria.get("app_name").and_then(|v| v.as_str()) {
-                         if !evt.app_or_domain.to_lowercase().contains(&app_pattern.to_lowercase()) {
-                             matches = false;
-                         }
-                    }
-                    
-                    // Check Title
-                    if matches {
-                         if let Some(title_pattern) = criteria.get("title").and_then(|v| v.as_str()) {
-                             if !evt.title.to_lowercase().contains(&title_pattern.to_lowercase()) {
-                                 matches = false;
-                             }
-                         }
-                    }
-                    
-                    // Check URL
-                    if matches {
-                         if let Some(url_pattern) = criteria.get("url").and_then(|v| v.as_str()) {
-                             if let Some(u) = &evt.url {
-                                 if !u.to_lowercase().contains(&url_pattern.to_lowercase()) {
-                                     matches = false;
-                                 }
-                             } else {
-                                 matches = false;
-                             }
-                         }
-                    }
-
-                    if matches {
-                        matched_category = rule.category.clone();
-                        rule_hit = true;
-                        break;
-                    }
-                }
-            }
-            
-            // Priority 2: Legacy Category Rules (Fallback)
-            if !rule_hit {
-                // Check category_rules table for manual assignments
-                let rule_query = conn.prepare("SELECT category_id FROM category_rules WHERE app_or_domain = ?1");
-                if let Ok(mut stmt) = rule_query {
-                    if let Ok(result) = stmt.query_row([&evt.app_or_domain], |row| row.get::<_, String>(0)) {
-                        matched_category = result;
-                    }
-                }
-            }
-
-            *category_duration_map.entry(matched_category.clone()).or_insert(0) += duration;
-            
-            // App Breakdown
-            let app_entry = app_map.entry(evt.app_or_domain.clone()).or_insert((0, matched_category.clone()));
-            app_entry.0 += duration;
-            
-            // Hourly Breakdown
-            let start_dt = Local.timestamp_millis_opt(evt.start_ts).single().unwrap_or(date.and_hms_opt(0,0,0).unwrap().and_local_timezone(Local).unwrap());
-            let hour = start_dt.hour();
-            if let Some(h_map) = hourly_map.get_mut(&hour) {
-                *h_map.entry(matched_category.clone()).or_insert(0) += duration / 1000;
+        // 2. Category Map
+        let mut categories_map: std::collections::HashMap<String, i64> = std::collections::HashMap::new();
+        for s in &stats {
+            if let (Some(cat), Some(dur)) = (s.get("category").and_then(|v| v.as_str()), s.get("total_duration").and_then(|v| v.as_i64())) {
+                *categories_map.entry(cat.to_string()).or_insert(0) += dur;
             }
         }
         
-        // Convert map to responses
-        let stats_list: Vec<serde_json::Value> = app_map.into_iter().map(|(app, (dur, cat))| {
-            serde_json::json!({
-                "process_name": app,
-                "total_duration": dur / 1000, // s
-                "category": cat
-            })
-        }).collect();
-        // Sort stats_list? Frontend usually sorts. 
-        
-        let categories_list: std::collections::HashMap<String, i64> = category_duration_map.into_iter()
-            .map(|(k, v)| (k, v / 1000))
+        // 3. Hourly
+        let mut hourly: Vec<serde_json::Value> = (0..24)
+            .map(|i| serde_json::json!({"hour": i, "label": format!("{}:00", i), "Unclassified": 0}))
             .collect();
-
-        // Convert hourly map to vec
-        let mut hourly_res: Vec<serde_json::Value> = Vec::new();
-        for i in 0..24 {
-            let mut obj = serde_json::Map::new();
-            obj.insert("hour".to_string(), serde_json::json!(i));
-            obj.insert("label".to_string(), serde_json::json!(format!("{}:00", i)));
-            
-            if let Some(h_map) = hourly_map.get(&i) {
-                for (cat, dur) in h_map {
-                    obj.insert(cat.clone(), serde_json::json!(dur));
+        
+        let mut stmt_hourly = conn.prepare(
+            "SELECT strftime('%H', datetime(e.start_ts/1000, 'unixepoch', 'localtime')) as hour, 
+                    SUM(e.end_ts - e.start_ts) / 1000 as duration,
+                    COALESCE(r.category_id, 'Unclassified') as category
+             FROM events e
+             LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline')
+             GROUP BY hour, category"
+        )?;
+        
+        let hourly_iter = stmt_hourly.query_map([start_ts, next_day], |row| {
+            Ok((
+                row.get::<_, String>(0)?.parse::<usize>().unwrap_or(0),
+                row.get::<_, i64>(1)?,
+                row.get::<_, String>(2)?
+            ))
+        })?;
+        
+        for item in hourly_iter.filter_map(|r| r.ok()) {
+            let (hour, duration, category) = item;
+            if let Some(h) = hourly.get_mut(hour) {
+                if let Some(obj) = h.as_object_mut() {
+                    let current = obj.get(&category)
+                        .and_then(|v| v.as_i64())
+                        .unwrap_or(0);
+                    obj.insert(category, serde_json::json!(current + duration));
                 }
             }
-            hourly_res.push(serde_json::Value::Object(obj));
         }
-
+        
+        let total: i64 = stats.iter()
+            .filter_map(|s| s.get("total_duration").and_then(|v| v.as_i64()))
+            .sum();
+        
         Ok(serde_json::json!({
-            "stats": stats_list,
-            "categories": categories_list,
-            "hourly": hourly_res,
-            "total": categories_list.values().sum::<i64>()
+            "stats": stats,
+            "categories": categories_map,
+            "hourly": hourly,
+            "total": total
         }))
     }
 }

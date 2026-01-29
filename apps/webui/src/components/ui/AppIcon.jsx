@@ -33,30 +33,33 @@ const AppIcon = memo(({ processName, path, category, colors, categories, size = 
             setImageError(false);
 
             // 1. 从 Tauri API 获取本地图标 (Base64)
-            // 优先尝试使用 path (全路径)，如果失败或没有 path，则尝试 processName
-            try {
-                // Check Cache First
-                const cacheKey = path || processName;
-                if (iconCache.has(cacheKey)) {
-                    setIconSrc(iconCache.get(cacheKey));
-                    setUseNetworkIcon(false);
-                    return;
-                }
-
-                const target = path || processName;
-                // Import dynamically or assume global if needed, but here we can rely on window.tauriAPI which we exposed
-                const api = window.tauriAPI;
-                if (api && api.getAppIcon) {
-                    const base64Icon = await api.getAppIcon(target);
-                    if (base64Icon) {
-                        iconCache.set(cacheKey, base64Icon); // Cache it
-                        setIconSrc(base64Icon);
-                        setUseNetworkIcon(false);
-                        return;
+            // 只有当 path 存在且看起来像完整路径时才尝试
+            if (path && (path.includes('\\') || path.includes('/'))) {
+                try {
+                    // Check Cache First
+                    if (iconCache.has(path)) {
+                        const cachedIcon = iconCache.get(path);
+                        if (cachedIcon) { // 只使用成功缓存的图标
+                            setIconSrc(cachedIcon);
+                            setUseNetworkIcon(false);
+                            return;
+                        }
                     }
+
+                    const api = window.tauriAPI;
+                    if (api && api.getAppIcon) {
+                        const base64Icon = await api.getAppIcon(path);
+                        if (base64Icon) {
+                            iconCache.set(path, base64Icon); // Cache it
+                            setIconSrc(base64Icon);
+                            setUseNetworkIcon(false);
+                            return;
+                        }
+                    }
+                } catch (e) {
+                    console.warn('Local icon fetch failed for path:', path, e);
+                    // 不缓存失败结果，继续尝试其他方法
                 }
-            } catch (e) {
-                console.warn('Local icon fetch failed:', e);
             }
 
             // 2. 查找网络图标库映射
@@ -84,7 +87,7 @@ const AppIcon = memo(({ processName, path, category, colors, categories, size = 
         };
 
         loadIcon();
-    }, [processName]);
+    }, [processName, path]);
 
     // Render Logic
 

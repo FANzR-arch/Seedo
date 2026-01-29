@@ -21,9 +21,9 @@ import AnimateLayout from './components/AnimateLayout';
 import { tauriAPI } from './tauriAPI';
 
 const rangeMap = {
-    'week': 'Week',
-    'month': 'Month',
-    'year': 'Year'
+    'week': 'week',
+    'month': 'month',
+    'year': 'year'
 };
 
 function App() {

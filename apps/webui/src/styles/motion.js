@@ -10,9 +10,9 @@ export const SPRING_STIFF = { type: "spring", stiffness: 500, damping: 25 };
 export const SPRING_SOFT = { type: "spring", stiffness: 120, damping: 20 };
 
 export const PAGE_VARIANTS = {
-    initial: { opacity: 0, x: 20, scale: 0.98 },
-    animate: { opacity: 1, x: 0, scale: 1 },
-    exit: { opacity: 0, x: -20, scale: 0.98 }
+    initial: { opacity: 0, x: 20 },
+    animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x: -20 }
 };
 
 export const MODAL_OVERLAY = {

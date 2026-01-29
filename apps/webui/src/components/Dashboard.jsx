@@ -93,6 +93,14 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
         };
     }, [stats.stats]);
 
+    // Sort stats by duration desc to ensure 'Top Activity' is always the actual longest one
+    // Sort stats by duration desc to ensure 'Top Activity' is always the actual longest one
+    const sortedStats = useMemo(() => {
+        if (!stats.stats || !Array.isArray(stats.stats)) return [];
+        // Ensure we calculate using total_duration which is in SECONDS
+        return [...stats.stats].sort((a, b) => (b.total_duration || 0) - (a.total_duration || 0));
+    }, [stats.stats]);
+
     // Pre-process trend data to re-format labels based on current language
     const processedTrend = useMemo(() => {
         if (!stats.trend) return [];
@@ -105,34 +113,32 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
 
         return stats.trend.map(item => {
             const newItem = { ...item };
+            const label = newItem.label || '';
 
-            // Re-format label based on language
-            if (newItem.label) {
-                const label = newItem.label;
-
-                // Week view: Convert weekday labels
+            if (timeRange === 'week') {
+                // Backend returns "周一" (Hardcoded Chinese) or YYYY-MM-DD
                 const zhWeekIdx = weekdaysZh.indexOf(label);
-                const enWeekIdx = weekdaysEn.indexOf(label);
                 if (zhWeekIdx !== -1) {
                     newItem.label = lang === 'zh' ? weekdaysZh[zhWeekIdx] : weekdaysEn[zhWeekIdx];
-                } else if (enWeekIdx !== -1) {
-                    newItem.label = lang === 'zh' ? weekdaysZh[enWeekIdx] : weekdaysEn[enWeekIdx];
                 }
-
-                // Year view: Convert month labels (e.g., "1月" or "Jan")
+                // Fallback for raw dates if any
+            } else if (timeRange === 'month') {
+                // Backend returns "01", "02"
+                if (/^\d+$/.test(label)) {
+                    newItem.label = lang === 'zh' ? `${parseInt(label)}日` : label;
+                }
+            } else if (timeRange === 'year') {
+                // Backend returns "1月"
                 const zhMonthMatch = label.match(/^(\d{1,2})月$/);
-                const enMonthIdx = monthsEn.indexOf(label);
                 if (zhMonthMatch) {
                     const monthNum = parseInt(zhMonthMatch[1]) - 1;
                     newItem.label = lang === 'zh' ? monthsZh[monthNum] : monthsEn[monthNum];
-                } else if (enMonthIdx !== -1) {
-                    newItem.label = lang === 'zh' ? monthsZh[enMonthIdx] : monthsEn[enMonthIdx];
                 }
             }
 
             return newItem;
         });
-    }, [stats.trend, lang]);
+    }, [stats.trend, lang, timeRange]);
 
     // Helper to get category NAME from ID
     const getCategoryName = (catId) => {
@@ -488,8 +494,8 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
 
                 {/* Card 3: Top Activity */}
                 <div className="stat-card" style={{ position: 'relative', overflow: 'hidden', padding: '0 20px', height: '120px', display: 'flex', alignItems: 'center' }}>
-                    {stats.stats && stats.stats.length > 0 ? (() => {
-                        const topApp = stats.stats[0];
+                    {sortedStats && sortedStats.length > 0 ? (() => {
+                        const topApp = sortedStats[0];
                         const percentage = stats.total > 0 ? Math.round((topApp.total_duration / stats.total) * 100) : 0;
 
                         return (
@@ -541,7 +547,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                 <div className="chart-card" style={{ height: '350px', position: 'relative' }}>
                     <h4>{t.timeDist}</h4>
                     <ResponsiveContainer width="100%" height={280}>
-                        <BarChart data={processedTrend} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
+                        <BarChart data={processedTrend} margin={{ top: 10, right: 10, left: 0, bottom: 20 }} barSize={32}>
                             <CartesianGrid vertical={true} horizontal={false} stroke="var(--text-main)" strokeOpacity={0.05} />
                             <XAxis
                                 dataKey="label"
@@ -565,18 +571,21 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                                 itemStyle={{ fontWeight: 700 }}
                                 formatter={(value, name) => {
                                     const cat = categories?.find(c => c.id === name);
-                                    return [value, cat?.name || (name === 'Unclassified' ? (t.unclassified || 'Unclassified') : name)];
+                                    return [formatDuration(Math.floor(value / 60)), cat?.name || (name === 'Unclassified' ? (t.unclassified || 'Unclassified') : name)];
                                 }}
                             />
+                            {/* Render bars for user categories */}
                             {categories && categories.map(cat => (
                                 <Bar key={cat.id} dataKey={cat.id} stackId="a" fill={cat.color} stroke="none" isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
                             ))}
+                            {/* Always render Unclassified bar */}
                             <Bar dataKey="Unclassified" stackId="a" fill={COLORS.Unclassified || 'var(--gray-4)'} stroke="none" isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
-                            {!categories && (
+                            {/* Legacy Fallbacks if no categories - Keeping minimal for safety but generally unused now */}
+                            {!categories || categories.length === 0 && (
                                 <>
-                                    <Bar dataKey="Dev" stackId="a" fill={COLORS.Dev} stroke="none" isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
-                                    <Bar dataKey="Work" stackId="a" fill={COLORS.Work} stroke="none" isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
-                                    <Bar dataKey="Entertainment" stackId="a" fill={COLORS.Entertainment} stroke="none" isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
+                                    <Bar dataKey="Dev" stackId="a" fill={COLORS.Dev} stroke="none" />
+                                    <Bar dataKey="Work" stackId="a" fill={COLORS.Work} stroke="none" />
+                                    <Bar dataKey="Entertainment" stackId="a" fill={COLORS.Entertainment} stroke="none" />
                                 </>
                             )}
                         </BarChart>
@@ -666,18 +675,44 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                             <Tooltip content={<CustomPieTooltip />} />
                             {/* Center Text */}
                             <text x={pieCx} y={pieCy} textAnchor="middle" dominantBaseline="middle">
-                                <tspan x={pieCx} dy="-10" fontSize="24" fontWeight="900" fill="var(--text-main)" fontFamily="var(--font-heading)">
-                                    {activeIndex !== -1 && pieData[activeIndex]
-                                        ? Math.floor(pieData[activeIndex].value / 60)
-                                        : Math.floor(stats.total / 60)
+                                {(() => {
+                                    const totalSeconds = activeIndex !== -1 && pieData[activeIndex]
+                                        ? pieData[activeIndex].value
+                                        : stats.total;
+                                    const totalMinutes = Math.floor(totalSeconds / 60);
+                                    const hours = Math.floor(totalMinutes / 60);
+                                    const minutes = totalMinutes % 60;
+
+                                    if (hours > 0) {
+                                        return (
+                                            <>
+                                                <tspan x={pieCx} dy="-8" fontSize="18" fontWeight="900" fill="var(--text-main)" fontFamily="var(--font-heading)">
+                                                    {hours}h {minutes}m
+                                                </tspan>
+                                                <tspan x={pieCx} dy="22" fontSize="11" fontWeight="700" fill="var(--text-dim)">
+                                                    {activeIndex !== -1 && pieData[activeIndex]
+                                                        ? pieData[activeIndex].name
+                                                        : (lang === 'zh' ? '总计' : 'Total')
+                                                    }
+                                                </tspan>
+                                            </>
+                                        );
+                                    } else {
+                                        return (
+                                            <>
+                                                <tspan x={pieCx} dy="-10" fontSize="24" fontWeight="900" fill="var(--text-main)" fontFamily="var(--font-heading)">
+                                                    {minutes}
+                                                </tspan>
+                                                <tspan x={pieCx} dy="25" fontSize="12" fontWeight="700" fill="var(--text-dim)">
+                                                    {activeIndex !== -1 && pieData[activeIndex]
+                                                        ? pieData[activeIndex].name
+                                                        : (lang === 'zh' ? '分钟' : 'min')
+                                                    }
+                                                </tspan>
+                                            </>
+                                        );
                                     }
-                                </tspan>
-                                <tspan x={pieCx} dy="25" fontSize="12" fontWeight="700" fill="var(--text-dim)">
-                                    {activeIndex !== -1 && pieData[activeIndex]
-                                        ? pieData[activeIndex].name
-                                        : (lang === 'zh' ? '分钟' : 'min')
-                                    }
-                                </tspan>
+                                })()}
                             </text>
                         </PieChart>
                     </ResponsiveContainer>
@@ -690,7 +725,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                     <span style={{ fontSize: '0.7rem', fontWeight: 600, opacity: 0.6 }}>{t.tagHint}</span>
                 </div>
                 <div className="list-content">
-                    {stats.stats && [...stats.stats].sort((a, b) => b.total_duration - a.total_duration).slice(0, settings.general.moreDisplayCount || 10).map((item, idx) => (
+                    {sortedStats && sortedStats.slice(0, settings.general.moreDisplayCount || 10).map((item, idx) => (
                         <div key={item.process_name} className="app-item" onContextMenu={(e) => handleContextMenu(e, item.process_name)}>
                             <div className="app-info">
                                 <AppIcon processName={item.process_name} path={item.path} category={item.category} colors={COLORS} categories={categories} size={42} />

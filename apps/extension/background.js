@@ -6,8 +6,32 @@
 */
 const ENDPOINT = 'http://127.0.0.1:16123/activity';
 
-let lastStatus = 'disconnected';
+let lastStatus = 'connecting';
 let lastError = '';
+
+function broadcastStatus() {
+    const payload = { status: lastStatus, error: lastError };
+    chrome.runtime.sendMessage(payload).catch(() => { });
+}
+
+// Test connection immediately on startup
+(async function testConnection() {
+    try {
+        const response = await fetch(ENDPOINT, {
+            method: 'OPTIONS'
+        });
+        if (response.ok) {
+            lastStatus = 'connected';
+        } else {
+            lastStatus = 'error';
+            lastError = `Server responded with ${response.status}`;
+        }
+    } catch (e) {
+        lastStatus = 'error';
+        lastError = 'Cannot reach Seedo Desktop';
+    }
+    broadcastStatus();
+})();
 
 async function sendActivity() {
     try {
@@ -28,12 +52,26 @@ async function sendActivity() {
                 return;
             }
 
+            // Extract favicon URL
+            let faviconUrl = tab.favIconUrl || '';
+
+            // If no favIconUrl, construct from domain
+            if (!faviconUrl) {
+                try {
+                    const url = new URL(tab.url);
+                    faviconUrl = `https://icons.duckduckgo.com/ip3/${url.hostname}.ico`;
+                } catch (e) {
+                    faviconUrl = '';
+                }
+            }
+
             const response = await fetch(ENDPOINT, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     url: tab.url,
-                    title: tab.title
+                    title: tab.title,
+                    favicon: faviconUrl
                 })
             });
 
@@ -52,11 +90,6 @@ async function sendActivity() {
 
     // Broadcast status
     broadcastStatus();
-}
-
-function broadcastStatus() {
-    const payload = { status: lastStatus, error: lastError };
-    chrome.runtime.sendMessage(payload).catch(() => { });
 }
 
 // Message Handler for Popup
