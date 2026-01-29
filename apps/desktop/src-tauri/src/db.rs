@@ -1012,6 +1012,16 @@ pub struct DailyPlan {
     pub created_at: Option<String>,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+pub struct DailySummary {
+    pub id: Option<i64>,
+    pub date: String,
+    pub content: String,
+    pub score: i32,
+    pub keywords: String,
+    pub created_at: Option<i64>,
+}
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct AttributionRule {
     pub id: String,
@@ -1037,6 +1047,47 @@ impl DbManager {
         )?;
         
         self.get_daily_plan(&date).map(|opt| opt.expect("Plan should exist"))
+    }
+
+    // --- AI Daily Summary ---
+    pub fn save_daily_summary(&self, date: String, content: String, score: i32, keywords: String) -> Result<DailySummary> {
+        let conn = self.connect()?;
+        
+        conn.execute(
+            "INSERT INTO daily_summaries (date, content, score, keywords) 
+             VALUES (?1, ?2, ?3, ?4)
+             ON CONFLICT(date) DO UPDATE SET 
+                content=excluded.content,
+                score=excluded.score,
+                keywords=excluded.keywords,
+                created_at=(cast(strftime('%s','now') as int))",
+            params![date, content, score, keywords],
+        )?;
+
+        // Fetch back to return complete object
+        self.get_daily_summary(&date).map(|opt| opt.expect("Summary should exist"))
+    }
+    
+    pub fn get_daily_summary(&self, date: &str) -> Result<Option<DailySummary>> {
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare("SELECT id, date, content, score, keywords, created_at FROM daily_summaries WHERE date = ?1")?;
+        
+        let mut rows = stmt.query_map([date], |row| {
+             Ok(DailySummary {
+                id: row.get(0)?,
+                date: row.get(1)?,
+                content: row.get(2)?,
+                score: row.get(3)?,
+                keywords: row.get(4)?,
+                created_at: row.get(5)?,
+             })
+        })?;
+        
+        if let Some(row) = rows.next() {
+            Ok(Some(row?))
+        } else {
+            Ok(None)
+        }
     }
 
     pub fn get_daily_plan(&self, date: &str) -> Result<Option<DailyPlan>> {

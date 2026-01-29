@@ -10,6 +10,7 @@ import GeneralSettings from './settings/GeneralSettings';
 import BehaviorSettings from './settings/BehaviorSettings';
 import DataSettings from './settings/DataSettings';
 import AboutSettings from './settings/AboutSettings';
+import AISettings from './settings/AISettings';
 import './settings/Settings.css';
 
 const Settings = ({ t, onExport, onImport, onBackup }) => {
@@ -22,11 +23,19 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
     }, []);
 
     const loadSettings = async () => {
-        if (window.electronAPI) {
+        if (typeof window !== 'undefined' && window.electronAPI) {
             const data = await window.electronAPI.getSettings();
             setSettings(data);
-            setLoading(false);
+        } else {
+            // Fallback for Tauri / Web
+            // Create a default settings structure to prevent crashes in sub-components
+            setSettings({
+                general: { autoStart: false },
+                behavior: {},
+                data: {}
+            });
         }
+        setLoading(false);
     };
 
     const saveSettings = async (newSettings) => {
@@ -85,6 +94,10 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
                         onBackup={onBackup}
                         t={t}
                     />
+                )}
+
+                {activeTab === 'ai' && (
+                    <AISettings t={t} />
                 )}
 
                 {activeTab === 'about' && (

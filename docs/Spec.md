@@ -20,7 +20,21 @@ CREATE TABLE IF NOT EXISTS attribution_rules (
 );
 ```
 
-### 2.2 预设数据 (Preset Data)
+### 2.2 每日复盘表 (daily_summaries) [NEW]
+存储 AI 生成的每日总结，避免重复生成。
+
+```sql
+CREATE TABLE IF NOT EXISTS daily_summaries (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date TEXT NOT NULL UNIQUE,  -- 'YYYY-MM-DD'
+    content TEXT,               -- 完整总结文本
+    score INTEGER,              -- 专注分 (0-100)
+    keywords TEXT,              -- JSON Array or CSV: "高效,摸鱼,深度思考"
+    created_at INTEGER DEFAULT (cast(strftime('%s','now') as int))
+);
+```
+
+### 2.3 预设数据 (Preset Data)
 系统启动或初始化时，应检查并注入常见应用的默认规则（`is_user_defined = 0`），且**不覆盖用户已修改的规则**（`ON CONFLICT DO NOTHING`）。
 
 ## 3. 接口规范 (Tauri Commands)
@@ -48,6 +62,15 @@ CREATE TABLE IF NOT EXISTS attribution_rules (
   2. 若命中 -> 使用对应 `category_id`。
   3. 若未命中 -> 标记为 `uncategorized`。
 
+### 3.4 `get_daily_summary` (AI 复盘) [NEW]
+- **输入**: `date: String` ('YYYY-MM-DD')
+- **逻辑**: `SELECT * FROM daily_summaries WHERE date = ?`
+- **返回**: `Option<SummaryObj>`
+
+### 3.5 `save_daily_summary` (AI 复盘) [NEW]
+- **输入**: `date: String`, `content: String`, `score: i32`, `keywords: String`
+- **逻辑**: `INSERT OR REPLACE INTO daily_summaries ...`
+
 ## 4. 前端组件变更
 
 ### 4.1 `Dashboard / ActivityList`
@@ -61,6 +84,16 @@ CREATE TABLE IF NOT EXISTS attribution_rules (
   - 移除 `RuleManager` 弹窗中关于“优先级”、“正则匹配”等复杂表单。
   - 仅保留基础分类 CRUD。
   - (可选) 展示“该分类下关联的应用”简单列表。
+
+### 4.3 `AISummaryModal` [NEW]
+- **功能**:
+  - 显示 Loading 状态（生成中）。
+  - 展示 Markdown 格式的点评。
+  - 展示 0-100 仪表盘分数。
+  - 展示关键词标签。
+- **配置**:
+  - 在 Settings 中增加 "AI Configuration" (API Key / Base URL / Model Name)。
+  - 默认兼容 OpenAI 接口格式 (DeepSeek/Moonshot/Gemini)。
 
 ## 5. 迁移计划
 - **Phase 1**: 后端实现 `set_process_category` 及历史重算逻辑。

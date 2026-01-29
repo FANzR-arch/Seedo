@@ -172,6 +172,26 @@ pub fn upgrade_db(conn: &Connection) -> Result<()> {
         println!("[Database] Upgrade to version 5 successful.");
     }
 
+    // Version 6: Features for AI Daily Summary
+    if version < 6 {
+        println!("[Database] Upgrading to version 6 (Daily Summaries)...");
+        
+        conn.execute_batch(r#"
+            CREATE TABLE IF NOT EXISTS daily_summaries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                date TEXT NOT NULL UNIQUE,
+                content TEXT,
+                score INTEGER,
+                keywords TEXT,
+                created_at INTEGER DEFAULT (cast(strftime('%s','now') as int))
+            );
+            
+            PRAGMA user_version = 6;
+        "#)?;
+        
+        println!("[Database] Upgrade to version 6 successful.");
+    }
+
     Ok(())
 }
 

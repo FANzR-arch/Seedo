@@ -722,6 +722,7 @@ nav button.active:hover {
   padding: 16px 24px;
   border-bottom: var(--border-width) solid var(--border-color);
   transition: background 0.15s ease;
+  cursor: context-menu;
 }
 
 .app-item:last-child {

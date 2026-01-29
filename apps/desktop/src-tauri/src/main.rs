@@ -237,6 +237,26 @@ fn get_stats_with_attribution(state: State<AppState>, date: String) -> Result<se
     }
 }
 
+#[tauri::command]
+fn save_daily_summary(state: State<AppState>, date: String, content: String, score: i32, keywords: String) -> Result<db::DailySummary, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.save_daily_summary(date, content, score, keywords).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn get_daily_summary(state: State<AppState>, date: String) -> Result<Option<db::DailySummary>, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.get_daily_summary(&date).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState { db: Arc::new(Mutex::new(None)) })
@@ -322,7 +342,12 @@ fn main() {
             update_rule,
             delete_rule,
             get_attribution_rules,
-            get_stats_with_attribution
+            get_attribution_rules,
+            get_stats_with_attribution,
+            
+            // AI Summary
+            save_daily_summary,
+            get_daily_summary
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

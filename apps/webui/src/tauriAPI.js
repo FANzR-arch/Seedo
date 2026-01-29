@@ -215,6 +215,27 @@ export const tauriAPI = {
         }
     },
 
+    // AI Daily Summary
+    saveDailySummary: async (date, content, score, keywords) => {
+        try {
+            const result = await invoke('save_daily_summary', { date, content, score, keywords });
+            return result;
+        } catch (err) {
+            console.error('[Tauri] save_daily_summary error:', err);
+            return null;
+        }
+    },
+
+    getDailySummary: async (date) => {
+        try {
+            const result = await invoke('get_daily_summary', { date });
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_daily_summary error:', err);
+            return null;
+        }
+    },
+
     // Auto Start
     enableAutostart: async () => {
         try {

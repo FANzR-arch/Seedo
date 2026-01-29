@@ -2,6 +2,7 @@
 [INPUT]  ：data/db.json
 [OUTPUT] ：Console log with data range statistics
 [POS]    ：数据验证工具，快速检查 db.json 的记录范围
+[DECISION]：采用纯 Node.js 脚本读取 JSON 文件，这是最快速验证数据完整性的方式，无需启动完整应用。
 */
 const fs = require('fs');
 

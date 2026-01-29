@@ -403,7 +403,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
             </div>
 
             {/* Daily Intent Widget */}
-            <DailyIntentWidget date={dateStr} t={t} />
+            <DailyIntentWidget date={dateStr} t={t} lang={lang} />
 
             {/* Row 1: Stats Cards - 三个卡片并排 */}
             <div className="dashboard-layout" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '20px' }}>
@@ -493,7 +493,15 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                 </div>
 
                 {/* Card 3: Top Activity */}
-                <div className="stat-card" style={{ position: 'relative', overflow: 'hidden', padding: '0 20px', height: '120px', display: 'flex', alignItems: 'center' }}>
+                <div
+                    className="stat-card"
+                    style={{ position: 'relative', overflow: 'hidden', padding: '0 20px', height: '120px', display: 'flex', alignItems: 'center', cursor: 'context-menu' }}
+                    onContextMenu={(e) => {
+                        if (sortedStats && sortedStats.length > 0) {
+                            handleContextMenu(e, sortedStats[0].process_name);
+                        }
+                    }}
+                >
                     {sortedStats && sortedStats.length > 0 ? (() => {
                         const topApp = sortedStats[0];
                         const percentage = stats.total > 0 ? Math.round((topApp.total_duration / stats.total) * 100) : 0;
@@ -727,18 +735,53 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                 <div className="list-content">
                     {sortedStats && sortedStats.slice(0, settings.general.moreDisplayCount || 10).map((item, idx) => (
                         <div key={item.process_name} className="app-item" onContextMenu={(e) => handleContextMenu(e, item.process_name)}>
-                            <div className="app-info">
+                            <div className="app-info" style={{ flex: 1, minWidth: 0 }}>
                                 <AppIcon processName={item.process_name} path={item.path} category={item.category} colors={COLORS} categories={categories} size={42} />
-                                <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>
-                                    <span className="app-name text-ellipsis" style={{ width: '100%' }}>{item.process_name}</span>
-                                    <span style={{ display: 'flex', gap: '6px' }}>
-                                        <span className="app-tag" style={{ background: COLORS[item.category] || COLORS.Unclassified, color: UIcolor.基础色.纯黑 }}>
-                                            {getCategoryName(item.category)}
-                                        </span>
-                                    </span>
-                                </div>
+                                <span className="app-name text-ellipsis">{item.process_name}</span>
                             </div>
-                            <span className="app-duration">{formatDuration(Math.floor(item.total_duration / 60))}</span>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0, width: '185px', justifyContent: 'flex-end' }}>
+                                {/* Category Tag */}
+                                <span className="app-tag" style={{
+                                    background: COLORS[item.category] || COLORS.Unclassified,
+                                    color: UIcolor.基础色.纯黑,
+                                    margin: 0,
+                                    width: '85px',
+                                    height: '26px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '0.75rem',
+                                    fontWeight: 900,
+                                    border: `1px solid ${UIcolor.基础色.纯黑}`,
+                                    boxShadow: '2px 2px 0 rgba(0,0,0,0.1)',
+                                    borderRadius: '0px',
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis'
+                                }}>
+                                    {getCategoryName(item.category)}
+                                </span>
+
+                                {/* Duration Tag (Premium Styling) */}
+                                <span style={{
+                                    background: '#F2E7C3', // Pale Gold Premium
+                                    color: '#714e1a', // Darker brown for contrast
+                                    width: '75px',
+                                    height: '26px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '0.85rem',
+                                    fontWeight: 900,
+                                    fontFamily: 'var(--font-main)',
+                                    border: `1px solid ${UIcolor.基础色.纯黑}`,
+                                    boxShadow: '2px 2px 0 rgba(0,0,0,0.1)',
+                                    borderRadius: '0px'
+                                }}>
+                                    {formatDuration(Math.floor(item.total_duration / 60))}
+                                </span>
+                            </div>
                         </div>
                     ))}
                 </div>
@@ -753,13 +796,15 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                             position: 'fixed',
                             top: contextMenu.y,
                             left: contextMenu.x,
-                            background: 'var(--bg-secondary)',
+                            background: 'rgba(255, 255, 255, 0.95)',
+                            backdropFilter: 'blur(10px)',
                             border: `2px solid ${UIcolor.基础色.纯黑}`,
-                            borderRadius: '0px',
-                            boxShadow: `5px 5px 0 0 ${UIcolor.基础色.纯黑}`,
+                            borderRadius: '12px',
+                            boxShadow: `8px 8px 0 0 rgba(0,0,0,0.15)`,
                             padding: '8px',
                             zIndex: 9999,
-                            minWidth: '150px'
+                            minWidth: '180px',
+                            animation: 'fadeIn 0.1s ease-out'
                         }}
                     >
                         <div style={{ fontWeight: 700, fontSize: '0.75rem', padding: '8px', opacity: 0.6 }}>{t.setCategory || 'Set Category'}</div>
