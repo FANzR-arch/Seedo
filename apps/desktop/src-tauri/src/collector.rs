@@ -32,7 +32,7 @@ impl SessionBuffer {
         }
     }
 
-    fn process(&mut self, app_name: String, title: String, path: Option<String>, url: Option<String>, now_ms: i64) -> Option<Vec<Event>> {
+    fn process(&mut self, app_name: String, title: String, path: Option<String>, url: Option<String>, page_type: Option<String>, now_ms: i64) -> Option<Vec<Event>> {
         let should_merge = self.current.as_ref().map_or(false, |curr| {
             curr.app_or_domain == app_name && curr.title == title && curr.url == url
         });
@@ -63,6 +63,7 @@ impl SessionBuffer {
                 title,
                 url, // [UPDATED]
                 path,
+                page_type, // [NEW]
                 is_redacted: false,
             });
 
@@ -197,15 +198,27 @@ pub fn start_collector(db: Arc<Mutex<Option<DbManager>>>, app_handle: AppHandle,
                 // Get foreground window
                 if let Some((app_name, title, path)) = get_foreground_window_info() {
                     
-                    // [NEW] Browser Extension Integration
+                    // [NEW] Browser Extension Integration (Enhanced with 10s timeout + title matching)
                     let mut url = None;
+                    let mut page_type = None;
                     let app_lower = app_name.to_lowercase();
                     if app_lower == "chrome.exe" || app_lower == "msedge.exe" || app_lower == "brave.exe" {
                         if let Ok(state) = browser_state.lock() {
-                            // Valid for 3 seconds
-                            if now_sec - state.last_update < 3 {
+                            // Strategy: Use title matching for long-term URL persistence (video watching fix)
+                            if now_sec - state.last_update < 10 {
+                                // Fresh data (<10 seconds): Use directly
                                 url = Some(state.url.clone());
+                                if !state.page_type.is_empty() {
+                                    page_type = Some(state.page_type.clone());
+                                }
+                            } else if !state.title.is_empty() && title.contains(&state.title) {
+                                // Stale data but title still matches: User likely on same page (watching video)
+                                url = Some(state.url.clone());
+                                if !state.page_type.is_empty() {
+                                    page_type = Some(state.page_type.clone());
+                                }
                             }
+                            // Otherwise: URL stays None (fallback to window title only)
                         }
                     }
 
@@ -227,7 +240,7 @@ pub fn start_collector(db: Arc<Mutex<Option<DbManager>>>, app_handle: AppHandle,
                          }
                     }
 
-                    if let Some(events) = buffer.process(final_app_name, title, final_path, url, now) {
+                    if let Some(events) = buffer.process(final_app_name, title, final_path, url, page_type, now) {
                         // Flush to DB
                         if let Ok(db_guard) = db.lock() {
                             if let Some(manager) = db_guard.as_ref() {

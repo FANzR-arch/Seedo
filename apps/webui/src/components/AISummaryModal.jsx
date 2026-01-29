@@ -3,19 +3,11 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, X, Brain, Quote, RotateCcw, Target, Zap, Hash } from 'lucide-react';
 import { tauriAPI } from '../tauriAPI';
-import { AIService } from '../utils/ai';
-
-/*
-[INPUT]  ：AIService, tauriAPI, framer-motion, lucide-react
-[OUTPUT] ：Neubrutalist AI Summary Modal (Inline Styles Version)
-[POS]    ：Components/AISummaryModal.jsx
-[DECISION]：Pure inline styles implementation. No Tailwind. Hard borders, hard shadows, monospace fonts.
-*/
-
-const AISummaryModal = ({ isOpen, onClose, date, intention, onSummarySaved, lang = 'zh' }) => {
+export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day', intention, lang, onSummarySaved, anchorDate }) {
     const [status, setStatus] = useState('idle'); // idle, loading, success, error
     const [summary, setSummary] = useState(null);
     const [errorMsg, setErrorMsg] = useState('');
+    const [hoveredBtn, setHoveredBtn] = useState(null); // 'close', 'generate', 'regenerate', 'cancel', 'tryAgain'
 
     const i18n = {
         zh: {
@@ -88,7 +80,16 @@ const AISummaryModal = ({ isOpen, onClose, date, intention, onSummarySaved, lang
             const configStr = localStorage.getItem('seedo_ai_config');
             if (!configStr) throw new Error("请先在设置中配置 AI API Key");
             const config = JSON.parse(configStr);
-            const stats = await tauriAPI.getStatsWithAttribution(date);
+            let stats;
+            if (timeRange === 'day') {
+                // Determine if 'date' is a YYYY-MM-DD string or Key.
+                // Since DailyIntentWidget passes the key, and for 'day' key IS YYYY-MM-DD.
+                stats = await tauriAPI.getStatsWithAttribution(date);
+            } else {
+                // Use anchorDate if provided, otherwise fallback to date (key) which might work for Year/Month but fail for Week
+                const anchor = anchorDate || date;
+                stats = await tauriAPI.getStatsByRange(timeRange, anchor);
+            }
             const result = await AIService.generateSummary(intention, stats, config, lang);
             await tauriAPI.saveDailySummary(date, result.content, result.score, result.keywords);
             setSummary(result);
@@ -101,68 +102,361 @@ const AISummaryModal = ({ isOpen, onClose, date, intention, onSummarySaved, lang
         }
     };
 
-    // if (!isOpen) return null;
+    // Helper to format content (simple markdown + auto-highlighting)
+    const formatContent = (text) => {
+        if (!text) return null;
 
-    // Neubrutalism Styles constants
-    const cardShadow = "shadow-[6px_6px_0px_0px_rgba(0,0,0,1)]";
-    const btnShadow = "shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] active:shadow-none active:translate-x-[2px] active:translate-y-[2px]";
-    const borderWeight = "border-2 border-black";
+        // RegEx breakdown:
+        // 1. **bold**
+        // 2. `code`
+        // 3. filename.exe (auto-detect)
+        // 4. Time durations like 2.5小时, 45分钟 (auto-detect)
+        // 5. Percentages like 85% (auto-detect)
+        const regex = /(\*\*.*?\*\*|`.*?`|\b[\w-]+\.exe\b|\d+(?:\.\d+)?[小时分钟]+|\d+(?:\.\d+)?%)/g;
 
-    // Use Portal to escape parent stacking contexts (e.g. framer-motion transforms in Dashboard)
+        const parts = text.split(regex);
+
+        return parts.map((part, index) => {
+            if (!part) return null;
+
+            // Handle **bold**
+            if (part.startsWith('**') && part.endsWith('**')) {
+                return (
+                    <strong key={index} style={styles.boldText}>
+                        {part.slice(2, -2)}
+                    </strong>
+                );
+            }
+
+            // Handle `code`
+            if (part.startsWith('`') && part.endsWith('`')) {
+                return (
+                    <span key={index} style={styles.codeText}>
+                        {part.slice(1, -1)}
+                    </span>
+                );
+            }
+
+            // Handle .exe auto-highlight
+            if (part.match(/\.exe$/)) {
+                return (
+                    <span key={index} style={styles.codeText}>
+                        {part}
+                    </span>
+                );
+            }
+
+            // Handle numbers/stats auto-highlight
+            if (part.match(/^\d+(?:\.\d+)?[小时分钟%]+$/)) {
+                return (
+                    <strong key={index} style={styles.highlightText}>
+                        {part}
+                    </strong>
+                );
+            }
+
+            return part;
+        });
+    };
+
+    // --- Styles ---
+    const styles = {
+        overlay: {
+            position: 'fixed',
+            inset: 0,
+            zIndex: 99999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: 'rgba(0,0,0,0.4)',
+            backdropFilter: 'blur(2px)',
+        },
+        card: {
+            backgroundColor: 'var(--bg-primary, #FFF8E7)',
+            border: '2px solid #000',
+            boxShadow: '6px 6px 0px 0px #000',
+            padding: 0,
+            width: '640px',
+            maxWidth: '95vw',
+            maxHeight: '90vh',
+            display: 'flex',
+            flexDirection: 'column',
+            position: 'relative',
+        },
+        header: {
+            padding: '16px',
+            borderBottom: '2px solid #000',
+            backgroundColor: '#fff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexShrink: 0,
+        },
+        headerIconBox: {
+            width: '40px',
+            height: '40px',
+            backgroundColor: '#FFD93D',
+            border: '2px solid #000',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            boxShadow: '2px 2px 0px 0px #000',
+        },
+        closeBtn: {
+            padding: '6px',
+            backgroundColor: hoveredBtn === 'close' ? '#EF4444' : '#fff',
+            color: hoveredBtn === 'close' ? '#fff' : '#000',
+            border: '2px solid #000',
+            boxShadow: hoveredBtn === 'close' ? 'none' : '4px 4px 0px 0px #000',
+            transform: hoveredBtn === 'close' ? 'translate(2px, 2px)' : 'none',
+            transition: 'all 0.1s ease',
+            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        contentArea: {
+            padding: '32px',
+            overflowY: 'auto',
+            flex: 1,
+            minHeight: 0,
+        },
+        // State: Idle
+        readyIconBox: {
+            display: 'inline-block',
+            marginBottom: '24px',
+            backgroundColor: '#6BCB77',
+            border: '2px solid #000',
+            padding: '24px',
+            boxShadow: '6px 6px 0px 0px #000',
+            borderRadius: 0,
+        },
+        highlightBlue: {
+            backgroundColor: '#4D96FF',
+            color: '#fff',
+            padding: '0 4px',
+            marginLeft: '4px',
+        },
+        highlightRed: {
+            backgroundColor: '#FF6B6B',
+            color: '#fff',
+            padding: '0 4px',
+        },
+        mainBtn: {
+            padding: '16px 32px',
+            backgroundColor: '#CCFF00',
+            border: '2px solid #000',
+            boxShadow: hoveredBtn === 'generate' ? 'none' : '4px 4px 0px 0px #000',
+            transform: hoveredBtn === 'generate' ? 'translate(2px, 2px)' : 'none',
+            fontSize: '18px',
+            fontWeight: 900,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '12px',
+            margin: '0 auto',
+            transition: 'all 0.1s ease',
+            cursor: 'pointer',
+        },
+        // State: Loading
+        loader: {
+            width: '64px',
+            height: '64px',
+            border: '8px solid #000',
+            borderTopColor: 'transparent',
+            borderRadius: '50%',
+            marginBottom: '32px',
+        },
+        // State: Error
+        errorBox: {
+            width: '80px',
+            height: '80px',
+            backgroundColor: '#EF4444',
+            border: '2px solid #000',
+            boxShadow: '6px 6px 0px 0px #000',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            margin: '0 auto 32px auto',
+            color: '#fff',
+        },
+        errorMsg: {
+            backgroundColor: '#F3F4F6',
+            border: '2px solid #000',
+            padding: '16px',
+            fontFamily: 'monospace',
+            fontSize: '12px',
+            marginBottom: '32px',
+            textAlign: 'left',
+            boxShadow: 'inset 0 2px 4px 0 rgba(0,0,0,0.06)',
+            maxWidth: '90%',
+            margin: '0 auto 32px auto',
+            wordBreak: 'break-all',
+        },
+        cancelBtn: {
+            padding: '8px 24px',
+            backgroundColor: '#fff',
+            border: '2px solid #000',
+            boxShadow: hoveredBtn === 'cancel' ? 'none' : '4px 4px 0px 0px #000',
+            transform: hoveredBtn === 'cancel' ? 'translate(2px, 2px)' : 'none',
+            fontSize: '14px',
+            fontWeight: 900,
+            cursor: 'pointer',
+            textTransform: 'uppercase',
+            transition: 'all 0.1s',
+        },
+        tryAgainBtn: {
+            padding: '8px 24px',
+            backgroundColor: '#CCFF00',
+            border: '2px solid #000',
+            boxShadow: hoveredBtn === 'tryAgain' ? 'none' : '4px 4px 0px 0px #000',
+            transform: hoveredBtn === 'tryAgain' ? 'translate(2px, 2px)' : 'none',
+            fontSize: '14px',
+            fontWeight: 900,
+            cursor: 'pointer',
+            textTransform: 'uppercase',
+            transition: 'all 0.1s',
+        },
+        // State: Success
+        scoreCard: {
+            backgroundColor: '#4D96FF',
+            border: '2px solid #000',
+            boxShadow: '6px 6px 0px 0px #000',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        keywordsCard: {
+            backgroundColor: '#fff',
+            border: '2px solid #000',
+            boxShadow: '6px 6px 0px 0px #000',
+            padding: '16px',
+            display: 'flex',
+            flexDirection: 'column',
+        },
+        keywordTag: {
+            padding: '4px 8px',
+            backgroundColor: '#FFD93D',
+            border: '2px solid #000',
+            fontSize: '11px',
+            fontWeight: 900,
+            boxShadow: '2px 2px 0px 0px #000',
+            textTransform: 'uppercase',
+        },
+        contentCard: {
+            backgroundColor: '#F5F5F5',
+            border: '2px solid #000',
+            boxShadow: '6px 6px 0px 0px #000',
+            padding: '32px',
+            position: 'relative',
+            marginTop: '32px', // Increased from 16px to 32px
+        },
+        contentLabel: {
+            position: 'absolute',
+            top: '-16px',
+            left: '24px',
+            padding: '4px 16px',
+            backgroundColor: '#000',
+            color: '#fff',
+            border: '2px solid #000',
+            fontSize: '10px',
+            fontWeight: 900,
+            letterSpacing: '0.2em',
+            textTransform: 'uppercase',
+        },
+        // Markdown Styles
+        boldText: {
+            fontWeight: 900,
+            color: '#000',
+        },
+        highlightText: {
+            fontWeight: 900,
+            color: '#000',
+            textDecoration: 'underline',
+            textDecorationColor: '#CCFF00',
+            textDecorationThickness: '3px',
+        },
+        codeText: {
+            fontFamily: '"JetBrains Mono", monospace',
+            backgroundColor: '#e5e7eb',
+            border: '1px solid #000',
+            padding: '1px 4px',
+            fontSize: '0.9em',
+            fontWeight: 500,
+            color: '#000',
+            margin: '0 2px',
+        },
+        regenerateBtn: {
+            backgroundColor: hoveredBtn === 'regenerate' ? '#CCFF00' : '#fff',
+            border: '2px solid #000',
+            boxShadow: hoveredBtn === 'regenerate' ? 'none' : '4px 4px 0px 0px #000',
+            transform: hoveredBtn === 'regenerate' ? 'translate(2px, 2px)' : 'none',
+            padding: '8px 16px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            cursor: 'pointer',
+            transition: 'all 0.1s',
+        }
+    };
+
+    // Use Portal to escape parent stacking contexts
     return createPortal(
         <AnimatePresence>
             {isOpen && (
-                <motion.div
-                    key="modal-overlay"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.15 }}
-                    className="fixed inset-0 z-[99999] flex items-center justify-center bg-black/40 backdrop-blur-[2px]"
-                    onClick={onClose}
-                >
+                <div style={styles.overlay} onClick={onClose}>
                     <motion.div
                         key="modal-card"
                         initial={{ scale: 0.9, opacity: 0, y: 20 }}
                         animate={{ scale: 1, opacity: 1, y: 0 }}
                         exit={{ scale: 0.9, opacity: 0, y: 20 }}
                         transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                        className={`bg-[var(--bg-primary)] ${borderWeight} ${cardShadow} p-0 w-[640px] max-w-[95vw] relative max-h-[90vh] flex flex-col`}
+                        style={styles.card}
                         onClick={e => e.stopPropagation()}
                     >
                         {/* Header Bar */}
-                        <div className={`p-4 ${borderWeight} border-t-0 border-l-0 border-r-0 bg-white flex items-center justify-between shrink-0`}>
-                            <div className="flex items-center gap-3">
-                                <div className={`w-10 h-10 bg-[#FFD93D] ${borderWeight} flex items-center justify-center shadow-[2px_2px_0px_0px_rgba(0,0,0,1)]`}>
+                        <div style={styles.header}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                <div style={styles.headerIconBox}>
                                     <Brain size={24} color="black" strokeWidth={2.5} />
                                 </div>
                                 <div>
-                                    <h2 className="text-xl font-black uppercase tracking-tight">{t.title}</h2>
-                                    <p className="text-[10px] font-bold text-gray-500 tracking-[0.2em]">{t.subtitle}</p>
+                                    <h2 style={{ fontSize: '20px', fontWeight: 900, textTransform: 'uppercase', margin: 0, lineHeight: 1.2 }}>{t.title}</h2>
+                                    <p style={{ fontSize: '10px', fontWeight: 700, color: '#6B7280', letterSpacing: '0.2em', margin: 0 }}>{t.subtitle}</p>
                                 </div>
                             </div>
                             <button
                                 onClick={onClose}
-                                className={`p-1.5 bg-white ${borderWeight} hover:bg-red-500 hover:text-white transition-colors ${btnShadow}`}
+                                onMouseEnter={() => setHoveredBtn('close')}
+                                onMouseLeave={() => setHoveredBtn(null)}
+                                style={styles.closeBtn}
                             >
                                 <X size={20} strokeWidth={3} />
                             </button>
                         </div>
 
                         {/* Scrollable Content */}
-                        <div className="p-8 overflow-y-auto custom-scrollbar flex-1 min-h-0">
+                        <div style={styles.contentArea} className="custom-scrollbar">
                             {status === 'idle' && (
-                                <div className="text-center py-4">
-                                    <div className={`inline-block mb-6 bg-[#6BCB77] ${borderWeight} p-6 ${cardShadow}`}>
+                                <div style={{ textAlign: 'center', padding: '16px 0' }}>
+                                    <div style={styles.readyIconBox}>
                                         <Target size={48} strokeWidth={2.5} />
                                     </div>
-                                    <h3 className="text-2xl font-black mb-4 uppercase">{t.readyTitle}</h3>
-                                    <p className="text-gray-700 mb-10 font-bold leading-relaxed max-w-[85%] mx-auto">
-                                        {t.readyDesc}<span className="bg-[#4D96FF] text-white px-1 ml-1 leading-none">{t.dailyIntention}</span>{t.against}<span className="bg-[#FF6B6B] text-white px-1 leading-none">{t.activityData}</span>{t.toGenerate}
+                                    <h3 style={{ fontSize: '24px', fontWeight: 900, marginBottom: '16px', textTransform: 'uppercase' }}>{t.readyTitle}</h3>
+                                    <p style={{ color: '#374151', marginBottom: '40px', fontWeight: 700, lineHeight: 1.6, maxWidth: '85%', margin: '0 auto 40px auto' }}>
+                                        {t.readyDesc}
+                                        <span style={styles.highlightBlue}>{t.dailyIntention}</span>
+                                        {t.against}
+                                        <span style={styles.highlightRed}>{t.activityData}</span>
+                                        {t.toGenerate}
                                     </p>
                                     <button
                                         onClick={handleGenerate}
-                                        className={`px-8 py-4 bg-[#CCFF00] ${borderWeight} ${btnShadow} font-black text-lg flex items-center gap-3 mx-auto transition-all hover:-translate-x-0.5 hover:-translate-y-0.5`}
+                                        onMouseEnter={() => setHoveredBtn('generate')}
+                                        onMouseLeave={() => setHoveredBtn(null)}
+                                        style={styles.mainBtn}
                                     >
                                         <Sparkles size={24} strokeWidth={3} />
                                         {t.generateBtn}
@@ -171,36 +465,40 @@ const AISummaryModal = ({ isOpen, onClose, date, intention, onSummarySaved, lang
                             )}
 
                             {status === 'loading' && (
-                                <div className="text-center py-20 flex flex-col items-center justify-center h-full">
+                                <div style={{ textAlign: 'center', padding: '80px 0', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
                                     <motion.div
                                         animate={{ rotate: 360 }}
                                         transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
-                                        className={`w-16 h-16 ${borderWeight} border-t-transparent border-t-0 rounded-full border-[8px] border-black mb-8`}
+                                        style={styles.loader}
                                     />
-                                    <p className="font-black text-xl tracking-widest uppercase animate-pulse">{t.analyzing}</p>
-                                    <p className="text-xs font-bold text-gray-500 mt-4 font-mono">{t.connecting}</p>
+                                    <p style={{ fontWeight: 900, fontSize: '20px', letterSpacing: '0.1em', textTransform: 'uppercase', animation: 'pulse 2s infinite' }}>{t.analyzing}</p>
+                                    <p style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280', marginTop: '16px', fontFamily: 'monospace' }}>{t.connecting}</p>
                                 </div>
                             )}
 
                             {status === 'error' && (
-                                <div className="text-center py-6 h-full flex flex-col justify-center">
-                                    <div className={`w-20 h-20 bg-red-500 ${borderWeight} ${cardShadow} flex items-center justify-center mx-auto mb-8 text-white`}>
+                                <div style={{ textAlign: 'center', padding: '24px 0', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                                    <div style={styles.errorBox}>
                                         <Zap size={40} fill="currentColor" />
                                     </div>
-                                    <h3 className="text-2xl font-black text-red-600 mb-4 uppercase">{t.failed}</h3>
-                                    <p className={`bg-gray-100 ${borderWeight} p-4 font-mono text-xs mb-8 max-w-[90%] mx-auto break-all shadow-inner text-left`}>
+                                    <h3 style={{ fontSize: '24px', fontWeight: 900, color: '#DC2626', marginBottom: '16px', textTransform: 'uppercase' }}>{t.failed}</h3>
+                                    <p style={styles.errorMsg}>
                                         {errorMsg}
                                     </p>
-                                    <div className="flex gap-4 justify-center">
+                                    <div style={{ display: 'flex', gap: '16px', justifyContent: 'center' }}>
                                         <button
                                             onClick={onClose}
-                                            className={`px-6 py-2 bg-white ${borderWeight} ${btnShadow} font-black uppercase text-sm`}
+                                            onMouseEnter={() => setHoveredBtn('cancel')}
+                                            onMouseLeave={() => setHoveredBtn(null)}
+                                            style={styles.cancelBtn}
                                         >
                                             {t.cancel}
                                         </button>
                                         <button
                                             onClick={handleGenerate}
-                                            className={`px-6 py-2 bg-[#CCFF00] ${borderWeight} ${btnShadow} font-black uppercase text-sm`}
+                                            onMouseEnter={() => setHoveredBtn('tryAgain')}
+                                            onMouseLeave={() => setHoveredBtn(null)}
+                                            style={styles.tryAgainBtn}
                                         >
                                             {t.tryAgain}
                                         </button>
@@ -209,22 +507,22 @@ const AISummaryModal = ({ isOpen, onClose, date, intention, onSummarySaved, lang
                             )}
 
                             {status === 'success' && summary && (
-                                <div className="space-y-8 pb-4">
+                                <div style={{ paddingBottom: '16px' }}>
                                     {/* Score & Keywords Row */}
-                                    <div className="grid grid-cols-5 gap-6">
-                                        <div className={`col-span-2 bg-[#4D96FF] ${borderWeight} ${cardShadow} p-4 flex flex-col items-center justify-center`}>
-                                            <div className="text-[10px] font-black uppercase tracking-widest text-white/80 mb-1">{t.focusScore}</div>
-                                            <div className="text-6xl font-black text-white italic">
+                                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 3fr', gap: '24px' }}>
+                                        <div style={styles.scoreCard}>
+                                            <div style={{ fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'rgba(255,255,255,0.8)', marginBottom: '4px' }}>{t.focusScore}</div>
+                                            <div style={{ fontSize: '60px', fontWeight: 900, color: '#fff', fontStyle: 'italic', lineHeight: 1 }}>
                                                 {summary.score}
                                             </div>
                                         </div>
-                                        <div className={`col-span-3 bg-white ${borderWeight} ${cardShadow} p-4 flex flex-col`}>
-                                            <div className="text-[10px] font-black uppercase tracking-widest text-gray-400 mb-3 flex items-center gap-1">
+                                        <div style={styles.keywordsCard}>
+                                            <div style={{ fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#9CA3AF', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                                                 <Hash size={12} /> {t.keywords}
                                             </div>
-                                            <div className="flex flex-wrap gap-2 content-start">
+                                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignContent: 'flex-start' }}>
                                                 {summary.keywords && summary.keywords.split(/[,，]/).map((k, i) => (
-                                                    <span key={i} className={`px-2 py-1 bg-[#FFD93D] ${borderWeight} text-[11px] font-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] uppercase`}>
+                                                    <span key={i} style={styles.keywordTag}>
                                                         {k.trim()}
                                                     </span>
                                                 ))}
@@ -233,42 +531,52 @@ const AISummaryModal = ({ isOpen, onClose, date, intention, onSummarySaved, lang
                                     </div>
 
                                     {/* AI Content Card */}
-                                    <div className={`bg-[#F5F5F5] ${borderWeight} ${cardShadow} p-8 relative mt-4`}>
+                                    <div style={styles.contentCard}>
                                         {/* Label Tab */}
-                                        <div className={`absolute -top-4 left-6 px-4 py-1 bg-black text-white ${borderWeight} text-[10px] font-black uppercase tracking-[0.2em]`}>
+                                        <div style={styles.contentLabel}>
                                             AI ANALYSIS REPORT
                                         </div>
-                                        <Quote size={40} className="absolute -top-6 right-6 text-black/5 fill-black" />
+                                        <Quote size={40} style={{ position: 'absolute', top: '-24px', right: '24px', color: 'rgba(0,0,0,0.05)', fill: '#000' }} />
 
-                                        <div className="prose prose-sm max-w-none pt-2 relative z-10">
-                                            <p className="text-[15px] font-bold text-gray-900 leading-8 font-mono whitespace-pre-wrap">
+                                        <div style={{ position: 'relative', zIndex: 10 }}>
+                                            <p style={{
+                                                fontSize: '15px',
+                                                fontWeight: 500, // Reduced from 700
+                                                color: '#111827',
+                                                lineHeight: '1.75', // Adjusted from 2
+                                                letterSpacing: '0.05em', // Added spacing
+                                                fontFamily: '"JetBrains Mono", "Microsoft YaHei", "Segoe UI", sans-serif', // Better font stack
+                                                whiteSpace: 'pre-wrap',
+                                                margin: 0
+                                            }}>
                                                 {summary.content}
                                             </p>
                                         </div>
                                     </div>
 
-                                    <div className="flex justify-between items-center pt-2">
-                                        <div className="text-[10px] font-bold text-gray-400 font-mono italic">
+                                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', marginTop: '16px' }}>
+                                        <div style={{ fontSize: '10px', fontWeight: 700, color: '#9CA3AF', fontFamily: 'monospace', fontStyle: 'italic' }}>
                                             SYSTEM READY // DATA PERSISTED
                                         </div>
                                         <button
                                             onClick={handleGenerate}
-                                            className={`bg-white ${borderWeight} ${btnShadow} px-4 py-2 flex items-center gap-2 hover:bg-[#CCFF00] transition-colors`}
+                                            onMouseEnter={() => setHoveredBtn('regenerate')}
+                                            onMouseLeave={() => setHoveredBtn(null)}
+                                            style={styles.regenerateBtn}
                                         >
                                             <RotateCcw size={16} strokeWidth={2.5} />
-                                            <span className="text-xs font-black uppercase tracking-widest">{t.regenerate}</span>
+                                            <span style={{ fontSize: '12px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em' }}>{t.regenerate}</span>
                                         </button>
                                     </div>
                                 </div>
                             )}
                         </div>
                     </motion.div>
-                </motion.div>
+                </div>
             )}
         </AnimatePresence>,
         document.body
     );
 };
 
-export default AISummaryModal;
 

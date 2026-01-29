@@ -14,6 +14,59 @@ function broadcastStatus() {
     chrome.runtime.sendMessage(payload).catch(() => { });
 }
 
+// [NEW] Page Type Detection
+function detectPageType(url, title) {
+    // Video platforms
+    if (url.includes('youtube.com/watch') ||
+        url.includes('youtu.be/') ||
+        url.includes('bilibili.com/video') ||
+        url.includes('twitch.tv/') ||
+        url.includes('vimeo.com/')) {
+        return 'video';
+    }
+
+    // Online courses & learning
+    if (url.includes('udemy.com/course') ||
+        url.includes('coursera.org/learn') ||
+        url.includes('edx.org/course') ||
+        url.includes('xuetangx.com') ||
+        url.includes('icourse163.org') ||
+        url.includes('linkedin.com/learning')) {
+        return 'course';
+    }
+
+    // Document/Reading
+    if (url.includes('notion.so') ||
+        url.includes('docs.google.com') ||
+        url.includes('medium.com/@') ||
+        url.includes('zhihu.com/question') ||
+        url.includes('stackoverflow.com/questions') ||
+        title.includes('文档') ||
+        title.includes('Document')) {
+        return 'document';
+    }
+
+    // Social media
+    if (url.includes('twitter.com') ||
+        url.includes('x.com') ||
+        url.includes('weibo.com') ||
+        url.includes('facebook.com') ||
+        url.includes('instagram.com') ||
+        url.includes('linkedin.com/feed')) {
+        return 'social';
+    }
+
+    // Development & Coding
+    if (url.includes('github.com') ||
+        url.includes('gitlab.com') ||
+        url.includes('leetcode.com') ||
+        url.includes('codepen.io')) {
+        return 'development';
+    }
+
+    return 'other';
+}
+
 // Test connection immediately on startup
 (async function testConnection() {
     try {
@@ -65,13 +118,18 @@ async function sendActivity() {
                 }
             }
 
+            // [NEW] Detect page type
+            const pageType = detectPageType(tab.url, tab.title);
+
             const response = await fetch(ENDPOINT, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     url: tab.url,
                     title: tab.title,
-                    favicon: faviconUrl
+                    favicon: faviconUrl,
+                    pageType: pageType,
+                    timestamp: Date.now()
                 })
             });
 

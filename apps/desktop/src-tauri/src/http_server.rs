@@ -15,6 +15,7 @@ pub struct BrowserState {
     pub url: String,
     pub title: String,
     pub favicon: String,
+    pub page_type: String,
     pub last_update: i64,
 }
 
@@ -24,6 +25,11 @@ struct ActivityPayload {
     title: String,
     #[serde(default)]
     favicon: String,
+    #[serde(default)]
+    #[serde(rename = "pageType")]
+    page_type: String,
+    #[serde(default)]
+    timestamp: i64,
 }
 
 pub fn start_server(shared_state: Arc<Mutex<BrowserState>>) {
@@ -63,12 +69,13 @@ pub fn start_server(shared_state: Arc<Mutex<BrowserState>>) {
                             state.url = payload.url.clone();
                             state.title = payload.title.clone();
                             state.favicon = payload.favicon.clone();
+                            state.page_type = payload.page_type.clone();
                             state.last_update = SystemTime::now()
                                 .duration_since(UNIX_EPOCH)
                                 .unwrap()
                                 .as_secs() as i64;
                             // Debug: Uncomment to see incoming data
-                            // println!("[HTTP Server] Received: {} - {}", payload.url, payload.title);
+                            // println!("[HTTP Server] Received: {} - {} ({})", payload.url, payload.title, payload.page_type);
                         }
                     }
                 }

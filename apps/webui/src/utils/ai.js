@@ -12,7 +12,7 @@ export const AIService = {
      * @param {string} lang - Language code ('zh' or 'en')
      * @returns {Promise<Object>} Structured summary { content, score, keywords }
      */
-    generateSummary: async (intention, stats, config, lang = 'en') => {
+    generateSummary: async (intention, stats, config, lang = 'en', timeRange = 'day') => {
         if (!config?.apiKey) {
             throw new Error("API Key is missing. Please configure it in Settings.");
         }
@@ -35,7 +35,7 @@ export const AIService = {
             : 'You MUST respond in English.';
 
         const systemPrompt = `You are a sharp, witty, and emotionally intelligent personal productivity assistant. 
-Your goal is to review the user's day based on their "Intention" vs "Actual Activity".
+Your goal is to review the user's ${timeRange} based on their "Intention" vs "Actual Activity".
 ${languageInstruction}
 Output MUST be valid JSON only, no markdown fencing.
 
@@ -55,7 +55,7 @@ Actual Data:
 - Category Breakdown: ${categories}
 - Top Apps: ${topApps}
 
-Analyze my day. Did I walk the talk? Give me the JSON summary.
+Analyze my ${timeRange}. Did I walk the talk? Give me the JSON summary.
 `;
 
         try {

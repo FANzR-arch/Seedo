@@ -1,28 +1,68 @@
 import React, { useState, useEffect } from 'react';
 import { tauriAPI } from '../tauriAPI';
-import { Sparkles, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import AISummaryModal from './AISummaryModal';
 import { UIcolor } from '../UIcolor';
 
+// Helper to generate summary ID key
+const getSummaryKey = (dateObj, range) => {
+    if (!dateObj) return '';
+    const d = new Date(dateObj);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+
+    if (range === 'week') {
+        // Calculate ISO Week Number
+        const date = new Date(d.getTime());
+        date.setHours(0, 0, 0, 0);
+        date.setDate(date.getDate() + 3 - (date.getDay() + 6) % 7);
+        const week1 = new Date(date.getFullYear(), 0, 4);
+        const weekNum = 1 + Math.round(((date.getTime() - week1.getTime()) / 86400000 - 3 + (week1.getDay() + 6) % 7) / 7);
+        return `${year}-W${weekNum}`;
+    }
+    if (range === 'month') return `${year}-${month}_month`;
+    if (range === 'year') return `${year}_year`;
+
+    // Default 'day'
+    return `${year}-${month}-${day}`;
+};
+
 // Neubrutalist Daily Intent Widget (Inline Styles Version)
-export default function DailyIntentWidget({ date, t, lang }) {
+export default function DailyIntentWidget({ date, timeRange = 'day', selectedDate, t, lang }) {
     const [content, setContent] = useState('');
     const [isSaving, setIsSaving] = useState(false);
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [btnHover, setBtnHover] = useState(false);
     const [btnActive, setBtnActive] = useState(false);
 
+    // Derived State
+    const summaryKey = getSummaryKey(selectedDate || new Date(), timeRange);
+
+    // Configurable Labels
+    const getLabels = () => {
+        if (timeRange === 'week') return { title: 'WEEKLY FOCUS', placeholder: 'What is your main focus this week?', btn: 'AI 周报' };
+        if (timeRange === 'month') return { title: 'MONTHLY THEME', placeholder: 'What is your main goal this month?', btn: 'AI 月报' };
+        if (timeRange === 'year') return { title: 'YEARLY GOAL', placeholder: 'What is your vision for this year?', btn: 'AI 年报' };
+        return { title: t?.dailyIntent_title || 'DAILY INTENT', placeholder: t?.dailyIntent_placeholder || 'What is your main focus today?', btn: 'AI 复盘' };
+    };
+    const labels = getLabels();
+
     useEffect(() => {
-        if (date) {
-            tauriAPI.getDailyPlan(date).then(plan => {
+        // Only fetch PLAN (Input text) for DAILY view for now.
+        // For other ranges, we might store it differently later, but user asked for "AI Summary" persistence mostly.
+        // Let's allow simple persistence for Weekly Notes using the same ID too!
+        if (summaryKey) {
+            tauriAPI.getDailyPlan(summaryKey).then(plan => {
                 setContent(plan ? plan.content : '');
             });
         }
-    }, [date]);
+    }, [summaryKey]);
 
     const handleSave = async (newContent) => {
         setIsSaving(true);
-        await tauriAPI.saveDailyPlan(date, newContent);
+        // Save using the range-specific Key
+        await tauriAPI.saveDailyPlan(summaryKey, newContent);
         setIsSaving(false);
     };
 
@@ -30,10 +70,10 @@ export default function DailyIntentWidget({ date, t, lang }) {
 
     useEffect(() => {
         const timer = setTimeout(() => {
-            if (date) handleSave(content);
+            if (summaryKey) handleSave(content);
         }, 1000);
         return () => clearTimeout(timer);
-    }, [content, date]);
+    }, [content, summaryKey]);
 
     // --- Styles ---
     const styles = {
@@ -175,7 +215,7 @@ export default function DailyIntentWidget({ date, t, lang }) {
                 <div style={styles.header}>
                     <span style={styles.headerTitle}>
                         <span style={styles.dot}></span>
-                        {t?.dailyIntent_title || 'DAILY INTENT'}
+                        {labels.title}
                     </span>
                     {isSaving && <span style={{ fontSize: '10px', fontWeight: 'bold', fontFamily: 'inherit', color: '#888', animation: 'pulse 1.5s infinite' }}>SAVING...</span>}
                     {/* Keyframe for pulse animation, typically defined globally or in a style tag */}
@@ -194,7 +234,7 @@ export default function DailyIntentWidget({ date, t, lang }) {
                     onChange={(e) => setContent(e.target.value)}
                     onBlur={() => { handleBlur(); setIsTextareaFocused(false); }}
                     onFocus={() => setIsTextareaFocused(true)}
-                    placeholder={t?.dailyIntent_placeholder || 'What is your main focus today?'}
+                    placeholder={labels.placeholder}
                     style={{
                         ...styles.textarea,
                         ...(isTextareaFocused ? styles.textareaFocus : {}),
@@ -215,11 +255,15 @@ export default function DailyIntentWidget({ date, t, lang }) {
                 <div style={styles.btnPattern} />
 
                 <div style={styles.iconCircle}>
-                    <Sparkles size={24} color="#000" strokeWidth={2.5} />
+                    <svg width="24" height="24" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M24 42V26" stroke="#000" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M41.9417 10.0068C41.1662 23.0313 32.8114 27.2431 25.9958 27.9029C24.8963 28.0093 24 27.1041 24 25.9995V17.6276C24 17.3953 24.0408 17.1604 24.1245 16.9438C27.1175 9.19883 34.283 8.15499 40.0013 8.01953C41.1056 7.99337 42.0073 8.90411 41.9417 10.0068Z" fill="none" stroke="#000" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M7.99844 6.07206C17.3266 6.75658 22.1952 12.1631 23.834 15.6298C23.9486 15.8722 24.0001 16.1382 24.0001 16.4063V23.9101C24.0001 25.0491 23.0393 25.9645 21.9059 25.8504C7.33707 24.3838 6.11103 14.7864 6.00913 7.9987C5.99255 6.89426 6.89684 5.99122 7.99844 6.07206Z" fill="none" stroke="#000" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
                 </div>
 
                 <div style={styles.btnText}>
-                    <span style={styles.btnTitle}>AI 复盘</span>
+                    <span style={styles.btnTitle}>{labels.btn}</span>
                     <span style={styles.btnSub}>CLICK TO VIEW</span>
                 </div>
 
@@ -231,7 +275,9 @@ export default function DailyIntentWidget({ date, t, lang }) {
             <AISummaryModal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
-                date={date}
+                date={summaryKey} // Ensure Modal uses the computed Key
+                timeRange={timeRange} // Pass range so modal knows how to fetch stats
+                anchorDate={date} // Pass the raw YYYY-MM-DD date as anchor
                 intention={content}
                 lang={lang}
             />

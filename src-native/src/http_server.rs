@@ -9,6 +9,8 @@ use log::{info, error};
 pub struct BrowserState {
     pub url: String,
     pub title: String,
+    pub page_type: String,      // NEW: 'video' | 'course' | 'document' | 'social' | 'development' | 'other'
+    pub favicon: String,         // NEW: Favicon URL for future use
     pub last_update: i64,
 }
 
@@ -16,6 +18,13 @@ pub struct BrowserState {
 struct ActivityPayload {
     url: String,
     title: String,
+    #[serde(default)]
+    #[serde(rename = "pageType")]  // JS uses camelCase
+    page_type: String,
+    #[serde(default)]
+    favicon: String,
+    #[serde(default)]
+    timestamp: i64,
 }
 
 pub fn start_server(shared_state: Arc<Mutex<BrowserState>>) {
@@ -38,6 +47,8 @@ pub fn start_server(shared_state: Arc<Mutex<BrowserState>>) {
                         if let Ok(mut state) = shared_state.lock() {
                             state.url = payload.url;
                             state.title = payload.title;
+                            state.page_type = payload.page_type;    // NEW
+                            state.favicon = payload.favicon;        // NEW
                             state.last_update = SystemTime::now()
                                 .duration_since(UNIX_EPOCH)
                                 .unwrap()

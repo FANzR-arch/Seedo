@@ -49,14 +49,28 @@ impl Database {
             [],
         )?;
 
+        // 4. Add page_type column (backward compatible)
+        let _ = conn.execute(
+            "ALTER TABLE activities ADD COLUMN page_type TEXT DEFAULT 'unknown'",
+            [],
+        ); // Ignore error if column already exists
+
         Ok(Database { conn })
     }
 
-    pub fn insert_activity(&self, process: &str, title: &str, url: Option<&str>, start: i64, end: i64) -> Result<()> {
+    pub fn insert_activity(
+        &self, 
+        process: &str, 
+        title: &str, 
+        url: Option<&str>,
+        page_type: Option<&str>,  // NEW
+        start: i64, 
+        end: i64
+    ) -> Result<()> {
         self.conn.execute(
-            "INSERT INTO activities (process_name, window_title, url, start_time, end_time)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
-            params![process, title, url, start, end],
+            "INSERT INTO activities (process_name, window_title, url, page_type, start_time, end_time)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            params![process, title, url, page_type.unwrap_or("unknown"), start, end],
         )?;
         Ok(())
     }

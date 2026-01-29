@@ -20,6 +20,7 @@ pub struct Event {
     pub title: String,
     pub url: Option<String>,
     pub path: Option<String>,
+    pub page_type: Option<String>,
     pub is_redacted: bool,
 }
 
@@ -91,6 +92,9 @@ impl DbManager {
         // Migration: Attempt to add path column if it doesn't exist (e.g. old DB)
         // Parse error to ignore 'duplicate column name'
         let _ = conn.execute("ALTER TABLE events ADD COLUMN path TEXT", []);
+        
+        // Migration: Add page_type column for browser tracking enhancements
+        let _ = conn.execute("ALTER TABLE events ADD COLUMN page_type TEXT DEFAULT 'unknown'", []);
 
         // Indexes
         let _ = conn.execute("CREATE INDEX IF NOT EXISTS idx_events_start_ts ON events(start_ts DESC)", []);
@@ -284,8 +288,8 @@ impl DbManager {
 
         {
             let mut stmt = tx.prepare(
-                "INSERT INTO events (source, start_ts, end_ts, app_or_domain, title, url, path, is_redacted)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)"
+                "INSERT INTO events (source, start_ts, end_ts, app_or_domain, title, url, path, page_type, is_redacted)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
             )?;
 
             for evt in events {
@@ -297,6 +301,7 @@ impl DbManager {
                     evt.title,
                     evt.url,
                     evt.path,
+                    evt.page_type,
                     evt.is_redacted as i32
                 ])?;
                 count += 1;
@@ -310,7 +315,7 @@ impl DbManager {
     pub fn list_events(&self, limit: i32) -> Result<Vec<Event>> {
         let conn = self.connect()?;
         let mut stmt = conn.prepare(
-            "SELECT id, source, start_ts, end_ts, app_or_domain, title, url, path, is_redacted 
+            "SELECT id, source, start_ts, end_ts, app_or_domain, title, url, path, page_type, is_redacted 
              FROM events 
              ORDER BY start_ts DESC 
              LIMIT ?1"
@@ -326,7 +331,48 @@ impl DbManager {
                 title: row.get(5)?,
                 url: row.get(6)?,
                 path: row.get(7)?,
-                is_redacted: row.get::<_, i32>(8)? != 0,
+                page_type: row.get(8)?,
+                is_redacted: row.get::<_, i32>(9)? != 0,
+            })
+        })?;
+
+        let mut events = Vec::new();
+        for event in event_iter {
+            events.push(event?);
+        }
+        Ok(events)
+    }
+    
+    /// Get detailed activities for a specific date (includes url and page_type)
+    /// Returns up to 1000 activities ordered by start time (newest first)
+    pub fn get_activities_by_date(&self, date_str: &str) -> Result<Vec<Event>> {
+        let date = chrono::NaiveDate::parse_from_str(date_str, "%Y-%m-%d")
+            .unwrap_or_else(|_| Local::now().date_naive());
+            
+        let start_ts = date.and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+        let next_day = date.succ_opt().unwrap().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, source, start_ts, end_ts, app_or_domain, title, url, path, page_type, is_redacted 
+             FROM events 
+             WHERE start_ts >= ?1 AND start_ts < ?2
+             ORDER BY start_ts DESC 
+             LIMIT 1000"
+        )?;
+
+        let event_iter = stmt.query_map([start_ts, next_day], |row| {
+            Ok(Event {
+                id: row.get(0)?,
+                source: row.get(1)?,
+                start_ts: row.get(2)?,
+                end_ts: row.get(3)?,
+                app_or_domain: row.get(4)?,
+                title: row.get(5)?,
+                url: row.get(6)?,
+                path: row.get(7)?,
+                page_type: row.get(8)?,
+                is_redacted: row.get::<_, i32>(9)? != 0,
             })
         })?;
 
@@ -341,8 +387,8 @@ impl DbManager {
     pub fn debug_insert_fake_data(&self) -> Result<()> {
         let now = Local::now().timestamp_millis();
         let events = vec![
-            Event { id: None, source: "desktop".to_string(), start_ts: now - 5000, end_ts: now, app_or_domain: "Code.exe".to_string(), title: "db.rs - seedo".to_string(), url: None, path: Some("C:\\Users\\User\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe".to_string()), is_redacted: false },
-            Event { id: None, source: "web".to_string(), start_ts: now - 10000, end_ts: now - 5000, app_or_domain: "github.com".to_string(), title: "Pull Request".to_string(), url: Some("https://github.com".to_string()), path: None, is_redacted: false }
+            Event { id: None, source: "desktop".to_string(), start_ts: now - 5000, end_ts: now, app_or_domain: "Code.exe".to_string(), title: "db.rs - seedo".to_string(), url: None, path: Some("C:\\Users\\User\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe".to_string()), page_type: None, is_redacted: false },
+            Event { id: None, source: "web".to_string(), start_ts: now - 10000, end_ts: now - 5000, app_or_domain: "github.com".to_string(), title: "Pull Request".to_string(), url: Some("https://github.com".to_string()), path: None, page_type: Some("document".to_string()), is_redacted: false }
         ];
         self.insert_events_batch(&events)?;
         Ok(())

@@ -5,8 +5,6 @@
 [DECISION]: 使用 Value 进行弱类型解析，兼容 `title` / `windowTitle` 等字段差异，避免因单条数据损坏导致整体失败。
 */
 use log::{info, error};
-
-use serde::Deserialize;
 use std::fs;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -103,7 +101,8 @@ pub fn migrate(db: &Arc<Mutex<Database>>, json_path: &str) -> std::io::Result<us
         if let Err(e) = db_lock.insert_activity(
             process_name.unwrap(),
             window_title,
-            None,
+            None,        // url (legacy data doesn't have URLs)
+            None,        // page_type (NEW: legacy data doesn't have page type)
             start_time_ts,
             end_time,
         ) {

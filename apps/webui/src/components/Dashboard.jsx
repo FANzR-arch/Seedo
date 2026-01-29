@@ -403,7 +403,13 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
             </div>
 
             {/* Daily Intent Widget */}
-            <DailyIntentWidget date={dateStr} t={t} lang={lang} />
+            <DailyIntentWidget
+                date={dateStr} // Keep for daily compatibility
+                timeRange={timeRange}
+                selectedDate={selectedDate} // Pass full date object for calculation
+                t={t}
+                lang={lang}
+            />
 
             {/* Row 1: Stats Cards - 三个卡片并排 */}
             <div className="dashboard-layout" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '20px' }}>

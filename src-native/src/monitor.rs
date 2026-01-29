@@ -39,30 +39,51 @@ impl Monitor {
         thread::spawn(move || {
             // Initialize COM for UIAutomation (Must be in the thread)
             unsafe { CoInitializeEx(None, COINIT_MULTITHREADED).ok() };
+            log::info!("[Monitor] Thread started successfully");
 
             let mut last_process = String::new();
             let mut last_title = String::new();
             let mut last_url = None;
+            let mut last_page_type = None;  // NEW: Track page type
             let mut start_time = current_unix_time();
+            
+            log::info!("[Monitor] Entering monitoring loop");
+            let mut iteration = 0;
 
             loop {
                 thread::sleep(Duration::from_secs(1));
+                iteration += 1;
+                
+                if iteration % 10 == 0 {
+                    log::info!("[Monitor] Heartbeat: iteration {}", iteration);
+                }
 
                 let (process, title, mut url, full_path) = get_foreground_info();
 
-                // [NEW] Browser Extension Integration
+                // [NEW] Browser Extension Integration (Enhanced)
                 if process == "chrome.exe" || process == "msedge.exe" {
                     if let Ok(state) = browser_state.lock() {
                         let now = current_unix_time();
-                        // Allow 3 seconds latency
-                        if now - state.last_update < 3 { 
-                             // Only use extension data if it matches the active browser? 
-                             // Actually, since the extension pushes 'active tab', it implies it's the user's focus.
-                             // But if user has Chrome OPEN but NOT FOCUSED?
-                             // The extension sends data on "Activated" and "Updated". 
-                             // We should only use it if Chrome is actually the Foreground Window (checked by 'process').
-                             url = Some(state.url.clone());
+                        
+                        // Strategy: Use title matching for long-term URL persistence
+                        if now - state.last_update < 10 { 
+                            // Fresh data (< 10 seconds): Use directly
+                            url = Some(state.url.clone());
+                            last_page_type = if !state.page_type.is_empty() {
+                                Some(state.page_type.clone())
+                            } else {
+                                None
+                            };
+                        } else if !state.title.is_empty() && title.contains(&state.title) {
+                            // Stale data but title still matches: User likely on same page (watching video)
+                            url = Some(state.url.clone());
+                            last_page_type = if !state.page_type.is_empty() {
+                                Some(state.page_type.clone())
+                            } else {
+                                None
+                            };
                         }
+                        // Otherwise: URL stays None (fallback to window title only)
                     }
                 }
                 let now = current_unix_time();
@@ -75,6 +96,7 @@ impl Monitor {
                             &last_process,
                             &last_title,
                             last_url.as_deref(),
+                            last_page_type.as_deref(),  // NEW: Pass page type
                             start_time,
                             now 
                         );

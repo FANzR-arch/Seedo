@@ -309,6 +309,7 @@ fn migrate_content(db: &DbManager, content: &str) -> Result<usize, String> {
             title,
             url: None,
             path: None,
+            page_type: None,
             is_redacted: false
         });
     }

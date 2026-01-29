@@ -85,6 +85,15 @@ fn get_stats_by_date(state: State<AppState>, date: String) -> Result<serde_json:
 }
 
 #[tauri::command]
+fn get_activities_by_date(state: State<AppState>, date: String) -> Result<Vec<db::Event>, String> {
+    if let Some(manager) = state.db.lock().unwrap().as_ref() {
+        manager.get_activities_by_date(&date).map_err(|e| e.to_string())
+    } else {
+        Err("Database not initialized".to_string())
+    }
+}
+
+#[tauri::command]
 fn get_categories(state: State<AppState>) -> Result<Vec<serde_json::Value>, String> {
     let db = state.db.lock().unwrap();
     if let Some(manager) = db.as_ref() {
@@ -325,6 +334,7 @@ fn main() {
             get_today_stats,
             get_stats_by_range,
             get_stats_by_date,
+            get_activities_by_date,  // NEW
             get_categories,
             save_categories,
             set_category_rule,
