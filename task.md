@@ -26,6 +26,10 @@
 - [ ] **Timeline Integration**
     - [x] Update timeline visualization to use `get_stats_with_attribution`.
     - [ ] Implement Context Menu on timeline items: "Change Category" -> Opens Rule Creator Modal.
+- [x] **Bug Fixes (2026-01-29)**
+    - [x] Fix right-click category assignment failing (increased refresh delay).
+    - [x] Fix missing app icons (corrected mock shim mapping).
+    - [x] Fix activity list sorting instability (forced Sort by Duration).
     - [ ] Implement Rule Creator Modal (Input keyword, Select Category).
 - [x] **Data Cleanup & Upgrade**
   - [x] Migrate legacy categories (En -> Zh).

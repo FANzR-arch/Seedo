@@ -76,7 +76,7 @@ export const setupMockElectron = async () => {
                 }, 5000);
                 return () => clearInterval(interval);
             },
-            getAppIcon: async () => null
+            getAppIcon: async (path) => tauriAPI.getAppIcon(path)
         };
 
         return;

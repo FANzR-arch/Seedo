@@ -1,10 +1,16 @@
+/*
+[INPUT]  ：categories (分类列表), filterCategory (可选，预设分类ID)
+[OUTPUT] ：规则管理列表与CRUD弹窗
+[POS]    ：CategoryManager 的子组件，用于管理具体的自动归因规则
+[DECISION]：采用过滤模式 (filterCategory) 仅显示当前分类的规则，实现“分类-规则”的强关联，移除原本的全局规则视图。
+*/
 import React, { useState, useEffect } from 'react';
 import { Plus, Trash2, Edit2, Zap } from 'lucide-react';
 import { UIcolor } from '../UIcolor';
 import Modal from './ui/Modal';
 import { tauriAPI } from '../tauriAPI';
 
-const RuleManager = ({ t, categories }) => {
+const RuleManager = ({ t, categories, filterCategory }) => {
     const [rules, setRules] = useState([]);
     const [isEditing, setIsEditing] = useState(null);
     const [showAdd, setShowAdd] = useState(false);
@@ -12,7 +18,7 @@ const RuleManager = ({ t, categories }) => {
     // Form State
     const [ruleForm, setRuleForm] = useState({
         name: '',
-        category: '',
+        category: filterCategory || '',
         priority: 0,
         criteriaValue: '', // Simple input for now (Process Name)
         criteriaType: 'process_name' // Future proofing
@@ -20,15 +26,19 @@ const RuleManager = ({ t, categories }) => {
 
     useEffect(() => {
         loadRules();
-    }, []);
+    }, [filterCategory]);
 
     const loadRules = async () => {
-        const data = await tauriAPI.getAttributionRules();
+        let data = await tauriAPI.getAttributionRules();
+        if (filterCategory) {
+            data = data.filter(r => r.category === filterCategory);
+        }
         setRules(data || []);
     };
 
     const handleSave = async () => {
-        if (!ruleForm.name || !ruleForm.category || !ruleForm.criteriaValue) return;
+        const categoryToSave = filterCategory || ruleForm.category;
+        if (!ruleForm.name || !categoryToSave || !ruleForm.criteriaValue) return;
 
         // Construct match_criteria JSON
         // Backend expects a JSON string.
@@ -51,9 +61,9 @@ const RuleManager = ({ t, categories }) => {
         });
 
         if (isEditing) {
-            await tauriAPI.updateRule(isEditing, ruleForm.name, ruleForm.category, parseInt(ruleForm.priority), criteria);
+            await tauriAPI.updateRule(isEditing, ruleForm.name, categoryToSave, parseInt(ruleForm.priority), criteria);
         } else {
-            await tauriAPI.createRule(ruleForm.name, ruleForm.category, parseInt(ruleForm.priority), criteria);
+            await tauriAPI.createRule(ruleForm.name, categoryToSave, parseInt(ruleForm.priority), criteria);
         }
 
         loadRules();
@@ -68,7 +78,13 @@ const RuleManager = ({ t, categories }) => {
     };
 
     const resetForm = () => {
-        setRuleForm({ name: '', category: categories[0]?.id || '', priority: 0, criteriaValue: '', criteriaType: 'process_name' });
+        setRuleForm({
+            name: '',
+            category: filterCategory || categories[0]?.id || '',
+            priority: 0,
+            criteriaValue: '',
+            criteriaType: 'process_name'
+        });
         setIsEditing(null);
         setShowAdd(false);
     };
@@ -189,18 +205,20 @@ const RuleManager = ({ t, categories }) => {
                         />
                     </div>
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                        <label style={{ fontWeight: 700, fontSize: '0.8rem' }}>{t.assignCategory || 'Assign Category'}</label>
-                        <select
-                            value={ruleForm.category}
-                            onChange={e => setRuleForm({ ...ruleForm, category: e.target.value })}
-                            style={{ padding: '8px', border: `2px solid ${UIcolor.基础色.纯黑}`, borderRadius: 0, background: '#fff' }}
-                        >
-                            {categories.map(cat => (
-                                <option key={cat.id} value={cat.id}>{cat.name}</option>
-                            ))}
-                        </select>
-                    </div>
+                    {!filterCategory && (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                            <label style={{ fontWeight: 700, fontSize: '0.8rem' }}>{t.assignCategory || 'Assign Category'}</label>
+                            <select
+                                value={ruleForm.category}
+                                onChange={e => setRuleForm({ ...ruleForm, category: e.target.value })}
+                                style={{ padding: '8px', border: `2px solid ${UIcolor.基础色.纯黑}`, borderRadius: 0, background: '#fff' }}
+                            >
+                                {categories.map(cat => (
+                                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                                ))}
+                            </select>
+                        </div>
+                    )}
 
                     <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '12px' }}>
                         <button onClick={() => setShowAdd(false)} className="brutalist-btn" style={{ background: '#fff' }}>{t.cancel || 'Cancel'}</button>

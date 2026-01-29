@@ -49,17 +49,10 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
     }, []);
 
     // 加载显示限制设置
-    const [settings, setSettings] = useState({ general: { topDisplayCount: 5, moreDisplayCount: 10 } });
+    // 加载显示限制设置 (Backend setting sync temporarily disabled in v2)
+    const [settings] = useState({ general: { topDisplayCount: 5, moreDisplayCount: 10 } });
 
-    useEffect(() => {
-        const loadSettings = async () => {
-            if (window.electronAPI) {
-                const data = await window.electronAPI.getSettings();
-                setSettings(data);
-            }
-        };
-        loadSettings();
-    }, []);
+    // API cleanup: removed dead settings loader
 
     const dateStr = useMemo(() => {
         if (!selectedDate) return '';
@@ -68,31 +61,25 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
         return (new Date(d.getTime() - offset)).toISOString().split('T')[0];
     }, [selectedDate]);
 
-    // 根据分类生成颜色映射 (Top 3 降噪策略)
+    // 根据分类生成颜色映射
     const COLORS = useMemo(() => {
         const NEUTRAL_GRAY = 'var(--gray-7)'; // Low-noise 灰色
-        const map = { Unclassified: NEUTRAL_GRAY };
+        const map = { Unclassified: NEUTRAL_GRAY, '未分类': NEUTRAL_GRAY };
 
         if (categories && Array.isArray(categories)) {
-            // 1. 计算每个分类的使用时长
-            const catDurations = stats.categories || {};
-            const sortedCats = Object.entries(catDurations)
-                .sort(([, a], [, b]) => b - a)
-                .map(([id]) => id);
-            const top3 = sortedCats.slice(0, 3);
-            const hasStats = sortedCats.length > 0;
-
-            // 2. 只有 Top 3 使用原色，其他使用灰色
+            // 为每个分类创建颜色映射，同时使用 ID 和名称作为 key
             categories.forEach(c => {
-                const isTop3 = !hasStats || top3.includes(c.id);
-                map[c.id] = isTop3 ? c.color : NEUTRAL_GRAY;
+                // 使用分类的原色，不再使用 Top 3 降噪策略
+                map[c.id] = c.color;
+                map[c.name] = c.color; // 同时使用名称作为 key
             });
         }
 
         // 后备颜色（如果没有自定义分类）
-        map['Dev'] = map['dev'] || UIcolor.基础色.绿.主;
-        map['Work'] = map['work'] || UIcolor.基础色.红.主;
-        map['Entertainment'] = map['entertainment'] || UIcolor.基础色.黄.主;
+        map['Dev'] = map['Dev'] || UIcolor.基础色.绿.主;
+        map['Work'] = map['Work'] || UIcolor.基础色.红.主;
+        map['Entertainment'] = map['Entertainment'] || UIcolor.基础色.黄.主;
+
         return map;
     }, [categories, stats.categories]);
 
@@ -364,7 +351,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
     const pieOuterRadius = 110; // Overall size
 
     // Radar Chart
-    const radarCx = '50%';
+    const radarCx = '51%';
     const radarCy = '45%';
     const radarRadius = '75%'; // Use percentage for responsive scaling
 
@@ -703,8 +690,8 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                     <span style={{ fontSize: '0.7rem', fontWeight: 600, opacity: 0.6 }}>{t.tagHint}</span>
                 </div>
                 <div className="list-content">
-                    {stats.stats && stats.stats.slice(0, settings.general.moreDisplayCount || 10).map((item, idx) => (
-                        <div key={idx} className="app-item" onContextMenu={(e) => handleContextMenu(e, item.process_name)}>
+                    {stats.stats && [...stats.stats].sort((a, b) => b.total_duration - a.total_duration).slice(0, settings.general.moreDisplayCount || 10).map((item, idx) => (
+                        <div key={item.process_name} className="app-item" onContextMenu={(e) => handleContextMenu(e, item.process_name)}>
                             <div className="app-info">
                                 <AppIcon processName={item.process_name} path={item.path} category={item.category} colors={COLORS} categories={categories} size={42} />
                                 <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0 }}>

@@ -361,6 +361,14 @@ impl DbManager {
         
         let conn = self.connect()?;
         
+        // Debug: Show sample events
+        println!("[DB] get_today_stats: Checking events table...");
+        let mut debug_stmt = conn.prepare(
+            "SELECT DISTINCT e.app_or_domain FROM events e WHERE e.start_ts >= ?1 LIMIT 5"
+        )?;
+        let apps: Vec<String> = debug_stmt.query_map([today_start], |row| row.get(0))?.filter_map(|r| r.ok()).collect();
+        println!("[DB] Sample app_or_domain values in events: {:?}", apps);
+        
         // Get per-app stats with category info
         let mut stmt = conn.prepare(
             "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category, MAX(e.path) as path
@@ -372,8 +380,12 @@ impl DbManager {
         )?;
         
         let stats_iter = stmt.query_map([today_start], |row| {
+            let app_name: String = row.get(0)?;
+            let category: String = row.get(2)?;
+            println!("[DB] Query result: app='{}', category='{}'", app_name, category);
+            
             Ok(serde_json::json!({
-                "process_name": row.get::<_, String>(0)?,
+                "process_name": app_name,
                 "total_duration": row.get::<_, i64>(1)?,
                 "category": row.get::<_, String>(2)?,
                 "path": row.get::<_, Option<String>>(3)?
@@ -1200,7 +1212,15 @@ impl DbManager {
             }
             
             // Priority 2: Legacy Category Rules (Fallback)
-             // ... skipped for MVP ...
+            if !rule_hit {
+                // Check category_rules table for manual assignments
+                let rule_query = conn.prepare("SELECT category_id FROM category_rules WHERE app_or_domain = ?1");
+                if let Ok(mut stmt) = rule_query {
+                    if let Ok(result) = stmt.query_row([&evt.app_or_domain], |row| row.get::<_, String>(0)) {
+                        matched_category = result;
+                    }
+                }
+            }
 
             *category_duration_map.entry(matched_category.clone()).or_insert(0) += duration;
             

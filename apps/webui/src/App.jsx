@@ -18,7 +18,13 @@ import DatePicker from './components/ui/DatePicker';
 import Modal from './components/ui/Modal';
 import { AnimatePresence } from 'framer-motion';
 import AnimateLayout from './components/AnimateLayout';
+import { tauriAPI } from './tauriAPI';
 
+const rangeMap = {
+    'week': 'Week',
+    'month': 'Month',
+    'year': 'Year'
+};
 
 function App() {
     const [activeTab, setActiveTab] = useState('dashboard');
@@ -94,14 +100,11 @@ function App() {
     }, [activeTab, heatmapMode]);
 
     const fetchCategories = async () => {
-        if (window.electronAPI) {
-            const cats = await window.electronAPI.getCategories();
-            setCustomCategories(cats || []);
-        }
+        const cats = await tauriAPI.getCategories();
+        setCustomCategories(cats || []);
     };
 
     const fetchData = useCallback(async () => {
-        if (!window.electronAPI) return;
         try {
             let data;
             // Determine which date to use as anchor
@@ -115,7 +118,7 @@ function App() {
 
             if (timeRange === 'day') {
                 // For day view, use the specific date
-                data = await window.electronAPI.getStatsByDate(anchorDateStr);
+                data = await tauriAPI.getStatsByDate(anchorDateStr);
                 // Defensive check primarily to prevent white screen if backend returns nothing
                 if (!data) {
                     console.warn("getStatsByDate returned null/undefined");
@@ -127,7 +130,7 @@ function App() {
                 }));
             } else {
                 // For ranges (week/month/year), pass anchor date
-                data = await window.electronAPI.getStatsByRange(timeRange, anchorDateStr);
+                data = await tauriAPI.getStatsByRange(rangeMap[timeRange] || timeRange, anchorDateStr);
             }
             setStats(data);
         } catch (err) {
@@ -180,13 +183,17 @@ function App() {
 
     // --- Handlers ---
     const handleSetCategory = async (processName, categoryId) => {
-        console.log(`[Frontend] Setting category: process=${processName}, category=${categoryId}`);
-        if (window.electronAPI) {
-            const result = await window.electronAPI.setCategory(processName, categoryId);
-            console.log(`[Frontend] setCategory result:`, result);
-            setContextMenu(null);
-            // 等待一小段时间再刷新，确保 Rust 已经写入
-            setTimeout(fetchData, 100);
+        if (window.tauriAPI) {
+            try {
+                await window.tauriAPI.setCategoryRule(processName, categoryId);
+                setContextMenu(null);
+                // 立即刷新
+                fetchCategories();
+                fetchData();
+            } catch (error) {
+                console.error(`[Frontend] Failed to set category:`, error);
+                alert(`设置分类失败: ${error.message || error}`);
+            }
         }
     };
 
