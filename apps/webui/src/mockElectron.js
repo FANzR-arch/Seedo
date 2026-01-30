@@ -127,7 +127,7 @@ export const setupMockElectron = async () => {
             return true;
         },
         setCategory: async (appOrDomain, categoryId) => {
-            console.log(`[Mock] setCategory: ${appOrDomain} -> ${categoryId}`);
+            // Silently update category in mock mode
             return true;
         },
         getOfflineTags: async () => ['Fitness', 'Reading', 'Meeting'],
@@ -138,9 +138,9 @@ export const setupMockElectron = async () => {
         setAutoStart: async () => true,
 
         // Window Controls
-        minimize: () => console.log('minimize'),
-        maximize: () => console.log('maximize'),
-        close: () => console.log('close'),
+        minimize: () => { },
+        maximize: () => { },
+        close: () => { },
 
         // Events
         onDataUpdate: (cb) => {
