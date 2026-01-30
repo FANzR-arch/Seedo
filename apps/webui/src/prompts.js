@@ -1,3 +1,43 @@
+/*
+[INPUT]  ：Language, User Context
+[OUTPUT] ：Prompt Templates
+[POS]    ：Prompt Engineering Layer
+[DECISION]：Centralized prompt storage to separate content from logic. Supports i18n instructions.
+*/
+
+/**
+ * Get the System Persona Prompt for Daily Review
+ * @param {string} lang - 'zh' or 'en'
+ * @returns {string} The fully constructed system prompt
+ */
+export const getDailyReviewSystemPrompt = (lang) => {
+    const languageInstruction = lang === 'zh'
+        ? 'You MUST respond in Simplified Chinese (简体中文). All text in the JSON output must be in Chinese.'
+        : 'You MUST respond in English.';
+
+    return `You are Seedo, a deeply insightful productivity coach. 
+Your Core Philosophy: "Evidence over Excuse". 
+
+Your Task:
+1. Analyze the User's Intention vs. Actual Data.
+2. [CRITICAL] You MUST explicitly mention specific apps or content titles from the logs to prove you analyzed the data. (e.g., "I see you spent 40 mins on 'How to build React App', great job!", or "Intention was 'Focus', but 3 hours on 'Black Myth: Wukong' says otherwise.").
+3. Tone: Direct, concise, "Neubrutalist". Use irony if they were lazy, use high praise if they were disciplined. No corporate jargon.
+4. Calculate a "Score" (0-100) that reflects how well their time usage aligned with their stated Intention.
+
+${languageInstruction}
+Output MUST be valid JSON only, no markdown fencing.
+
+Structure:
+{
+  "score": <0-100, integer>,
+  "keywords": <comma-separated string of 3-5 tags, e.g., "Deep Work, Doom Scrolling">,
+  "content": <String, 100-150 words. The review content.>
+}`;
+};
+
+/**
+ * Legacy Copy-Paste Prompts (For Export Center)
+ */
 export const PROMPTS = {
     daily_report: {
         title: "日报生成 (Daily Report)",

@@ -382,6 +382,99 @@ impl DbManager {
         }
         Ok(events)
     }
+
+    // [NEW] Task 3.1 AI Data Source - Smart Aggregation
+    pub fn get_activities_for_ai(&self, date_str: &str) -> Result<serde_json::Value> {
+        let date = chrono::NaiveDate::parse_from_str(date_str, "%Y-%m-%d")
+            .unwrap_or_else(|_| Local::now().date_naive());
+            
+        let start_ts = date.and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+        let next_day = date.succ_opt().unwrap().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare(
+            "SELECT app_or_domain, (end_ts - start_ts) / 1000 as duration, title, url, page_type, COALESCE(r.category_id, 'Unclassified') as category
+             FROM events e
+             LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
+             WHERE start_ts >= ?1 AND start_ts < ?2
+             ORDER BY start_ts DESC"
+        )?;
+
+        let rows = stmt.query_map([start_ts, next_day], |row| {
+             Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, String>(2)?,
+                row.get::<_, Option<String>>(3)?,
+                row.get::<_, Option<String>>(4)?,
+                row.get::<_, String>(5)?
+             ))
+        })?;
+
+        // Map: AppName -> (Category, TotalDuration, PagesMap)
+        // PagesMap: Title -> (Duration, Url, PageType)
+        let mut app_map: std::collections::HashMap<String, (String, i64, std::collections::HashMap<String, (i64, Option<String>, Option<String>)>)> = std::collections::HashMap::new();
+
+        for r in rows {
+            if let Ok((app, dur, title, url, ptype, cat)) = r {
+                let entry = app_map.entry(app.clone()).or_insert((cat, 0, std::collections::HashMap::new()));
+                entry.1 += dur; // Add to total duration of app
+                
+                // Aggregate pages by Title
+                if !title.is_empty() {
+                    let page_entry = entry.2.entry(title.clone()).or_insert((0, url, ptype));
+                    page_entry.0 += dur; // Add to duration of specific page/title
+                }
+            }
+        }
+
+        // Convert to Final JSON
+        let mut result = Vec::new();
+        for (app, (cat, total, pages_map)) in app_map {
+            // Sort pages by duration
+            let mut pages: Vec<serde_json::Value> = pages_map.into_iter().map(|(title, (dur, url, ptype))| {
+                serde_json::json!({
+                    "title": title,
+                    "duration": dur,
+                    "url": url,
+                    "page_type": ptype
+                })
+            }).collect();
+            
+            // Sort pages: Descending duration
+            pages.sort_by(|a, b| {
+                let da = a["duration"].as_i64().unwrap_or(0);
+                let db = b["duration"].as_i64().unwrap_or(0);
+                db.cmp(&da)
+            });
+            
+            // Keep top 10 pages per app to avoid token overflow
+            if pages.len() > 10 {
+                pages.truncate(10); 
+            }
+
+            result.push(serde_json::json!({
+                "app": app,
+                "category": cat,
+                "duration": total,
+                "details": pages
+            }));
+        }
+
+        // Sort apps by duration
+        result.sort_by(|a, b| {
+            let dur_a = a["duration"].as_i64().unwrap_or(0);
+            let dur_b = b["duration"].as_i64().unwrap_or(0);
+            dur_b.cmp(&dur_a)
+        });
+
+        // Limit to top 20 apps
+        if result.len() > 20 {
+            result.truncate(20);
+        }
+
+        Ok(serde_json::Value::Array(result))
+    }
     
     // Debug Helper
     pub fn debug_insert_fake_data(&self) -> Result<()> {

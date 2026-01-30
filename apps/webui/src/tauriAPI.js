@@ -215,6 +215,30 @@ export const tauriAPI = {
         }
     },
 
+    // [Task 2.1] 获取指定日期的详细活动列表 (包含 url, page_type, title 等)
+    getActivitiesByDate: async (date) => {
+        try {
+            const result = await invoke('get_activities_by_date', { date });
+            console.log('[Tauri] get_activities_by_date result count:', result?.length || 0);
+            return result || [];
+        } catch (err) {
+            console.error('[Tauri] get_activities_by_date error:', err);
+            return [];
+        }
+    },
+
+    // [Task 3.1] AI Data Source Aggregation
+    getActivitiesForAI: async (date) => {
+        try {
+            const result = await invoke('get_activities_for_ai', { date });
+            console.log('[Tauri] get_activities_for_ai result:', result ? result.length : 0, 'apps');
+            return result || [];
+        } catch (err) {
+            console.error('[Tauri] get_activities_for_ai error:', err);
+            return [];
+        }
+    },
+
     // AI Daily Summary
     saveDailySummary: async (date, content, score, keywords) => {
         try {

@@ -1,7 +1,10 @@
-/**
- * AI Service for Seedo
- * Handles communication with LLM providers (OpenAI compatible)
- */
+/*
+[INPUT]  ：Intention, Stats, Config, DetailedActivityData
+[OUTPUT] ：Structured Daily Summary (Content, Score, Keywords)
+[POS]    ：AI Service Layer (Frontend)
+[DECISION]：Encapsulate LLM interactions here. Supports fallback to basic stats if detailed data is missing. Uses prompt engineering to enforce specific persona.
+*/
+import { getDailyReviewSystemPrompt } from '../prompts';
 
 export const AIService = {
     /**
@@ -10,9 +13,11 @@ export const AIService = {
      * @param {Object} stats - Activity statistics from DB
      * @param {Object} config - AI Configuration (apiKey, baseURL, model)
      * @param {string} lang - Language code ('zh' or 'en')
+     * @param {Array} aiData - [Optional] Detailed activity data for richer context
+     * @param {string} timeRange - 'day', 'week', 'month', 'year'
      * @returns {Promise<Object>} Structured summary { content, score, keywords }
      */
-    generateSummary: async (intention, stats, config, lang = 'en', timeRange = 'day') => {
+    generateSummary: async (intention, stats, config, lang = 'en', aiData = null, timeRange = 'day') => {
         if (!config?.apiKey) {
             throw new Error("API Key is missing. Please configure it in Settings.");
         }
@@ -21,30 +26,62 @@ export const AIService = {
 
         // 1. Prepare Data Context
         const totalHours = (stats.total / 3600).toFixed(1);
-        const categories = Object.entries(stats.categories)
-            .map(([cat, dur]) => `${cat}: ${(dur / 3600).toFixed(1)}h`)
-            .join(', ');
+        let dataContext = "";
 
-        const topApps = stats.stats.slice(0, 5).map(app =>
-            `${app.process_name} (${(app.total_duration / 60).toFixed(0)}m)`
-        ).join(', ');
+        if (aiData && Array.isArray(aiData) && aiData.length > 0) {
+            // [Task 3.1] Use Detailed AI Data
+            dataContext += "Detailed Activity Log (Grouped by App):\n";
 
-        // 2. Construct Prompt with Language Support
-        const languageInstruction = lang === 'zh'
-            ? 'You MUST respond in Simplified Chinese (简体中文). All text in the JSON output must be in Chinese.'
-            : 'You MUST respond in English.';
+            // Limit to top 15 apps to save tokens
+            const relevantApps = aiData.slice(0, 15);
 
-        const systemPrompt = `You are a sharp, witty, and emotionally intelligent personal productivity assistant. 
-Your goal is to review the user's ${timeRange} based on their "Intention" vs "Actual Activity".
-${languageInstruction}
-Output MUST be valid JSON only, no markdown fencing.
+            relevantApps.forEach(app => {
+                const appName = app.app;
+                const category = app.category;
+                const durationMin = (app.duration / 60).toFixed(0);
 
-Structure:
-{
-  "score": <0-100, integer, based on focus alignment>,
-  "keywords": <comma-separated string of 3-5 tags, e.g., "Deep Work, Doom Scrolling">,
-  "content": <String, 100-150 words. Be "Neubrutalist" in style: direct, raw, slightly roasting if lazy, highly encouraging if productive. Do not be generic.>
-}`;
+                if (durationMin < 2) return; // Skip < 2 min noise
+
+                // Filter noise titles
+                const noisePattern = /^(New Tab|Loading|Sign in|Google Search|百度一下)$/i;
+                const validDetails = (app.details || []).filter(d => !noisePattern.test(d.title || ''));
+
+                dataContext += `- [${category}] ${appName}: ${durationMin} min\n`;
+
+                if (validDetails.length > 0) {
+                    // Add top 3 specific meaningful pages
+                    const detailsText = validDetails.slice(0, 3).map(d => {
+                        const dMin = (d.duration / 60).toFixed(0);
+                        const typeTag = d.page_type ? `[${d.page_type.toUpperCase()}] ` : '';
+                        // Truncate title
+                        let title = d.title || d.url || 'Unknown';
+                        if (title.length > 40) title = title.substring(0, 40) + '...';
+                        return `    • ${typeTag}${title} (${dMin}m)`;
+                    }).join('\n');
+                    dataContext += detailsText + '\n';
+                } else if (app.details && app.details.length > 0) {
+                    // Fallback if all were filtered, just take the first one
+                    let d = app.details[0];
+                    let title = d.title || d.url || 'Unknown';
+                    if (title.length > 30) title = title.substring(0, 30) + '...';
+                    dataContext += `    • ${title} (${(d.duration / 60).toFixed(0)}m)\n`;
+                }
+            });
+        } else {
+            // Fallback to Stats Aggregation
+            const categories = Object.entries(stats.categories || {})
+                .map(([cat, dur]) => `${cat}: ${(dur / 3600).toFixed(1)}h`)
+                .join(', ');
+
+            const topApps = (stats.stats || []).slice(0, 5).map(app =>
+                `${app.process_name} (${(app.total_duration / 60).toFixed(0)}m)`
+            ).join(', ');
+
+            dataContext = `- Category Breakdown: ${categories}\n- Top Apps: ${topApps}`;
+        }
+
+        // 2. Construct Prompt using Helper from prompts.js
+        const systemPrompt = getDailyReviewSystemPrompt(lang);
 
         const userPrompt = `
 Date: ${new Date().toLocaleDateString()}
@@ -52,8 +89,7 @@ My Intention: "${intention || 'No specific intention set.'}"
 
 Actual Data:
 - Total Screen Time: ${totalHours} hours
-- Category Breakdown: ${categories}
-- Top Apps: ${topApps}
+${dataContext}
 
 Analyze my ${timeRange}. Did I walk the talk? Give me the JSON summary.
 `;

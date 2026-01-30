@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, X, Brain, Quote, RotateCcw, Target, Zap, Hash } from 'lucide-react';
 import { tauriAPI } from '../tauriAPI';
+import { AIService } from '../utils/ai'; // [Task 3.1] Import AIService
+
 export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day', intention, lang, onSummarySaved, anchorDate }) {
     const [status, setStatus] = useState('idle'); // idle, loading, success, error
     const [summary, setSummary] = useState(null);
@@ -78,19 +80,28 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
         setErrorMsg('');
         try {
             const configStr = localStorage.getItem('seedo_ai_config');
-            if (!configStr) throw new Error("请先在设置中配置 AI API Key");
+            if (!configStr) throw new Error(lang === 'zh' ? "请先在设置中配置 AI API Key" : "Please configure AI API Key in Settings first");
             const config = JSON.parse(configStr);
+
             let stats;
+            let aiData = null; // [Task 3.1] Detailed Data
+
             if (timeRange === 'day') {
-                // Determine if 'date' is a YYYY-MM-DD string or Key.
-                // Since DailyIntentWidget passes the key, and for 'day' key IS YYYY-MM-DD.
-                stats = await tauriAPI.getStatsWithAttribution(date);
+                // [Task 3.1] Parallel fetch for better performance & detailed data
+                const [statsRes, aiRes] = await Promise.all([
+                    tauriAPI.getStatsWithAttribution(date),
+                    tauriAPI.getActivitiesForAI(date)
+                ]);
+                stats = statsRes;
+                aiData = aiRes;
             } else {
-                // Use anchorDate if provided, otherwise fallback to date (key) which might work for Year/Month but fail for Week
+                // Use anchorDate if provided, otherwise fallback to date (key)
                 const anchor = anchorDate || date;
                 stats = await tauriAPI.getStatsByRange(timeRange, anchor);
             }
-            const result = await AIService.generateSummary(intention, stats, config, lang);
+
+            // [Task 3.1] Pass aiData and timeRange
+            const result = await AIService.generateSummary(intention, stats, config, lang, aiData, timeRange);
             await tauriAPI.saveDailySummary(date, result.content, result.score, result.keywords);
             setSummary(result);
             setStatus('success');
@@ -98,7 +109,7 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
         } catch (err) {
             console.error(err);
             setStatus('error');
-            setErrorMsg(err.message || "生成失败，请检查网络或配置");
+            setErrorMsg(err.message || (lang === 'zh' ? "生成失败，请检查网络或配置" : "Generation failed, check network/config"));
         }
     };
 

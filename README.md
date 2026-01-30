@@ -17,7 +17,7 @@
     - [x] **P0 网站追踪**: Chrome/Edge 精确 URL 采集
     - [x] **P1 国际化**: 中英文热切换
     - [x] **P1 任务化归因**: 后端聚合引擎 + 前端规则管理界面 (Category-Based)
-    - [ ] **P2 本地/云端 AI 分析**: (Future)
+    - [x] **P2 本地/云端 AI 分析**: v1 (Context Aware Daily Review)
 
 ---
 

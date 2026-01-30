@@ -12,8 +12,9 @@ import {
 } from 'recharts';
 import DailyIntentWidget from './DailyIntentWidget';
 import AppIcon from './ui/AppIcon';
+import DetailedActivityList from './DetailedActivityList';
 import DatePicker from './ui/DatePicker';
-import { BarChart3, Clock, Users, Globe, TrendingUp, TrendingDown, LayoutGrid, Hourglass } from 'lucide-react';
+import { BarChart3, Clock, Users, Globe, TrendingUp, TrendingDown, LayoutGrid, Hourglass, List } from 'lucide-react';
 import { UIcolor } from '../UIcolor';
 
 const formatDuration = (minutes) => {
@@ -51,6 +52,9 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
     // 加载显示限制设置
     // 加载显示限制设置 (Backend setting sync temporarily disabled in v2)
     const [settings] = useState({ general: { topDisplayCount: 5, moreDisplayCount: 10 } });
+
+    // [Task 2.1] 详细活动列表模态框控制状态
+    const [showDetailedList, setShowDetailedList] = useState(false);
 
     // API cleanup: removed dead settings loader
 
@@ -734,9 +738,23 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
             </div>
 
             <div className="list-card" style={{ marginTop: '20px' }}>
-                <div className="list-header">
+                <div className="list-header" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <span>{t.activityList}</span>
                     <span style={{ fontSize: '0.7rem', fontWeight: 600, opacity: 0.6 }}>{t.tagHint}</span>
+                    <button
+                        onMouseDown={(e) => e.stopPropagation()} // [FIX] 阻止鼠标按下事件冒泡，防止触发窗口拖拽
+                        onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            console.log('[Dashboard] Details button clicked');
+                            setShowDetailedList(true);
+                        }}
+                        style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', opacity: 0.6, fontSize: '0.75rem', fontWeight: 600, position: 'relative', zIndex: 10 }} // Added zIndex
+                        title={lang === 'zh' ? '查看详细活动日志' : 'View detailed activity log'}
+                    >
+                        <List size={14} />
+                        {t.moreDetails || (lang === 'zh' ? '详情' : 'Details')}
+                    </button>
                 </div>
                 <div className="list-content">
                     {sortedStats && sortedStats.slice(0, settings.general.moreDisplayCount || 10).map((item, idx) => (
@@ -860,6 +878,16 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                     </div>
                 )
             }
+            {/* 详细活动列表模态框 */}
+            {showDetailedList && (
+                <DetailedActivityList
+                    date={dateStr}
+                    onClose={() => setShowDetailedList(false)}
+                    t={t}
+                    lang={lang}
+                    categories={categories}
+                />
+            )}
         </div >
     );
 };
