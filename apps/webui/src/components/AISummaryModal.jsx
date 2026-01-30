@@ -1,3 +1,9 @@
+/*
+[INPUT]  ：isOpen (模态框状态), date (日期), timeRange (时间范围), intention (用户意图), lang (语言), anchorDate (锚定日期)
+[OUTPUT] ：AI 日报复盘模态框，展示 AI 生成的专注分数、关键词与复盘内容
+[POS]    ：Dashboard 的子组件，通过 Portal 渲染到 body 层级
+[DECISION]：采用 Neubrutalism 设计风格，集成 AIService 调用后端 AI API，支持自动保存与重新生成
+*/
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';

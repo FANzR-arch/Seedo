@@ -1,3 +1,9 @@
+/*
+[INPUT]  ：t (翻译字典), lang (当前语言)
+[OUTPUT] ：导出中心界面，支持 AI 报告模式与原始数据导出
+[POS]    ：设置页面的子组件，与后端 export_data 命令通信
+[DECISION]：使用 AI Prompt 模板库（prompts.js）支持多场景报告生成，提供一键复制 Prompt + Markdown 下载双模式
+*/
 import React, { useState } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { Download, FileText, Copy, Check, Lock, Unlock, Calendar, Database, FileCode } from 'lucide-react';
