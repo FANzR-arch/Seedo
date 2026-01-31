@@ -19,6 +19,7 @@ const Modal = ({ isOpen, onClose, title, children, style = {}, showCloseIcon = t
                 <motion.div
                     key="modal-overlay"
                     variants={MODAL_OVERLAY}
+                    transition={{ duration: 0.15 }}
                     initial="initial"
                     animate="animate"
                     exit="exit"
@@ -35,7 +36,7 @@ const Modal = ({ isOpen, onClose, title, children, style = {}, showCloseIcon = t
                     <motion.div
                         key="modal-content"
                         variants={MODAL_CONTENT}
-                        transition={SPRING_STIFF}
+                        transition={{ type: 'tween', duration: 0.15, ease: 'easeOut' }}
                         className="brutalist-card"
                         style={{
                             padding: '24px',

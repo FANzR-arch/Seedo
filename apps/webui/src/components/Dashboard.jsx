@@ -787,7 +787,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                         <div key={item.process_name} className="app-item" onContextMenu={(e) => handleContextMenu(e, item.process_name)}>
                             <div className="app-info" style={{ flex: 1, minWidth: 0 }}>
                                 <AppIcon processName={item.process_name} path={item.path} category={item.category} colors={COLORS} categories={categories} size={42} />
-                                <span className="app-name text-ellipsis">{item.process_name}</span>
+                                <span className="app-name text-ellipsis">{item.process_name === 'Offline Activity' ? (t.offlineActivities || 'Offline Activity') : item.process_name}</span>
                             </div>
 
                             <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0, width: '185px', justifyContent: 'flex-end' }}>

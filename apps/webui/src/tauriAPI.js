@@ -250,6 +250,59 @@ export const tauriAPI = {
         }
     },
 
+    // Offline Tags
+    getOfflineTags: async () => {
+        try {
+            const result = await invoke('get_offline_tags');
+            console.log('[Tauri] get_offline_tags result:', result);
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_offline_tags error:', err);
+            return [];
+        }
+    },
+
+    addOfflineTag: async (label, emoji, color) => {
+        try {
+            await invoke('add_offline_tag', { label, emoji, color });
+            return true;
+        } catch (err) {
+            console.error('[Tauri] add_offline_tag error:', err);
+            return false;
+        }
+    },
+
+    deleteOfflineTag: async (id) => {
+        try {
+            await invoke('delete_offline_tag', { id });
+            return true;
+        } catch (err) {
+            console.error('[Tauri] delete_offline_tag error:', err);
+            return false;
+        }
+    },
+
+    updateOfflineEventTag: async (eventId, newTagId) => {
+        try {
+            await invoke('update_offline_event_tag', { eventId, newTagId });
+            return true;
+        } catch (err) {
+            console.error('[Tauri] update_offline_event_tag error:', err);
+            return false;
+        }
+    },
+
+    getOfflineActivities: async (date) => {
+        try {
+            const result = await invoke('get_offline_activities', { date });
+            console.log('[Tauri] get_offline_activities result:', result);
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_offline_activities error:', err);
+            return [];
+        }
+    },
+
     getDailySummary: async (date) => {
         try {
             const result = await invoke('get_daily_summary', { date });
@@ -289,6 +342,47 @@ export const tauriAPI = {
     },
 
     // Window Controls
+    debugInsertFakeData: async () => {
+        try {
+            const { invoke } = await import('@tauri-apps/api/core');
+            return await invoke('debug_insert_fake_data');
+        } catch (e) {
+            console.error(e);
+        }
+    },
+
+    debugClearOfflineData: async () => {
+        try {
+            const { invoke } = await import('@tauri-apps/api/core');
+            return await invoke('debug_clear_offline_data');
+        } catch (e) {
+            console.error(e);
+        }
+    },
+
+    deleteOfflineActivity: async (id) => {
+        try {
+            const { invoke } = await import('@tauri-apps/api/core');
+            return await invoke('delete_offline_activity', { id: Number(id) });
+        } catch (e) {
+            console.error(e);
+        }
+    },
+
+    updateOfflineActivity: async (id, tagId, startTs, durationSecs) => {
+        try {
+            const { invoke } = await import('@tauri-apps/api/core');
+            return await invoke('update_offline_activity', {
+                id: Number(id),
+                tagId: String(tagId),
+                startTs: Number(startTs),
+                durationSecs: Number(durationSecs)
+            });
+        } catch (e) {
+            console.error(e);
+        }
+    },
+
     minimize: async () => {
         try {
             const { getCurrentWindow } = await import('@tauri-apps/api/window');

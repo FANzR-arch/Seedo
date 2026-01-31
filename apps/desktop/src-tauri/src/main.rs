@@ -55,6 +55,39 @@ fn debug_insert_fake_data(state: State<AppState>) -> Result<String, String> {
 }
 
 #[tauri::command]
+fn debug_clear_offline_data(state: State<AppState>) -> Result<String, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.clear_offline_activities().map_err(|e| e.to_string())?;
+        Ok("Cleared offline activities".to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn delete_offline_activity(state: State<AppState>, id: i64) -> Result<String, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.delete_offline_activity(id).map_err(|e| e.to_string())?;
+        Ok("Deleted".to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn update_offline_activity(state: State<AppState>, id: i64, tag_id: String, start_ts: i64, duration_secs: i64) -> Result<String, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.update_offline_activity(id, tag_id, start_ts, duration_secs).map_err(|e| e.to_string())?;
+        Ok("Updated".to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
 fn get_today_stats(state: State<AppState>) -> Result<serde_json::Value, String> {
     let db = state.db.lock().unwrap();
     if let Some(manager) = db.as_ref() {
@@ -275,6 +308,57 @@ fn get_daily_summary(state: State<AppState>, date: String) -> Result<Option<db::
     }
 }
 
+// [NEW] Offline Tags
+#[tauri::command]
+fn get_offline_tags(state: State<AppState>) -> Result<Vec<db::OfflineTag>, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.get_offline_tags().map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn add_offline_tag(state: State<AppState>, label: String, emoji: String, color: String) -> Result<(), String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.add_offline_tag(label, emoji, color).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn delete_offline_tag(state: State<AppState>, id: String) -> Result<(), String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.delete_offline_tag(id).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn update_offline_event_tag(state: State<AppState>, event_id: i64, new_tag_id: String) -> Result<(), String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.update_offline_event_tag(event_id, new_tag_id).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn get_offline_activities(state: State<AppState>, date: String) -> Result<Vec<serde_json::Value>, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.get_offline_activities(&date).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState { db: Arc::new(Mutex::new(None)) })
@@ -340,6 +424,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             list_events, 
             debug_insert_fake_data, 
+            debug_clear_offline_data,
             get_today_stats,
             get_stats_by_range,
             get_stats_by_date,
@@ -362,12 +447,21 @@ fn main() {
             update_rule,
             delete_rule,
             get_attribution_rules,
-            get_attribution_rules,
+
             get_stats_with_attribution,
             
             // AI Summary
             save_daily_summary,
-            get_daily_summary
+            get_daily_summary,
+
+            // Offline Tags
+            get_offline_tags,
+            add_offline_tag,
+            delete_offline_tag,
+            update_offline_event_tag,
+            get_offline_activities,
+            delete_offline_activity,
+            update_offline_activity,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

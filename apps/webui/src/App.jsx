@@ -5,13 +5,14 @@
 [DECISION]：状态上抬至 App 层以维持 Dashboard 与侧边栏的联动同步；采用传统的 Tab 切换架构确保低配机器上的渲染流畅度。
 */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Activity, Settings as SettingsIcon, BarChart3, Moon, Sun, Languages, Leaf, Minus, Square, X, Database, Download, Upload, LayoutGrid, PieChart } from 'lucide-react';
+import { Activity, Settings as SettingsIcon, BarChart3, Moon, Sun, Languages, Leaf, Minus, Square, X, Database, Download, Upload, LayoutGrid, PieChart, PauseCircle } from 'lucide-react';
 import { translations } from './locales';
 import Dashboard from './components/Dashboard';
 import Statistics from './components/Statistics';
 import CategoryManager from './components/CategoryManager';
 import Settings from './components/Settings';
 import OfflineTagManager from './components/OfflineTagManager';
+import OfflineActivityTab from './components/OfflineActivityTab';
 import ReturnPopup from './components/ReturnPopup';
 
 import DatePicker from './components/ui/DatePicker';
@@ -35,6 +36,7 @@ function App() {
     const [stats, setStats] = useState({ stats: [], total: 0, hourly: [], trend: [], categories: {} });
     const [customCategories, setCustomCategories] = useState([]);
     const [contextMenu, setContextMenu] = useState(null);
+    const [offlineTags, setOfflineTags] = useState([]);
 
     // Persistent Settings
     const [theme, setTheme] = useState(localStorage.getItem('seedo-theme') || 'light');
@@ -88,6 +90,7 @@ function App() {
 
     useEffect(() => {
         fetchCategories();
+        fetchOfflineTags();
         fetchData(); // Trigger data refresh when switching tabs
     }, [activeTab]); // Reload when switching tabs
 
@@ -97,6 +100,11 @@ function App() {
     const fetchCategories = async () => {
         const cats = await tauriAPI.getCategories();
         setCustomCategories(cats || []);
+    };
+
+    const fetchOfflineTags = async () => {
+        const tags = await tauriAPI.getOfflineTags();
+        setOfflineTags(tags || []);
     };
 
     const fetchData = useCallback(async () => {
@@ -262,6 +270,9 @@ function App() {
                     <button className={activeTab === 'categories' ? 'active' : ''} onClick={() => setActiveTab('categories')}>
                         <LayoutGrid size={24} />
                     </button>
+                    <button className={activeTab === 'offline' ? 'active' : ''} onClick={() => setActiveTab('offline')}>
+                        <PauseCircle size={24} />
+                    </button>
                     <button className={activeTab === 'settings' ? 'active' : ''} onClick={() => setActiveTab('settings')}>
                         <SettingsIcon size={24} />
                     </button>
@@ -324,10 +335,12 @@ function App() {
                                     <div className="view-title-group" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                         {activeTab === 'statistics' && <PieChart size={28} strokeWidth={2.5} />}
                                         {activeTab === 'categories' && <LayoutGrid size={28} strokeWidth={2.5} />}
+                                        {activeTab === 'offline' && <PauseCircle size={28} strokeWidth={2.5} />}
                                         {activeTab === 'settings' && <SettingsIcon size={28} strokeWidth={2.5} />}
                                         <h1 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 700, lineHeight: 1 }}>
                                             {activeTab === 'statistics' && t.statistics}
                                             {activeTab === 'categories' && t.categories}
+                                            {activeTab === 'offline' && (t.offlineActivities || 'Offline Activities')}
                                             {activeTab === 'settings' && t.settings}
                                         </h1>
                                     </div>
@@ -395,6 +408,10 @@ function App() {
                                 <CategoryManager t={t} onUpdate={fetchCategories} />
                             )}
 
+                            {activeTab === 'offline' && (
+                                <OfflineActivityTab t={t} selectedDate={selectedDate} lang={lang} />
+                            )}
+
                             {activeTab === 'settings' && (
                                 <Settings t={t} onExport={handleExport} onImport={handleImportClick} onBackup={handleBackup} />
                             )}
@@ -443,6 +460,7 @@ function App() {
                 onClose={() => setShowReturnPopup(false)}
                 idleData={idleData}
                 t={t}
+                tags={offlineTags}
                 onTagSelect={async (tag, data) => {
                     console.log('[App] User selected tag:', tag, 'for idle period:', data);
                     if (window.tauriAPI && data) {
@@ -452,7 +470,7 @@ function App() {
                             const durationSecs = Number(data.duration_secs);
                             console.log('[App] Submitting offline activity:', { startTs, durationSecs, label: tag.label });
 
-                            await window.tauriAPI.submitOfflineActivity(startTs, durationSecs, tag.label);
+                            await window.tauriAPI.submitOfflineActivity(startTs, durationSecs, tag.id);
                         } catch (err) {
                             console.error('[App] Failed to submit offline activity:', err);
                         }

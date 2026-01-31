@@ -5,7 +5,7 @@
 [DECISION]：Use Rusqlite bounded mode for simple, synchronous SQLite access. Store aggregated stats in JSON for flexible schema.
 */
 use rusqlite::{params, Connection, Result};
-use chrono::{Local, TimeZone, Datelike, Timelike};
+use chrono::{Local, TimeZone, Datelike};
 use serde::{Deserialize, Serialize};
 use tauri::AppHandle;
 use tauri::Manager;
@@ -45,6 +45,14 @@ pub struct TaskRule {
     pub category_id: Option<String>,
     pub priority: i32,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OfflineTag {
+    pub id: String,
+    pub label: String,
+    pub emoji: String,
+    pub color: String,
+    pub is_builtin: bool,}
 
 pub struct DbManager {
     path: String,
@@ -120,6 +128,13 @@ impl DbManager {
             [],
         )?;
         
+        // Insert "Offline" category
+        conn.execute(
+            "INSERT OR IGNORE INTO categories (id, name, color, icon_type, icon_value) 
+             VALUES ('Offline', '离座活动', '#9CA3AF', 'emoji', '⏸️')",
+            [],
+        )?;
+        
         // Category rules table (app_or_domain -> category_id mapping)
         conn.execute(
             "CREATE TABLE IF NOT EXISTS category_rules (
@@ -133,12 +148,26 @@ impl DbManager {
         // Ensure no orphaned rules exist on startup
         conn.execute("DELETE FROM category_rules WHERE category_id NOT IN (SELECT id FROM categories)", [])?;
         
+        // [NEW v4.4] Offline Tags logic
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS offline_tags (
+                id TEXT PRIMARY KEY,
+                label TEXT NOT NULL,
+                emoji TEXT NOT NULL,
+                color TEXT NOT NULL,
+                is_builtin INTEGER DEFAULT 0,
+                created_at INTEGER DEFAULT (cast(strftime('%s','now') as int))
+            )",
+            [],
+        )?;
+
         // [NEW] Run v4.3 Migration (Schema Upgrade)
         // Make sure to commit existing transaction if any (none here, execute is auto-commit in bounded mode)
         crate::migration::upgrade_db(&conn)?;
 
         // [NEW v4.4] Seed default rules if empty
         self.seed_default_rules(&conn)?;
+        self.seed_offline_tags(&conn)?;
         
         // [NEW v4.4] Force rename legacy categories to Chinese (Cleanup)
         // This ensures "Dev" becomes "开发" even for existing users.
@@ -190,6 +219,123 @@ impl DbManager {
         }
         Ok(())
     }
+
+    pub fn seed_offline_tags(&self, conn: &Connection) -> Result<()> {
+        let count: i64 = conn.query_row("SELECT COUNT(*) FROM offline_tags", [], |row| row.get(0)).unwrap_or(0);
+        
+        if count == 0 {
+            // (id, label, emoji, color)
+            let defaults = vec![
+                ("rest", "休息", "🛌", "#a7f3d0"),
+                ("meeting", "会议", "💬", "#fbcfe8"),
+                ("food", "吃饭", "🍽️", "#fde68a"),
+                ("exercise", "健身", "🏃", "#bfdbfe"),
+                ("phone", "手机", "📱", "#fef3c7"),
+                ("thinking", "思考", "💡", "#e0e7ff"),
+                ("commute", "通勤", "🚗", "#cbd5e1"),
+                ("study", "学习", "📚", "#d8b4fe"),
+            ];
+
+            let mut stmt = conn.prepare(
+                "INSERT INTO offline_tags (id, label, emoji, color, is_builtin) 
+                 VALUES (?1, ?2, ?3, ?4, 1)"
+            )?;
+
+            for (id, label, emoji, color) in defaults {
+                stmt.execute(params![id, label, emoji, color])?;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn get_offline_tags(&self) -> Result<Vec<OfflineTag>> {
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare("SELECT id, label, emoji, color, is_builtin FROM offline_tags ORDER BY created_at")?;
+        
+        let iter = stmt.query_map([], |row| {
+             Ok(OfflineTag {
+                 id: row.get(0)?,
+                 label: row.get(1)?,
+                 emoji: row.get(2)?,
+                 color: row.get(3)?,
+                 is_builtin: row.get::<_, i32>(4)? != 0,
+             })
+        })?;
+        
+        let tags: Vec<OfflineTag> = iter.filter_map(|r| r.ok()).collect();
+        Ok(tags)
+    }
+
+    pub fn add_offline_tag(&self, label: String, emoji: String, color: String) -> Result<()> {
+        let conn = self.connect()?;
+        // ID generation: timestamp based
+        let id = format!("custom_{}", chrono::Local::now().timestamp_millis());
+        
+        conn.execute(
+            "INSERT INTO offline_tags (id, label, emoji, color, is_builtin) VALUES (?1, ?2, ?3, ?4, 0)",
+            params![id, label, emoji, color]
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_offline_tag(&self, id: String) -> Result<()> {
+        let conn = self.connect()?;
+        conn.execute("DELETE FROM offline_tags WHERE id = ?1 AND is_builtin = 0", params![id])?;
+        Ok(())
+    }
+    
+    pub fn update_offline_event_tag(&self, event_id: i64, new_tag_id: String) -> Result<()> {
+        let conn = self.connect()?;
+        // Fetch tag info to update title
+        let tag_label: String = conn.query_row(
+            "SELECT label FROM offline_tags WHERE id = ?1", 
+            params![new_tag_id], 
+            |row| row.get(0)
+        ).unwrap_or(new_tag_id.clone());
+
+        conn.execute(
+            "UPDATE events SET app_or_domain = ?1, title = ?2 WHERE id = ?3 AND source = 'offline'",
+            params![new_tag_id, format!("Offline: {}", tag_label), event_id]
+        )?;
+        Ok(())
+    }
+
+    pub fn get_offline_activities(&self, date_str: &str) -> Result<Vec<serde_json::Value>> {
+        let date = chrono::NaiveDate::parse_from_str(date_str, "%Y-%m-%d")
+            .unwrap_or_else(|_| Local::now().date_naive());
+        let start_ts = date.and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+        let next_day = date.succ_opt().unwrap().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare(
+            "SELECT e.id, e.start_ts, e.end_ts, (e.end_ts - e.start_ts)/1000 as duration, 
+                    e.app_or_domain, 
+                    COALESCE(t.label, e.app_or_domain) as label,
+                    COALESCE(t.emoji, '⏸️') as emoji,
+                    COALESCE(t.color, '#9CA3AF') as color
+             FROM events e
+             LEFT JOIN offline_tags t ON e.app_or_domain = t.id
+             WHERE e.source = 'offline' AND e.start_ts >= ?1 AND e.start_ts < ?2
+             ORDER BY e.start_ts DESC"
+        )?;
+
+        let iter = stmt.query_map([start_ts, next_day], |row| {
+             Ok(serde_json::json!({
+                 "id": row.get::<_, i64>(0)?,
+                 "start_ts": row.get::<_, i64>(1)?,
+                 "end_ts": row.get::<_, i64>(2)?,
+                 "duration": row.get::<_, i64>(3)?,
+                 "tag_id": row.get::<_, String>(4)?,
+                 "label": row.get::<_, String>(5)?,
+                 "emoji": row.get::<_, String>(6)?,
+                 "color": row.get::<_, String>(7)?
+             }))
+        })?;
+
+        let list: Vec<serde_json::Value> = iter.filter_map(|r| r.ok()).collect();
+        Ok(list)
+    }
+
     
     pub fn get_categories(&self) -> Result<Vec<serde_json::Value>> {
         let conn = self.connect()?;
@@ -477,15 +623,7 @@ impl DbManager {
     }
     
     // Debug Helper
-    pub fn debug_insert_fake_data(&self) -> Result<()> {
-        let now = Local::now().timestamp_millis();
-        let events = vec![
-            Event { id: None, source: "desktop".to_string(), start_ts: now - 5000, end_ts: now, app_or_domain: "Code.exe".to_string(), title: "db.rs - seedo".to_string(), url: None, path: Some("C:\\Users\\User\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe".to_string()), page_type: None, is_redacted: false },
-            Event { id: None, source: "web".to_string(), start_ts: now - 10000, end_ts: now - 5000, app_or_domain: "github.com".to_string(), title: "Pull Request".to_string(), url: Some("https://github.com".to_string()), path: None, page_type: Some("document".to_string()), is_redacted: false }
-        ];
-        self.insert_events_batch(&events)?;
-        Ok(())
-    }
+
 
     // Statistics: Today's aggregated data
     pub fn get_today_stats(&self) -> Result<serde_json::Value> {
@@ -503,12 +641,17 @@ impl DbManager {
         println!("[DB] Sample app_or_domain values in events: {:?}", apps);
         
         // Get per-app stats with category info
+        // [MODIFIED] Group all offline events into 'Offline Activity' and 'Offline' category
         let mut stmt = conn.prepare(
-            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category, MAX(e.path) as path
+            "SELECT 
+                CASE WHEN e.source='offline' THEN 'Offline Activity' ELSE e.app_or_domain END as app_name,
+                SUM(e.end_ts - e.start_ts) / 1000 as total_duration, 
+                CASE WHEN e.source='offline' THEN 'Offline' ELSE COALESCE(r.category_id, 'Unclassified') END as category, 
+                MAX(e.path) as path
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
              WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline', 'web')
-             GROUP BY e.app_or_domain 
+             GROUP BY 1 
              ORDER BY total_duration DESC"
         )?;
         
@@ -544,7 +687,7 @@ impl DbManager {
         let mut stmt_hourly = conn.prepare(
             "SELECT strftime('%H', datetime(e.start_ts/1000, 'unixepoch', 'localtime')) as hour, 
                     SUM(e.end_ts - e.start_ts) / 1000 as duration,
-                    COALESCE(r.category_id, 'Unclassified') as category
+                    CASE WHEN e.source='offline' THEN 'Offline' ELSE COALESCE(r.category_id, 'Unclassified') END as category
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
              WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline', 'web')
@@ -623,11 +766,15 @@ impl DbManager {
         
         // 1. App Stats
         let mut stmt = conn.prepare(
-            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category, MAX(e.path) as path
+            "SELECT 
+                CASE WHEN e.source='offline' THEN '离座活动' ELSE e.app_or_domain END as app_name,
+                SUM(e.end_ts - e.start_ts) / 1000 as total_duration, 
+                CASE WHEN e.source='offline' THEN 'Offline' ELSE COALESCE(r.category_id, 'Unclassified') END as category, 
+                MAX(e.path) as path
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
              WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline', 'web')
-             GROUP BY e.app_or_domain 
+             GROUP BY app_name 
              ORDER BY total_duration DESC"
         )?;
         
@@ -658,7 +805,7 @@ impl DbManager {
         let mut stmt_hourly = conn.prepare(
             "SELECT strftime('%H', datetime(e.start_ts/1000, 'unixepoch', 'localtime')) as hour, 
                     SUM(e.end_ts - e.start_ts) / 1000 as duration,
-                    COALESCE(r.category_id, 'Unclassified') as category
+                    CASE WHEN e.source='offline' THEN 'Offline' ELSE COALESCE(r.category_id, 'Unclassified') END as category
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
              WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline', 'web')
@@ -791,12 +938,15 @@ impl DbManager {
         // 1. Total & App Stats with category info
         // [Fix] Include 'web' source to ensure all data is aggregated
         let mut stmt = conn.prepare(
-            "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, 
-                    COALESCE(r.category_id, 'Unclassified') as category, MAX(e.path) as path
+            "SELECT 
+                CASE WHEN e.source='offline' THEN 'Offline Activity' ELSE e.app_or_domain END as app_name,
+                SUM(e.end_ts - e.start_ts) / 1000 as total_duration, 
+                CASE WHEN e.source='offline' THEN 'Offline' ELSE COALESCE(r.category_id, 'Unclassified') END as category, 
+                MAX(e.path) as path
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
              WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline', 'web')
-             GROUP BY e.app_or_domain 
+             GROUP BY 1 
              ORDER BY total_duration DESC"
         )?;
         
@@ -827,7 +977,8 @@ impl DbManager {
         // 4. Trend Analysis
         // Update: Join category rules to get breakdowns, include 'web' source
         let mut stmt = conn.prepare(
-            "SELECT e.start_ts, e.end_ts, COALESCE(r.category_id, 'Unclassified') 
+            "SELECT e.start_ts, e.end_ts, 
+                    CASE WHEN e.source='offline' THEN 'Offline' ELSE COALESCE(r.category_id, 'Unclassified') END as category
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
              WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline', 'web') 
@@ -1424,7 +1575,7 @@ impl DbManager {
         let mut stmt_hourly = conn.prepare(
             "SELECT strftime('%H', datetime(e.start_ts/1000, 'unixepoch', 'localtime')) as hour, 
                     SUM(e.end_ts - e.start_ts) / 1000 as duration,
-                    COALESCE(r.category_id, 'Unclassified') as category
+                    CASE WHEN e.source='offline' THEN 'Offline' ELSE COALESCE(r.category_id, 'Unclassified') END as category
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
              WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline', 'web')
@@ -1484,5 +1635,53 @@ impl DbManager {
             "total": total,
             "total_run_time": total_run_time
         }))
+    }
+    pub fn debug_insert_fake_data(&self) -> Result<()> {
+        let now = chrono::Local::now();
+        let today = now.date_naive().and_hms_opt(0, 0, 0).unwrap();
+        let start_of_day = today.and_local_timezone(chrono::Local).unwrap().timestamp_millis();
+        
+        // 1. 15:00 - 16:30 Rest (90 mins)
+        // 15 hours * 3600 * 1000
+        let t1 = start_of_day + 15 * 3600 * 1000;
+        self.submit_offline_activity(t1, 90 * 60, "rest".to_string())?;
+
+        // 2. 10:00 - 10:15 Phone
+        let t2 = start_of_day + 10 * 3600 * 1000;
+        self.submit_offline_activity(t2, 15 * 60, "phone".to_string())?;
+
+        // 3. 12:00 - 12:30 Food
+        let t3 = start_of_day + 12 * 3600 * 1000;
+        self.submit_offline_activity(t3, 30 * 60, "food".to_string())?;
+        
+        // 4. 14:00 - 14:20 Thinking
+        let t4 = start_of_day + 14 * 3600 * 1000;
+        self.submit_offline_activity(t4, 20 * 60, "thinking".to_string())?;
+
+        Ok(()) 
+    }
+
+    // Clear offline activities for today (or all)
+    pub fn clear_offline_activities(&self) -> Result<()> {
+        let conn = self.connect()?;
+        conn.execute("DELETE FROM events WHERE source = 'offline'", [])?;
+        Ok(())
+    }
+
+    pub fn delete_offline_activity(&self, id: i64) -> Result<()> {
+        let conn = self.connect()?;
+        conn.execute("DELETE FROM events WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
+    pub fn update_offline_activity(&self, id: i64, tag_id: String, start_ts: i64, duration_secs: i64) -> Result<()> {
+        let conn = self.connect()?;
+        let end_ts = start_ts + duration_secs * 1000;
+        let title = format!("Offline: {}", tag_id);
+        conn.execute(
+            "UPDATE events SET app_or_domain = ?1, title = ?2, start_ts = ?3, end_ts = ?4 WHERE id = ?5",
+            params![tag_id, title, start_ts, end_ts, id]
+        )?;
+        Ok(())
     }
 }

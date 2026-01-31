@@ -45,7 +45,11 @@ export const setupMockElectron = async () => {
             getCategories: async () => tauriAPI.getCategories(),
             saveCategories: async (cats) => tauriAPI.saveCategories(cats),
             setCategory: async (appOrDomain, categoryId) => tauriAPI.setCategoryRule(appOrDomain, categoryId),
-            getOfflineTags: async () => [],
+            getOfflineTags: async () => tauriAPI.getOfflineTags(),
+            addOfflineTag: async (l, e, c) => tauriAPI.addOfflineTag(l, e, c),
+            deleteOfflineTag: async (id) => tauriAPI.deleteOfflineTag(id),
+            updateOfflineEventTag: async (eid, tid) => tauriAPI.updateOfflineEventTag(eid, tid),
+            getOfflineActivities: async (date) => tauriAPI.getOfflineActivities(date),
             saveOfflineTags: async () => true,
 
             getSettings: async () => ({
@@ -130,7 +134,11 @@ export const setupMockElectron = async () => {
             // Silently update category in mock mode
             return true;
         },
-        getOfflineTags: async () => ['Fitness', 'Reading', 'Meeting'],
+        getOfflineTags: async () => [{ id: 'rest', label: '休息', emoji: '🛌', color: '#a7f3d0' }],
+        addOfflineTag: async () => true,
+        deleteOfflineTag: async () => true,
+        updateOfflineEventTag: async () => true,
+        getOfflineActivities: async () => [],
         saveOfflineTags: async () => true,
 
         getSettings: async () => MOCK_DATA.settings,

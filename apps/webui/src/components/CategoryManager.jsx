@@ -196,67 +196,72 @@ const CategoryManager = ({ t, onUpdate }) => {
                 gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
                 gap: '24px'
             }}>
-                {categories.map(cat => (
-                    <div
-                        key={cat.id}
-                        className="brutalist-card"
-                        onClick={() => openEditModal(cat)}
-                        style={{
-                            padding: '20px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '16px',
-                            cursor: 'pointer',
-                            transition: 'all 0.1s ease',
-                            background: 'var(--bg-secondary)',
-                            position: 'relative',
-                            minHeight: '80px'
-                        }}
-                    >
-                        {/* 1. Color Block */}
-                        <div style={{
-                            width: 16, height: 16,
-                            background: cat.color,
-                            border: `2px solid ${UIcolor.基础色.纯黑}`,
-                            flexShrink: 0
-                        }}></div>
-
-                        {/* 2. Icon */}
-                        <div style={{
-                            width: 40, height: 40,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            background: 'var(--bg-tertiary)',
-                            border: `2px solid ${UIcolor.基础色.纯黑}`,
-                            flexShrink: 0
-                        }}>
-                            {renderIcon(cat, '1.4rem')}
-                        </div>
-
-                        {/* 3. Name */}
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                            <div className="text-ellipsis" style={{ fontWeight: 800, fontSize: '1.1rem' }}>{cat.name}</div>
-                            {cat.description && (
-                                <div className="text-ellipsis" style={{ fontSize: '0.75rem', opacity: 0.6, fontWeight: 600 }}>{cat.description}</div>
-                            )}
-                        </div>
-
-                        {/* 4. Delete Action */}
-                        <button
-                            onClick={(e) => { e.stopPropagation(); deleteCategory(cat.id); }}
+                {categories.map(cat => {
+                    if (['Offline', 'offline', 'Unclassified', 'unclassified'].includes(cat.id)) return null;
+                    return (
+                        <div
+                            key={cat.id}
+                            className="brutalist-card"
+                            onClick={() => openEditModal(cat)}
                             style={{
-                                width: 32, height: 32,
-                                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                background: 'var(--bg-secondary)',
-                                border: `2px solid ${UIcolor.基础色.纯黑}`,
+                                padding: '20px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '16px',
                                 cursor: 'pointer',
-                                color: '#E64A2E',
-                                flexShrink: 0
+                                transition: 'all 0.1s ease',
+                                background: 'var(--bg-secondary)',
+                                position: 'relative',
+                                minHeight: '80px'
                             }}
                         >
-                            <Trash2 size={16} />
-                        </button>
-                    </div>
-                ))}
+                            {/* 1. Color Block */}
+                            <div style={{
+                                width: 16, height: 16,
+                                background: cat.color,
+                                border: `2px solid ${UIcolor.基础色.纯黑}`,
+                                flexShrink: 0
+                            }}></div>
+
+                            {/* 2. Icon */}
+                            <div style={{
+                                width: 40, height: 40,
+                                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                background: 'var(--bg-tertiary)',
+                                border: `2px solid ${UIcolor.基础色.纯黑}`,
+                                flexShrink: 0
+                            }}>
+                                {renderIcon(cat, '1.4rem')}
+                            </div>
+
+                            {/* 3. Name */}
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                                <div className="text-ellipsis" style={{ fontWeight: 800, fontSize: '1.1rem' }}>{cat.name}</div>
+                                {cat.description && (
+                                    <div className="text-ellipsis" style={{ fontSize: '0.75rem', opacity: 0.6, fontWeight: 600 }}>{cat.description}</div>
+                                )}
+                            </div>
+
+                            {/* 4. Delete Action */}
+                            {!['Offline', 'offline', 'Unclassified', 'unclassified'].includes(cat.id) && (
+                                <button
+                                    onClick={(e) => { e.stopPropagation(); deleteCategory(cat.id); }}
+                                    style={{
+                                        width: 32, height: 32,
+                                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                                        background: 'var(--bg-secondary)',
+                                        border: `2px solid ${UIcolor.基础色.纯黑}`,
+                                        cursor: 'pointer',
+                                        color: '#E64A2E',
+                                        flexShrink: 0
+                                    }}
+                                >
+                                    <Trash2 size={16} />
+                                </button>
+                            )}
+                        </div>
+                    );
+                })}
 
                 {/* New Category Card Button */}
                 <div

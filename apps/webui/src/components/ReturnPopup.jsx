@@ -27,7 +27,7 @@ const formatDuration = (seconds) => {
     return `${hours} 小时 ${remainMins} 分钟`;
 };
 
-const ReturnPopup = ({ isOpen, onClose, idleData, t, onTagSelect }) => {
+const ReturnPopup = ({ isOpen, onClose, idleData, t, onTagSelect, tags }) => {
     const [countdown, setCountdown] = useState(15);
 
     useEffect(() => {
@@ -56,6 +56,7 @@ const ReturnPopup = ({ isOpen, onClose, idleData, t, onTagSelect }) => {
     };
 
     const durationSecs = idleData?.duration_secs || 0;
+    const displayTags = tags && tags.length > 0 ? tags : DEFAULT_TAGS;
 
     return (
         <Modal
@@ -110,7 +111,7 @@ const ReturnPopup = ({ isOpen, onClose, idleData, t, onTagSelect }) => {
                 gap: '10px',
                 marginBottom: '16px'
             }}>
-                {DEFAULT_TAGS.map(tag => (
+                {displayTags.map(tag => (
                     <button
                         key={tag.id}
                         onClick={() => handleTagClick(tag)}
