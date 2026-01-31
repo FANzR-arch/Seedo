@@ -1,3 +1,9 @@
+/*
+[INPUT]  : t (翻译函数)
+[OUTPUT] : UI 组件 - AI 设置面板 (配置 Provider/API Key)
+[POS]    : 设置页面 > AI 子模块
+[DECISION]: 针对豆包(Doubao)提供专用配置 UI，使用 LocalStorage 存储敏感信息(API Key)。
+*/
 import React, { useState, useEffect } from 'react';
 import { Sparkles, Save, Check, Globe } from 'lucide-react';
 import { UIcolor } from '../../UIcolor';

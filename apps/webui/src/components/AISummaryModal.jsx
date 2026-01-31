@@ -11,6 +11,8 @@ import { Sparkles, X, Brain, Quote, RotateCcw, Target, Zap, Hash } from 'lucide-
 import { tauriAPI } from '../tauriAPI';
 import { AIService } from '../utils/ai';
 import { UIcolor } from '../UIcolor';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day', intention, lang, onSummarySaved, anchorDate, t }) {
     const [status, setStatus] = useState('idle'); // idle, loading, success, error
@@ -94,7 +96,7 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
             border: '2px solid var(--border-color)', // Replaced #000
             boxShadow: 'var(--shadow-active)', // Consistent shadow
             padding: 0,
-            width: '640px',
+            width: '800px',
             maxWidth: '95vw',
             maxHeight: '90vh',
             display: 'flex',
@@ -452,18 +454,11 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                                         <Quote size={40} style={{ position: 'absolute', top: '-24px', right: '24px', color: 'var(--text-dim)', opacity: 0.1, fill: 'currentColor' }} />
 
                                         <div style={{ position: 'relative', zIndex: 10 }}>
-                                            <p style={{
-                                                fontSize: '15px',
-                                                fontWeight: 500,
-                                                color: 'var(--text-main)',
-                                                lineHeight: '1.75',
-                                                letterSpacing: '0.05em',
-                                                fontFamily: '"JetBrains Mono", "Microsoft YaHei", "Segoe UI", sans-serif',
-                                                whiteSpace: 'pre-wrap',
-                                                margin: 0
-                                            }}>
-                                                {summary.content}
-                                            </p>
+                                            <div className="markdown-content">
+                                                <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                                                    {summary.content}
+                                                </ReactMarkdown>
+                                            </div>
                                         </div>
                                     </div>
 

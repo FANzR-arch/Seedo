@@ -1,3 +1,9 @@
+/*
+[INPUT]  : DbManager, time_range, ExportLevel, ExportFormat
+[OUTPUT] : String (CSV/JSON/Markdown content)
+[POS]    : Desktop Backend > Export Logic
+[DECISION]: 独立于 DB 层的纯函数式转换；手动处理 CSV BOM 以兼容 Excel。
+*/
 use crate::db::DbManager;
 use chrono::{Local, TimeZone};
 use serde::{Deserialize, Serialize};

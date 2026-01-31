@@ -85,6 +85,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
         map['Dev'] = map['Dev'] || UIcolor.基础色.绿.主;
         map['Work'] = map['Work'] || UIcolor.基础色.红.主;
         map['Entertainment'] = map['Entertainment'] || UIcolor.基础色.黄.主;
+        map['Offline'] = map['Offline'] || '#9CA3AF'; // Ensure Offline has a color
 
         return map;
     }, [categories, stats.categories]);
@@ -622,7 +623,8 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                             {categories && categories.map(cat => (
                                 <Bar key={cat.id} dataKey={cat.id} stackId="a" fill={cat.color} stroke="none" isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
                             ))}
-                            {/* Always render Unclassified bar */}
+                            {/* Always render Unclassified and Offline bars */}
+                            <Bar dataKey="Offline" stackId="a" fill={COLORS.Offline || '#9CA3AF'} stroke="none" isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
                             <Bar dataKey="Unclassified" stackId="a" fill={COLORS.Unclassified || 'var(--gray-4)'} stroke="none" isAnimationActive={!isResizing} animationDuration={300} animationEasing="ease-out" />
                             {/* Legacy Fallbacks if no categories - Keeping minimal for safety but generally unused now */}
                             {!categories || categories.length === 0 && (

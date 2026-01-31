@@ -3,73 +3,66 @@
 [OUTPUT] ：Detailed Activity List Modal/Overlay (Refined Seedo Style)
 [POS]    ：Dashboard Sub-component
 [DECISION]：Visual weight reduction (1px borders, no item shadows), Compact layout, Smart Grouping Filters.
+            Integrated aggregation.js and AIService for intelligent categorization suggestions.
 */
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Search, ExternalLink, Clock, Globe, Video, BookOpen, FileText, MessageCircle, ShoppingCart, Music, Mail, Terminal, Palette, HardDrive, Layout, Coffee, Briefcase, Trophy } from 'lucide-react';
-import { UIcolor } from '../UIcolor';
+import { X, Search, Clock, Globe, Video, BookOpen, FileText, MessageCircle, ShoppingCart, Music, Mail, Terminal, Palette, HardDrive, Layout, Trophy, Sparkles, Check, Loader2 } from 'lucide-react';
 import { tauriAPI } from '../tauriAPI';
+import { AIService } from '../utils/ai';
 import AppIcon from './ui/AppIcon';
 import Favicon from './ui/Favicon';
+import { aggregateActivities } from '../utils/aggregation';
 
 // --- Simplified Classification ---
-const getCategoryGroup = (type, isWeb) => {
-    return isWeb ? 'web' : 'app';
-};
-
 const FILTER_GROUPS = {
     all: { zh: '详情', en: 'Timeline', icon: Layout },
+    stats: { zh: '排行', en: 'Ranking', icon: Trophy },
     app: { zh: '应用', en: 'Apps', icon: HardDrive },
     web: { zh: '网页', en: 'Web', icon: Globe },
-    stats: { zh: '排行', en: 'Ranking', icon: Trophy } // Renamed to 排行/Ranking with Trophy icon
 };
 
-// Page Type Icon Mapping (Visual only)
-const getPageTypeIcon = (type) => {
-    switch (type?.toLowerCase()) {
-        case 'video': return <Video size={14} />;
-        case 'course': return <BookOpen size={14} />;
-        case 'document': return <FileText size={14} />;
-        case 'article': return <FileText size={14} />;
-        case 'social': return <MessageCircle size={14} />;
-        case 'search': return <Search size={14} />;
-        case 'shopping': return <ShoppingCart size={14} />;
-        case 'music': return <Music size={14} />;
-        case 'email': return <Mail size={14} />;
-        case 'coding':
-        case 'dev': return <Terminal size={14} />;
-        case 'design': return <Palette size={14} />;
-        default: return <Globe size={14} />;
-    }
-};
-
-const DetailedActivityList = ({ date, onClose, t, lang, categories }) => {
-    const [activities, setActivities] = useState([]);
+const DetailedActivityList = ({ date, onClose, t, lang }) => {
+    const [rawActivities, setRawActivities] = useState([]);
+    const [statsSegments, setStatsSegments] = useState([]);
     const [loading, setLoading] = useState(true);
     const [searchTerm, setSearchTerm] = useState('');
     const [activeGroup, setActiveGroup] = useState('all');
 
+    // AI & Categories State
+    const [allCategories, setAllCategories] = useState([]); // List of category names
+    const [aiSuggestions, setAiSuggestions] = useState({}); // Map<segmentId, { category: string, loading: bool }>
+    const [config, setConfig] = useState({}); // AI Config
+
     useEffect(() => {
-        const fetchData = async () => {
+        const fetchInitData = async () => {
             setLoading(true);
             try {
+                // 1. Fetch Categories for AI Context
+                const cats = await tauriAPI.getCategories();
+                setAllCategories(cats || []);
+
+                // 2. Fetch AI Config (usually from Settings, but here we might need to fetch separately or assume stored)
+                // For now, assume it's stored in localStorage or passed via context. 
+                // In real app, we should fetch settings. Let's try to get it from localStorage for now as fallback.
+                const storedConfig = localStorage.getItem('user_settings');
+                if (storedConfig) {
+                    const parsed = JSON.parse(storedConfig);
+                    setConfig(parsed.ai || {});
+                }
+
+                // 3. Fetch Activities
                 const data = await tauriAPI.getActivitiesByDate(date);
 
-                // [Smart Aggregation] Merge identical items
-                const aggregatedMap = new Map();
+                // Process Timeline Stream
+                const timelineMap = new Map();
                 (data || []).forEach(item => {
                     const key = item.url ? item.url : `${item.app_or_domain}|${item.title}`;
                     const duration = item.end_ts - item.start_ts;
-
-                    if (!aggregatedMap.has(key)) {
-                        aggregatedMap.set(key, {
-                            ...item,
-                            mergedDuration: duration,
-                            mergedCount: 1,
-                            latestTs: item.start_ts
-                        });
+                    if (!timelineMap.has(key)) {
+                        timelineMap.set(key, { ...item, mergedDuration: duration, mergedCount: 1, latestTs: item.start_ts });
                     } else {
-                        const existing = aggregatedMap.get(key);
+                        const existing = timelineMap.get(key);
                         existing.mergedDuration += duration;
                         existing.mergedCount += 1;
                         if (item.start_ts > existing.latestTs) {
@@ -78,227 +71,139 @@ const DetailedActivityList = ({ date, onClose, t, lang, categories }) => {
                         }
                     }
                 });
+                const timelineSorted = Array.from(timelineMap.values()).sort((a, b) => b.latestTs - a.latestTs);
+                setRawActivities(timelineSorted);
 
-                const sorted = Array.from(aggregatedMap.values()).sort((a, b) => b.latestTs - a.latestTs);
-                setActivities(sorted);
+                // Process Stats Aggregation
+                const normalizedForAgg = (data || []).map(d => ({
+                    process_name: d.app_or_domain,
+                    url: d.url,
+                    page_type: d.page_type,
+                    duration: d.end_ts - d.start_ts,
+                    title: d.title,
+                    category: d.category,
+                    path: d.path
+                }));
+                const aggregated = aggregateActivities(normalizedForAgg);
+                setStatsSegments(aggregated);
+
             } catch (e) {
-                console.error("Failed to fetch", e);
+                console.error("Failed to fetch data", e);
             }
             setLoading(false);
         };
-        fetchData();
+        fetchInitData();
     }, [date]);
 
     // Enhanced Filtering
-    const filteredActivities = useMemo(() => {
-        // [Stats Mode] Aggregate by App/Domain
+    const filteredList = useMemo(() => {
         if (activeGroup === 'stats') {
-            const statsMap = new Map();
-            activities.forEach(item => {
-                const key = item.app_or_domain;
-                const duration = item.mergedDuration || (item.end_ts - item.start_ts);
-
-                if (!statsMap.has(key)) {
-                    statsMap.set(key, {
-                        ...item,
-                        title: '', // No title in stats mode
-                        isStatsRow: true,
-                        mergedDuration: duration
-                    });
-                } else {
-                    const existing = statsMap.get(key);
-                    existing.mergedDuration += duration;
-                }
-            });
-            // Sort by TOTAL Duration (Desc)
-            const list = Array.from(statsMap.values()).sort((a, b) => b.mergedDuration - a.mergedDuration);
-
+            let list = statsSegments;
             if (searchTerm) {
                 const term = searchTerm.toLowerCase();
-                return list.filter(item => item.app_or_domain.toLowerCase().includes(term));
+                list = list.filter(seg =>
+                    seg.name.toLowerCase().includes(term) ||
+                    (seg.pageType && seg.pageType.toLowerCase().includes(term))
+                );
             }
             return list;
         }
 
-        // [Timeline Mode]
-        return activities.filter(item => {
+        return rawActivities.filter(item => {
             const isWeb = !!item.url;
-            // Simplified group logic: web vs app
             const group = isWeb ? 'web' : 'app';
-
-            // 1. Group Filter
-            if (activeGroup !== 'all' && group !== activeGroup) return false;
-
-            // 2. Search Filter
+            if (activeGroup === 'app' && group !== 'app') return false;
+            if (activeGroup === 'web' && group !== 'web') return false;
             if (searchTerm) {
                 const term = searchTerm.toLowerCase();
-                return (item.title?.toLowerCase().includes(term) ||
-                    item.url?.toLowerCase().includes(term) ||
-                    item.app_or_domain?.toLowerCase().includes(term));
+                return (item.title?.toLowerCase().includes(term) || item.url?.toLowerCase().includes(term) || item.app_or_domain?.toLowerCase().includes(term));
             }
             return true;
         });
-    }, [activities, activeGroup, searchTerm]);
+    }, [activeGroup, searchTerm, rawActivities, statsSegments]);
 
+    const handleGetSuggestion = async (segmentId, segmentName, pageType, titles) => {
+        if (!config.apiKey) {
+            alert(lang === 'zh' ? "请先在设置中配置 AI API Key" : "Please configure AI API Key in Settings first.");
+            return;
+        }
+
+        // Set Loading State
+        setAiSuggestions(prev => ({ ...prev, [segmentId]: { loading: true } }));
+
+        try {
+            // Construct single item segment for AI
+            const singleSegment = [{ id: segmentId, name: segmentName, pageType, titles }];
+
+            // Call AI Service
+            // Note: We send [allCategories] names
+            const categoryNames = allCategories.map(c => c.name || c);
+            const result = await AIService.getCategorySuggestions(singleSegment, categoryNames, config);
+
+            const suggestedCategory = result[segmentId];
+
+            if (suggestedCategory) {
+                setAiSuggestions(prev => ({
+                    ...prev,
+                    [segmentId]: { loading: false, category: suggestedCategory }
+                }));
+            } else {
+                setAiSuggestions(prev => ({
+                    ...prev,
+                    [segmentId]: { loading: false, error: "No suggestion" }
+                }));
+            }
+
+        } catch (e) {
+            console.error(e);
+            setAiSuggestions(prev => ({
+                ...prev,
+                [segmentId]: { loading: false, error: "Failed" }
+            }));
+        }
+    };
+
+    const handleApplyCategory = async (segment, newCategory) => {
+        // Optimistic UI Update
+        const updatedSegments = statsSegments.map(s =>
+            s.id === segment.id ? { ...s, category: newCategory } : s
+        );
+        setStatsSegments(updatedSegments);
+
+        // Update Local Suggestion State to "Done"
+        setAiSuggestions(prev => {
+            const newState = { ...prev };
+            delete newState[segment.id];
+            return newState;
+        });
+
+        // Persist to Backend (Try simple rule first)
+        // [TODO] Verify if backend supports domain-based rules via this API
+        await tauriAPI.setCategoryRule(segment.name, newCategory);
+    };
+
+
+    // --- Formatters ---
     const formatTime = (ts) => new Date(ts).toLocaleTimeString(lang === 'zh' ? 'zh-CN' : 'en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
-
-    const formatDuration = (ms) => {
-        const sec = Math.floor(ms / 1000);
+    const formatDuration = (sec) => {
         if (sec < 60) return `${sec}s`;
         const min = Math.floor(sec / 60);
         return `${min}m`;
     };
 
-    // --- Refined Styles ---
+    // --- Styles ---
     const styles = {
-        overlay: {
-            position: 'fixed',
-            top: 0, left: 0, right: 0, bottom: 0,
-            zIndex: 99999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: 'rgba(0,0,0,0.3)',
-            backdropFilter: 'blur(3px)',
-        },
-        card: {
-            backgroundColor: '#FFFCF5',
-            color: '#000',
-            width: '100%',
-            maxWidth: '900px',
-            height: '80vh', // [FIX] Fixed height instead of min/max
-            display: 'flex',
-            flexDirection: 'column',
-            border: '2px solid #000',
-            boxShadow: '6px 6px 0px 0px #000', // Reduced shadow
-            fontFamily: '"Intter", "Microsoft YaHei", sans-serif',
-            overflow: 'hidden'
-        },
-        header: {
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '16px 20px',
-            borderBottom: '2px solid #000',
-            backgroundColor: '#FFD93D'
-        },
-        toolbar: {
-            padding: '12px 20px',
-            borderBottom: '1px solid #000',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '16px',
-            backgroundColor: '#fff',
-        },
-        searchInputWrapper: {
-            position: 'relative',
-            flex: 1,
-            maxWidth: '300px'
-        },
-        searchInput: {
-            width: '100%',
-            padding: '8px 12px 8px 32px',
-            border: '1px solid #000',
-            fontSize: '13px',
-            fontWeight: 500,
-            outline: 'none',
-            backgroundColor: '#fff',
-            borderRadius: 0
-        },
-        filterRow: {
-            display: 'flex',
-            gap: '0px', // Attached tabs
-            border: '1px solid #000',
-            backgroundColor: '#fff'
-        },
-        filterBtn: (isActive) => ({
-            padding: '6px 16px',
-            fontSize: '12px',
-            fontWeight: 'bold',
-            border: 'none',
-            borderRight: '1px solid #000',
-            backgroundColor: isActive ? '#000' : '#fff',
-            color: isActive ? '#fff' : '#000',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px'
-        }),
-        listContainer: {
-            flex: 1,
-            overflowY: 'auto',
-            backgroundColor: '#fff', // Cleaner background
-            padding: '0' // Full width items
-        },
-        listItem: (isLast) => ({
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px',
-            padding: '10px 20px',
-            borderBottom: isLast ? 'none' : '1px solid #eee', // Very subtle separator
-            transition: 'background 0.1s',
-            cursor: 'default',
-            ':hover': { backgroundColor: '#f9fafb' } // Need real css for hover, but this is inline.
-        }),
-
-        timeBadge: {
-            fontSize: '12px',
-            fontFamily: 'monospace',
-            opacity: 0.5,
-            minWidth: '45px',
-            textAlign: 'right'
-        },
-        durationBadge: {
-            fontSize: '11px',
-            fontWeight: 'bold',
-            padding: '2px 6px',
-            backgroundColor: '#eee',
-            borderRadius: '2px',
-            minWidth: '36px',
-            textAlign: 'center'
-        },
-        appIconBox: (isWeb) => ({
-            width: '24px',
-            height: '24px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-            opacity: isWeb ? 1 : 0.7
-        }),
-        tag: (type) => {
-            const colors = {
-                video: '#FECACA',
-                course: '#BBF7D0',
-                social: '#BFDBFE',
-                coding: '#E9D5FF'
-            };
-            const bg = colors[type] || '#f3f4f6';
-            return {
-                fontSize: '10px',
-                fontWeight: '700',
-                padding: '1px 6px',
-                backgroundColor: bg,
-                border: '1px solid #00000020',
-                marginLeft: '8px',
-                textTransform: 'uppercase'
-            };
-        },
-        footer: {
-            padding: '10px',
-            backgroundColor: '#fafafa',
-            borderTop: '1px solid #000',
-            fontSize: '11px',
-            textAlign: 'center',
-            color: '#666',
-            fontWeight: 500
-        }
+        overlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(3px)' },
+        card: { backgroundColor: '#FFFCF5', color: '#000', width: '100%', maxWidth: '900px', height: '80vh', display: 'flex', flexDirection: 'column', border: '2px solid #000', boxShadow: '6px 6px 0px 0px #000', fontFamily: '"Intter", "Microsoft YaHei", sans-serif', overflow: 'hidden' },
+        header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '2px solid #000', backgroundColor: '#FFD93D' },
+        toolbar: { padding: '12px 20px', borderBottom: '1px solid #000', display: 'flex', alignItems: 'center', gap: '16px', backgroundColor: '#fff' },
+        searchInput: { width: '100%', padding: '8px 12px 8px 32px', border: '1px solid #000', fontSize: '13px', fontWeight: 500, outline: 'none', backgroundColor: '#fff', borderRadius: 0 },
+        filterBtn: (isActive) => ({ padding: '6px 16px', fontSize: '12px', fontWeight: 'bold', border: 'none', borderRight: '1px solid #000', backgroundColor: isActive ? '#000' : '#fff', color: isActive ? '#fff' : '#000', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '6px' }),
+        tag: (type) => ({ fontSize: '10px', fontWeight: '700', padding: '1px 6px', backgroundColor: '#f3f4f6', border: '1px solid #00000020', marginLeft: '8px', textTransform: 'uppercase' })
     };
 
     return createPortal(
-        <div style={styles.overlay} onClick={(e) => {
-            if (e.target === e.currentTarget) onClose();
-        }}>
+        <div style={styles.overlay} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
             <div style={styles.card}>
                 {/* Header */}
                 <div style={styles.header}>
@@ -318,132 +223,86 @@ const DetailedActivityList = ({ date, onClose, t, lang, categories }) => {
 
                 {/* Toolbar */}
                 <div style={styles.toolbar}>
-                    {/* Filters */}
-                    <div style={styles.filterRow}>
+                    <div style={{ display: 'flex', gap: '0px', border: '1px solid #000', backgroundColor: '#fff' }}>
                         {Object.entries(FILTER_GROUPS).map(([key, config]) => {
                             const Icon = config.icon;
                             return (
-                                <button
-                                    key={key}
-                                    onClick={() => setActiveGroup(key)}
-                                    style={styles.filterBtn(activeGroup === key)}
-                                    title={config[lang] || config.en}
-                                >
+                                <button key={key} onClick={() => setActiveGroup(key)} style={styles.filterBtn(activeGroup === key)} title={config[lang] || config.en}>
                                     {key === activeGroup && <Icon size={12} />}
                                     <span>{config[lang] || config.en}</span>
                                 </button>
                             );
                         })}
                     </div>
-
-                    {/* Search */}
-                    <div style={styles.searchInputWrapper}>
+                    <div style={{ position: 'relative', flex: 1, maxWidth: '300px' }}>
                         <Search style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', opacity: 0.4, width: '14px', height: '14px' }} />
-                        <input
-                            type="text"
-                            placeholder={lang === 'zh' ? "搜索..." : "Search..."}
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            style={styles.searchInput}
-                        />
+                        <input type="text" placeholder={lang === 'zh' ? "搜索..." : "Search..."} value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={styles.searchInput} />
                     </div>
                 </div>
 
                 {/* List Content */}
-                <div style={styles.listContainer}>
+                <div style={{ flex: 1, overflowY: 'auto', backgroundColor: '#fff', padding: 0 }}>
                     {loading ? (
-                        <div style={styles.loadingBox}>Loading...</div>
-                    ) : filteredActivities.length === 0 ? (
-                        <div style={{ padding: '40px', textAlign: 'center', opacity: 0.5, fontSize: '12px' }}>
-                            没有找到相关记录
-                        </div>
+                        <div style={{ padding: '20px', textAlign: 'center' }}>Loading...</div>
+                    ) : filteredList.length === 0 ? (
+                        <div style={{ padding: '40px', textAlign: 'center', opacity: 0.5, fontSize: '12px' }}>没有找到相关记录</div>
                     ) : (
                         <div>
-                            {filteredActivities.map((item, idx) => {
-                                const isWeb = !!item.url;
-                                const duration = item.mergedDuration || (item.end_ts - item.start_ts);
-                                const isLast = idx === filteredActivities.length - 1;
+                            {filteredList.map((item, idx) => {
                                 const isStats = activeGroup === 'stats';
+                                const isWeb = isStats ? item.isWeb : !!item.url;
+                                const duration = isStats ? item.totalDuration : (item.mergedDuration || (item.end_ts - item.start_ts));
+                                const title = isStats ? (item.titles && item.titles.length > 0 ? item.titles[0] : '') : (item.title || item.app_or_domain);
+                                const sourceName = isStats ? item.name : item.app_or_domain;
+                                const path = isStats ? item.paths : item.path;
+                                const category = item.category;
+                                const segmentId = item.id;
+                                const suggestion = isStats ? aiSuggestions[segmentId] : null;
+
+                                const isLast = idx === filteredList.length - 1;
 
                                 return (
-                                    <div
-                                        key={idx}
-                                        style={styles.listItem(isLast)}
-                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f3f4f6'}
+                                    <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 20px', borderBottom: isLast ? 'none' : '1px solid #eee', cursor: 'default', transition: 'background 0.1s' }}
+                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f9fafb'}
                                         onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#fff'}
                                     >
-                                        {/* Time (Hide in Stats Mode, display Rank instead?) */}
-                                        <span style={{ ...styles.timeBadge, minWidth: isStats ? '30px' : '45px', fontWeight: isStats ? 'bold' : 'normal', opacity: isStats ? 1 : 0.5 }}>
+                                        <span style={{ fontSize: '12px', fontFamily: 'monospace', opacity: 0.5, minWidth: isStats ? '30px' : '45px', textAlign: 'right', fontWeight: isStats ? 'bold' : 'normal' }}>
                                             {isStats ? `#${idx + 1}` : formatTime(item.start_ts || item.latestTs)}
                                         </span>
-
-                                        {/* Duration Box */}
-                                        <span style={{ ...styles.durationBadge, backgroundColor: isStats ? '#000' : '#eee', color: isStats ? '#fff' : '#000' }}>
+                                        <span style={{ fontSize: '11px', fontWeight: 'bold', padding: '2px 6px', backgroundColor: isStats ? '#000' : '#eee', color: isStats ? '#fff' : '#000', borderRadius: '2px', minWidth: '36px', textAlign: 'center' }}>
                                             {formatDuration(duration)}
                                         </span>
-
-                                        {/* Icon */}
-                                        <div style={styles.appIconBox(isWeb)}>
-                                            {isWeb ? (
-                                                <Favicon url={item.url} size={16} />
-                                            ) : (
-                                                item.path ? <AppIcon processName={item.app_or_domain} path={item.path} size={20} onlyIcon={true} /> : <HardDrive size={16} />
-                                            )}
+                                        <div style={{ width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, opacity: isWeb ? 1 : 0.7 }}>
+                                            {isWeb ? <Favicon url={isStats ? `http://${sourceName}` : item.url} size={16} /> : (path ? <AppIcon processName={sourceName} path={path} size={20} onlyIcon={true} /> : <HardDrive size={16} />)}
                                         </div>
 
-                                        {/* Title & Info */}
                                         <div style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: '12px' }}>
-                                            {/* App/Domain Name (Black & Bold) */}
-                                            <span style={{ fontSize: '13px', fontWeight: '800', color: '#000', whiteSpace: 'nowrap', fontFamily: '"JetBrains Mono", monospace', letterSpacing: '-0.3px' }}>
-                                                {item.app_or_domain}
-                                            </span>
+                                            <span style={{ fontSize: '13px', fontWeight: '800', color: '#000', whiteSpace: 'nowrap', fontFamily: '"JetBrains Mono", monospace', letterSpacing: '-0.3px' }}>{sourceName}</span>
+                                            {isWeb && item.pageType && <span style={styles.tag(item.pageType)}>{item.pageType}</span>}
 
-                                            {/* In Stats mode, hide useless info */}
-                                            {!isStats && (
-                                                <>
-                                                    {/* Main Title (Gray & Smaller) */}
-                                                    <a
-                                                        href={item.url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        style={{
-                                                            fontSize: '12px',
-                                                            fontWeight: '500',
-                                                            color: '#6b7280', // Gray-500
-                                                            textDecoration: 'none',
-                                                            whiteSpace: 'nowrap',
-                                                            overflow: 'hidden',
-                                                            textOverflow: 'ellipsis',
-                                                            flex: 1,
-                                                            display: 'block',
-                                                            cursor: isWeb ? 'pointer' : 'default',
-                                                            opacity: 0.9
-                                                        }}
-                                                        onClick={(e) => {
-                                                            if (!isWeb) e.preventDefault();
-                                                            else {
-                                                                e.preventDefault();
-                                                                window.open(item.url, '_blank');
-                                                            }
-                                                        }}
-                                                        title={item.title || item.app_or_domain}
-                                                    >
-                                                        {item.title || item.app_or_domain}
-                                                    </a>
-
-                                                    {/* Tag (At the end) */}
-                                                    {isWeb && item.page_type && (
-                                                        <span style={styles.tag(item.page_type)}>
-                                                            {item.page_type}
-                                                        </span>
-                                                    )}
-                                                </>
+                                            {/* AI Suggestion UI */}
+                                            {isStats && category === 'Unclassified' && !suggestion && (
+                                                <button title="Ask AI for Category" style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#8b5cf6', padding: '4px' }}
+                                                    onClick={() => handleGetSuggestion(segmentId, sourceName, item.pageType, item.titles)}>
+                                                    <Sparkles size={14} fill="#8b5cf6" fillOpacity={0.2} />
+                                                </button>
                                             )}
 
-                                            {/* Progress Bar for Stats? Optional but nice. */}
-                                            {isStats && idx === 0 && (
-                                                <span style={{ fontSize: '10px', color: '#aaa', marginLeft: 'auto' }}>Top 1</span>
+                                            {isStats && suggestion && suggestion.loading && (
+                                                <Loader2 size={14} className="animate-spin text-gray-400" />
                                             )}
+
+                                            {isStats && suggestion && suggestion.category && (
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '4px', backgroundColor: '#F3E8FF', padding: '2px 8px', borderRadius: '12px', border: '1px solid #D8B4FE', fontSize: '11px', color: '#6B21A8' }}>
+                                                    <Sparkles size={10} fill="currentColor" />
+                                                    <span style={{ fontWeight: '600' }}>{suggestion.category}</span>
+                                                    <button onClick={() => handleApplyCategory(item, suggestion.category)} style={{ background: 'none', border: 'none', cursor: 'pointer', marginLeft: '4px', display: 'flex', alignItems: 'center' }} title="Accept">
+                                                        <Check size={12} strokeWidth={3} />
+                                                    </button>
+                                                </div>
+                                            )}
+
+                                            {!isStats && <span style={{ fontSize: '12px', fontWeight: '500', color: '#6b7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: 1, opacity: 0.9 }}>{title}</span>}
                                         </div>
                                     </div>
                                 );
@@ -451,13 +310,8 @@ const DetailedActivityList = ({ date, onClose, t, lang, categories }) => {
                         </div>
                     )}
                 </div>
-
-                {/* Footer */}
-                <div style={styles.footer}>
-                    {activeGroup === 'stats'
-                        ? `${filteredActivities.length} Apps/Websites • Total ${formatDuration(filteredActivities.reduce((acc, curr) => acc + curr.mergedDuration, 0))}`
-                        : `${formatDuration(filteredActivities.reduce((acc, curr) => acc + (curr.mergedDuration || (curr.end_ts - curr.start_ts)), 0))} • ${filteredActivities.length} Items`
-                    }
+                <div style={{ padding: '10px', backgroundColor: '#fafafa', borderTop: '1px solid #000', fontSize: '11px', textAlign: 'center', color: '#666', fontWeight: 500 }}>
+                    {activeGroup === 'stats' ? `${statsSegments.length} Segments • Total ${formatDuration(statsSegments.reduce((acc, curr) => acc + curr.totalDuration, 0))}` : `${filteredList.length} Items`}
                 </div>
             </div>
         </div>,

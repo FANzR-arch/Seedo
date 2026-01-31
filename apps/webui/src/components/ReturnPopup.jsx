@@ -66,50 +66,55 @@ const ReturnPopup = ({ isOpen, onClose, idleData, t, onTagSelect, tags }) => {
             style={{
                 width: '360px',
                 textAlign: 'center',
-                background: '#FFFDF7'
+                background: '#fff', // Pure white for freshness
+                boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)', // Soft shadow
+                borderRadius: '16px', // More rounded
+                border: '1px solid rgba(0,0,0,0.05)' // Subtle border
             }}
         >
             {/* Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Clock size={24} />
-                    <span style={{ fontWeight: 800, fontSize: '1.1rem' }}>
+                    <Clock size={24} color="#333" />
+                    <span style={{ fontWeight: 700, fontSize: '1.1rem', color: '#1f2937' }}>
                         {t.whereWereYou || '🕐 刚才去哪儿了？'}
                     </span>
                 </div>
-                <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '0.9rem', opacity: 0.6 }}>
+                <span style={{ fontFamily: 'JetBrains Mono, monospace', fontSize: '0.9rem', opacity: 0.4, fontWeight: 500 }}>
                     {countdown}s
                 </span>
             </div>
 
-            {/* Progress Bar */}
-            <div style={{ height: '4px', background: '#e0e0e0', marginBottom: '16px', borderRadius: '2px' }}>
+            {/* Progress Bar - Thinner, softer */}
+            <div style={{ height: '3px', background: '#f3f4f6', marginBottom: '20px', borderRadius: '2px' }}>
                 <div style={{
                     height: '100%',
                     width: `${(countdown / 15) * 100}%`,
                     background: UIcolor.基础色.绿.主,
-                    transition: 'width 0.5s linear',
+                    transition: 'width 1s linear',
                     borderRadius: '2px'
                 }} />
             </div>
 
-            {/* Duration Display */}
+            {/* Duration Display - Clean card */}
             <div style={{
-                padding: '12px',
-                background: 'rgba(0,0,0,0.03)',
-                borderRadius: '8px',
-                marginBottom: '16px',
-                fontWeight: 600
+                padding: '16px',
+                background: '#f9fafb',
+                borderRadius: '12px',
+                marginBottom: '20px',
+                color: '#374151',
+                fontSize: '0.95rem',
+                border: '1px solid #f3f4f6'
             }}>
-                {t.youWereAway || '你离开了'} <strong>{formatDuration(durationSecs)}</strong>
+                {t.youWereAway || '你离开了'} <strong style={{ color: '#111', fontSize: '1.1rem' }}>{formatDuration(durationSecs)}</strong>
             </div>
 
             {/* Tags Grid */}
             <div style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: '10px',
-                marginBottom: '16px'
+                gap: '12px',
+                marginBottom: '20px'
             }}>
                 {displayTags.map(tag => (
                     <button
@@ -120,34 +125,54 @@ const ReturnPopup = ({ isOpen, onClose, idleData, t, onTagSelect, tags }) => {
                             flexDirection: 'column',
                             alignItems: 'center',
                             justifyContent: 'center',
-                            padding: '14px 8px',
-                            border: `2px solid ${UIcolor.基础色.纯黑}`,
+                            padding: '16px 8px',
+                            border: 'none',
                             background: tag.color,
                             cursor: 'pointer',
-                            fontSize: '0.85rem',
-                            fontWeight: 700,
-                            transition: 'all 0.1s ease'
+                            fontSize: '0.9rem',
+                            fontWeight: 600,
+                            borderRadius: '12px', // Soft rounded
+                            boxShadow: '0 2px 5px rgba(0,0,0,0.05)', // Very light shadow
+                            color: '#1f2937',
+                            transition: 'transform 0.1s ease, box-shadow 0.1s ease'
                         }}
-                        className="brutalist-btn"
+                        onMouseEnter={e => {
+                            e.currentTarget.style.transform = 'translateY(-2px)';
+                            e.currentTarget.style.boxShadow = '0 4px 12px rgba(0,0,0,0.1)';
+                        }}
+                        onMouseLeave={e => {
+                            e.currentTarget.style.transform = 'translateY(0)';
+                            e.currentTarget.style.boxShadow = '0 2px 5px rgba(0,0,0,0.05)';
+                        }}
                     >
-                        <span style={{ fontSize: '1.5rem', marginBottom: '4px' }}>{tag.emoji}</span>
+                        <span style={{ fontSize: '1.6rem', marginBottom: '6px' }}>{tag.emoji}</span>
                         <span>{tag.label}</span>
                     </button>
                 ))}
             </div>
 
-            {/* Skip Button */}
+            {/* Skip Button - Minimalist */}
             <button
                 onClick={onClose}
                 style={{
                     width: '100%',
-                    padding: '10px',
+                    padding: '12px',
                     background: 'transparent',
-                    border: `1px solid ${UIcolor.基础色.纯黑}`,
-                    color: '#666',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '10px',
+                    color: '#6b7280',
                     cursor: 'pointer',
-                    fontSize: '0.85rem',
-                    fontWeight: 600
+                    fontSize: '0.9rem',
+                    fontWeight: 500,
+                    transition: 'all 0.1s ease'
+                }}
+                onMouseEnter={e => {
+                    e.currentTarget.style.background = '#f9fafb';
+                    e.currentTarget.style.color = '#374151';
+                }}
+                onMouseLeave={e => {
+                    e.currentTarget.style.background = 'transparent';
+                    e.currentTarget.style.color = '#6b7280';
                 }}
             >
                 {t.skipThis || '跳过本次'}

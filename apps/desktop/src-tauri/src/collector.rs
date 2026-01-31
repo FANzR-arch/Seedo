@@ -9,7 +9,7 @@ use crate::db::{DbManager, Event};
 use crate::windows_api::{get_foreground_window_info, get_idle_time};
 use chrono::Local;
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Emitter, Manager};
 use std::thread;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -124,54 +124,26 @@ impl AfkState {
     }
 }
 
-/// 在桌面右下角创建独立的弹窗窗口
+/// 触发从 AFK 返回的事件 (不再创建独立窗口，而是唤起主窗口并利用前端内建 Modal)
 fn show_return_popup(app_handle: &AppHandle, afk_start: i64, afk_end: i64) {
     let duration_secs = (afk_end - afk_start) / 1000;
     
-    // 窗口尺寸（稍大一些确保内容显示完整）
-    let window_width = 340.0;
-    let window_height = 400.0;
-    
-    // 右下角定位（使用默认屏幕尺寸估算）
-    let (screen_width, screen_height) = (1920.0, 1080.0);
-    let x = screen_width - window_width - 20.0;
-    let y = screen_height - window_height - 60.0; // 留出任务栏空间
-    
-    // 构建弹窗 URL（带参数）
-    let popup_url = format!("return-popup.html?start={}&end={}&duration={}", afk_start, afk_end, duration_secs);
-    
-    // 创建独立窗口
-    let result = WebviewWindowBuilder::new(
-        app_handle,
-        "return-popup",
-        WebviewUrl::App(popup_url.into())
-    )
-    .title("Seedo - 回归")
-    .inner_size(window_width, window_height)
-    .position(x, y)
-    .decorations(false)      // 无边框
-    .always_on_top(true)     // 置顶
-    .resizable(false)        // 不可调整大小
-    .skip_taskbar(true)      // 不在任务栏显示
-    .transparent(false)      // 禁用透明（避免关闭问题）
-    .build();
-    
-    match result {
-        Ok(_) => println!("[Collector] Return popup window created successfully"),
-        Err(e) => {
-            // 如果窗口已存在，尝试聚焦它
-            if e.to_string().contains("already exists") {
-                println!("[Collector] Popup window already exists, emitting event instead");
-                let _ = app_handle.emit("return-from-idle", serde_json::json!({
-                    "start_ts": afk_start,
-                    "end_ts": afk_end,
-                    "duration_secs": duration_secs
-                }));
-            } else {
-                println!("[Collector] Failed to create popup window: {}", e);
-            }
+    // 1. 尝试唤起主窗口
+    if let Some(window) = app_handle.get_webview_window("main") {
+        let _ = window.show();
+        let _ = window.set_focus();
+        if window.is_minimized().unwrap_or(false) {
+           let _ = window.unminimize();
         }
     }
+
+    // 2. 发送事件给前端，由 React 展示 ReturnPopup
+    println!("[Collector] Emitting return-from-idle event to main window");
+    let _ = app_handle.emit("return-from-idle", serde_json::json!({
+        "start_ts": afk_start,
+        "end_ts": afk_end,
+        "duration_secs": duration_secs
+    }));
 }
 
 pub fn start_collector(db: Arc<Mutex<Option<DbManager>>>, app_handle: AppHandle, browser_state: Arc<Mutex<BrowserState>>) {

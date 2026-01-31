@@ -4,7 +4,7 @@
 [POS]    ：AI Service Layer (Frontend)
 [DECISION]：Encapsulate LLM interactions here. Supports fallback to basic stats if detailed data is missing. Uses prompt engineering to enforce specific persona.
 */
-import { getDailyReviewSystemPrompt } from '../prompts';
+import { getDailyReviewSystemPrompt, getCategorySuggestionSystemPrompt } from '../prompts';
 
 export const AIService = {
     /**
@@ -75,155 +75,152 @@ export const AIService = {
         }
 
         // 2. Construct Prompt using Helper from prompts.js
-        const systemPrompt = getDailyReviewSystemPrompt(lang);
+        const systemPrompt = getDailyReviewSystemPrompt(lang, timeRange);
 
+        // [Sandwich Prompting]
+        // Strategy: Context -> Data -> Critical Constraints (at the end to override tool output noise)
         const userPrompt = `
-Date: ${new Date().toLocaleDateString()}
-My Intention: "${intention || 'No specific intention set.'}"
+[CONTEXT | 背景]
+日期: ${new Date().toLocaleDateString()}
+我的意图: "${intention || '未设定具体意图，只是在过这一天。'}"
 
-Actual Data:
-- Total Screen Time: ${totalHours} hours
+[DATA LOG | 数据记录]
+总屏幕时间: ${totalHours} 小时
 ${dataContext}
 
-Analyze my ${timeRange}. Did I walk the talk? Give me the JSON summary.
+[CRITICAL INSTRUCTION | 关键指令]
+1. 消化上述数据。如果你看到不认识的 App，利用你的内部知识或搜索工具去理解它们。
+2. **重要**：最终输出中**绝对不要**提及“搜索结果”、“网络”、“通过搜索发现”等字眼。请直接以教练的身份对我说话。
+3. 引用具体的 App 名称和时长来支持你的建议。
+4. 仅返回 JSON。
 `;
 
+        return AIService.executeRequest(systemPrompt, userPrompt, config, true);
+    },
+
+    /**
+     * Get AI Suggestions for Activity Categorization
+     * @param {Array} segments - List of activity segments {id, name, pageType, titles}
+     * @param {Array} availableCategories - List of category names
+     * @param {Object} config - AI Config
+     * @returns {Promise<Object>} Map of id -> Category
+     */
+    getCategorySuggestions: async (segments, availableCategories, config) => {
+        if (!config?.apiKey) throw new Error("API Key missing");
+        if (!segments || segments.length === 0) return {};
+
+        // 1. Prepare Data
+        // Limit to 20 items per batch to avoid token limits
+        const batch = segments.slice(0, 20).map(seg => ({
+            id: seg.id,
+            name: seg.name,
+            pageType: seg.pageType || 'N/A',
+            titles: (seg.titles || []).slice(0, 3) // Provide top 3 context titles
+        }));
+
+        const systemPrompt = getCategorySuggestionSystemPrompt(availableCategories);
+        const userPrompt = `Please classify the following activities:\n${JSON.stringify(batch, null, 2)}`;
+
         try {
-            console.log(`[AI Service] Generating summary with model: ${model} (Provider: ${provider}) at ${baseURL}...`);
+            const response = await AIService.executeRequest(systemPrompt, userPrompt, config, true);
+            // If response is { category: "Coding" } structure?
+            // Prompt asks for Key-Value Map.
+            return response;
+        } catch (e) {
+            console.error("Category Suggestion Failed", e);
+            throw e;
+        }
+    },
 
-            // For Doubao, we MUST use the /responses endpoint to use built-in tools like web_search
-            // For Custom, we use /chat/completions (OpenAI standard)
-            const isDoubao = provider === 'doubao';
-            const endpointSuffix = isDoubao ? '/responses' : '/chat/completions';
-            const targetUrl = `${baseURL.replace(/\/+$/, '')}${endpointSuffix}`;
+    /**
+     * Internal Helper to Execute LLM Request (Reusable)
+     */
+    executeRequest: async (systemPrompt, userPrompt, config, jsonMode = true) => {
+        const { apiKey, baseURL = "https://api.openai.com/v1", model = "gpt-4o", provider } = config;
 
-            // Payload Construction
-            let payload = {
-                model: model,
-                temperature: 0.7,
-                stream: false
-            };
+        console.log(`[AI Service] Executing request model: ${model} (${provider})`);
 
-            if (isDoubao) {
-                // [Doubao Native / Responses API]
-                payload.input = [
-                    {
-                        role: "system",
-                        content: [
-                            { type: "input_text", text: systemPrompt }
-                        ]
-                    },
-                    {
-                        role: "user",
-                        content: [
-                            { type: "input_text", text: userPrompt }
-                        ]
-                    }
-                ];
-                // Enable Web Search Tool
-                // Fix: properties like max_keyword or search_mode should be at the same level as type
-                payload.tools = [{
-                    type: "web_search"
-                }];
-                // Optional: JSON mode for Doubao
-                payload.text = {
-                    format: { type: "json_object" }
-                };
-                // Doubao Responses API supports total Keyword limit
-                payload.max_tool_calls = 3;
-            } else {
-                // [OpenAI / Custom Standard]
-                payload.messages = [
-                    { role: "system", content: systemPrompt },
-                    { role: "user", content: userPrompt }
-                ];
+        const isDoubao = provider === 'doubao';
+        const endpointSuffix = isDoubao ? '/responses' : '/chat/completions';
+        const targetUrl = `${baseURL.replace(/\/+$/, '')}${endpointSuffix}`;
+
+        let payload = {
+            model: model,
+            temperature: 0.5, // Lower temperature for classification
+            stream: false
+        };
+
+        if (isDoubao) {
+            payload.input = [
+                { role: "system", content: [{ type: "input_text", text: systemPrompt }] },
+                { role: "user", content: [{ type: "input_text", text: userPrompt }] }
+            ];
+            payload.tools = [{ type: "web_search" }];
+            if (jsonMode) {
+                payload.text = { format: { type: "json_object" } };
+            }
+        } else {
+            payload.messages = [
+                { role: "system", content: systemPrompt },
+                { role: "user", content: userPrompt }
+            ];
+            if (jsonMode) {
                 payload.response_format = { type: "json_object" };
             }
-
-            const response = await fetch(targetUrl, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${apiKey}`
-                },
-                body: JSON.stringify(payload)
-            });
-
-            const rawResponseText = await response.text();
-            if (!response.ok) {
-                console.error("[AI Service] API Error Details (Raw):", rawResponseText);
-                let errorMsg = `API Error: ${response.status} ${response.statusText}`;
-                try {
-                    const errorJson = JSON.parse(rawResponseText);
-                    errorMsg = errorJson.error?.message || errorJson.message || errorMsg;
-                } catch (e) { }
-                throw new Error(errorMsg);
-            }
-
-            const data = JSON.parse(rawResponseText);
-
-            // Response Parsing (Doubao Responses API vs OpenAI)
-            let resultContent = "";
-            if (isDoubao) {
-                // Ark v3 Responses API: data.output is often an array of steps (reasoning, tool_call, message)
-                if (Array.isArray(data.output)) {
-                    // Look for the assistant message block
-                    const messageBlock = data.output.find(block => block.type === 'message' && block.role === 'assistant');
-                    if (messageBlock?.content && Array.isArray(messageBlock.content)) {
-                        // Join all text-like content items
-                        resultContent = messageBlock.content
-                            .map(item => item.text || item.content || "")
-                            .filter(text => text.length > 0)
-                            .join('\n');
-                    }
-                }
-
-                // Fallback for different API versions or simpler responses
-                if (!resultContent) {
-                    const message = data.output?.choices?.[0]?.message || data.choices?.[0]?.message;
-                    if (message?.content && Array.isArray(message.content)) {
-                        resultContent = message.content.map(item => item.text || item.content || "").join('\n');
-                    } else {
-                        resultContent = message?.content || data.output?.text || data.text || "";
-                    }
-                }
-            } else {
-                // OpenAI Standard
-                resultContent = data.choices?.[0]?.message?.content || "";
-            }
-
-            if (!resultContent) {
-                console.error("[AI Service] Empty response from AI. Data:", JSON.stringify(data, null, 2));
-                throw new Error("AI returned an empty response. This might happen if the model only returned tool calls but no text.");
-            }
-
-            // Clean up Markdown fencing
-            if (typeof resultContent === 'string') {
-                resultContent = resultContent.replace(/^```json\n?/, '').replace(/\n?```$/, '').trim();
-            }
-
-            // Parse JSON response
-            try {
-                const parsed = JSON.parse(resultContent);
-                return {
-                    content: parsed.content,
-                    score: parsed.score,
-                    keywords: parsed.keywords
-                };
-            } catch (e) {
-                console.error("Failed to parse AI response as JSON", resultContent);
-                throw new Error("AI returned invalid format. Raw: " + resultContent.substring(0, 50) + "...");
-            }
-
-        } catch (error) {
-            console.error("AI Generation Failed:", error);
-
-            // Helpful hints for common errors
-            if (error.message.includes('Failed to fetch')) {
-                throw new Error(`Network Error: Ensure the API URL is reachable. Check internet connection.`);
-            }
-
-            throw error;
         }
+
+        const response = await fetch(targetUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const rawResponseText = await response.text();
+        if (!response.ok) {
+            let errorMsg = `API Error: ${response.status} ${response.statusText}`;
+            try {
+                const errorJson = JSON.parse(rawResponseText);
+                errorMsg = errorJson.error?.message || errorJson.message || errorMsg;
+            } catch (e) { }
+            throw new Error(errorMsg);
+        }
+
+        const data = JSON.parse(rawResponseText);
+        let resultContent = "";
+
+        if (isDoubao) {
+            if (Array.isArray(data.output)) {
+                const messageBlock = data.output.find(block => block.type === 'message' && block.role === 'assistant');
+                if (messageBlock?.content) {
+                    resultContent = messageBlock.content.map(item => item.text || item.content || "").join('\n');
+                }
+            }
+            if (!resultContent) {
+                const message = data.output?.choices?.[0]?.message || data.choices?.[0]?.message;
+                resultContent = message?.content || "";
+            }
+        } else {
+            resultContent = data.choices?.[0]?.message?.content || "";
+        }
+
+        if (jsonMode && typeof resultContent === 'string') {
+            // [Fail-Safe] Clean Markdown fencing and potential prefixes
+            resultContent = resultContent
+                .replace(/^[\s\S]*?```json\n?/, '') // Remove anything before ```json
+                .replace(/\n?```[\s\S]*$/, '')      // Remove anything after ```
+                .trim();
+
+            try {
+                return JSON.parse(resultContent);
+            } catch (e) {
+                console.error("JSON Parse Error", resultContent);
+                throw new Error("Invalid JSON from AI. Raw content: " + resultContent.substring(0, 50) + "...");
+            }
+        }
+
+        return resultContent;
     }
 };

@@ -2,6 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - 2026-01-31
+
+### Added
+- **Docs**: Created `PRD.md` and `Spec.md` for AI Review Experience Optimization (v1.0.0). Focus: Solving "Search Leakage" and "Tone Issues" with Doubao model.
 ## [Unreleased] - 2026-01-29
 
 ### Added

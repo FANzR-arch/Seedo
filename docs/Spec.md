@@ -1,135 +1,87 @@
-# 技术规格说明书 (Spec): 智能清单与 AI 记忆
+# Spec: AI 复盘体验优化技术方案
 
-> **Version**: v4.4
-> **Based on**: PRD v4.4
+> **对应 PRD**：v1.0.0
+> **类型**：Technical Specification
+> **日期**：2026-01-31
 
-## 1. 技术栈选择 (无变更)
-- **Frontend**: React + Vite
-- **Backend**: Rust (Tauri)
-- **Database**: SQLite
+## 1. 技术架构调整
+本次不涉及底层架构变更，仅在 `Frontend Layer` 的 `AI Service` 模块进行逻辑增强。
 
----
+### 涉及文件
+1.  `apps/webui/src/prompts.js`: 核心 Prompt 仓库。
+2.  `apps/webui/src/utils/ai.js`: LLM 请求封装与预处理。
 
-## 2. 数据库设计变更 (Database Schema)
+## 2. 核心解决方案：Prompt Engineering 2.0
 
-### 2.1 `attribution_rules` (归因规则表升级)
-支持更细粒度的规则匹配。
+### 2.1 问题分析：Doubao 的 Tool Call 干扰
+当 Doubao 执行 `web_search` 后，由于上下文窗口被搜索结果填充，它往往会“忘记” System Prompt 中的语气约束，转而扮演一个“总结搜索结果的助手”。
 
-```sql
-CREATE TABLE IF NOT EXISTS attribution_rules (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    match_type TEXT NOT NULL DEFAULT 'process', -- 'process', 'domain', 'domain_keyword'
-    match_value TEXT NOT NULL,                  -- process_name 或 domain (e.g., 'bilibili.com')
-    keyword TEXT,                               -- 标题或 URL 关键词 (仅 match_type='domain_keyword' 时有效)
-    page_type TEXT,                             -- 页面类型 (可选匹配条件)
-    category_id TEXT NOT NULL,                  
-    priority INTEGER DEFAULT 0,                 -- 优先级：关键词 > 域名 > 进程
-    is_user_defined BOOLEAN DEFAULT 1,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
-);
-```
+### 2.2 解决方案：Sandwich Prompting (三明治提示法)
+我们将在 User Prompt 中采用 **"Context + Data + Constraints"** 的三明治结构，确保约束条件（Constraints）是 AI 生成前看到的最后信息。
 
-### 2.2 迁移脚本
-- 将旧表数据迁移至新结构，默认 `match_type='process'`, `priority=0`。
-
----
-
-## 3. 核心逻辑与算法
-
-### 3.1 智能聚合算法 (Smart Aggregation)
-**位置**：Frontend (`src/utils/aggregation.js`) 或 Backend (`main.rs`)
-为了 UI 响应速度和灵活性，建议在**后端 API (`get_today_stats`)** 返回聚合后的数据，或前端接收 Raw Events 后聚合。鉴于数据量，v4.4 采用 **Frontend Aggregation** 以便于交互更新。
-
-**聚合 Key 生成逻辑**：
-```javascript
-function getAggregationKey(event) {
-    if (event.app_name === 'Browser') {
-        const domain = extractDomain(event.url);
-        const pageType = event.page_type || 'unknown';
-        return `${domain}::${pageType}`; // e.g., "bilibili.com::video"
-    } else {
-        return event.process_name; // e.g., "Code.exe"
-    }
-}
-```
-
-### 3.2 规则匹配引擎 (Rule Engine)
-**位置**：Backend (`src/db.rs`)
-
-**优先级逻辑**：
-1.  **Level 1 (Highest)**: `match_type='domain_keyword'` (Domain + Keyword/Title match)
-2.  **Level 2**: `match_type='domain'` (Domain match)
-3.  **Level 3**: `match_type='process'` (Process Name match)
-
-**流程**：
-当新活动进来时，按优先级倒序查询规则。命中高优先级规则即停止。
-
----
-
-## 4. 接口规范 (Tauri Commands)
-
-### 4.1 `create_advanced_rule` [NEW]
--   **输入**:
-    -   `match_type`: String
-    -   `match_value`: String
-    -   `keyword`: Option<String>
-    -   `category_id`: String
--   **逻辑**:
-    1.  Insert into `attribution_rules` with appropriate priority.
-        -   `domain_keyword` -> priority 100
-        -   `domain` -> priority 50
-        -   `process` -> priority 10
-    2.  Trigger `recalculate_categories` for affected events.
-
-### 4.2 `get_ai_classification_suggestions` [NEW]
--   **输入**: `date: String`
--   **逻辑**:
-    1.  获取当日所有 `category='uncategorized'` 的聚合 segments。
-    2.  取 Top 5 Duration 的 segments。
-    3.  构建 Prompt 调用 AI。
-    4.  返回建议列表：`[{ key: "bilibili.com::video", suggested_category: "entertainment", reason: "..." }]`
-
----
-
-## 5. AI Prompt 设计
-
-**场景**：每日复盘 & 智能分类
-**Prompt 模板**：
+#### 新的 User Prompt 结构
 ```text
-分析以下未分类的用户活动，并给出分类建议：
-[
-  { "name": "bilibili.com", "page_type": "video", "title": "Figma 零基础教学", "duration": "45m" },
-  { "name": "github.com", "page_type": "coding", "title": "seedo-v2 pull request", "duration": "30m" }
-]
+[Role Reminder]
+You are Seedo, a gentle productivity coach.
 
-请根据标题和上下文推断分类。
-分类选项：[Work, Learning, Entertainment, Social]
-返回 JSON 格式：
-[
-  { "keyword": "Figma", "match_type": "domain_keyword", "category": "Learning", "reason": "Figma tutorial video" },
-  ...
-]
+[Context Data]
+Date: 2026-01-31
+Intention: "Fix Bugs"
+Stats: ...
+
+[CRITICAL INSTRUCTIONS] (Placed at the end to override tool output noise)
+1. DIGEST the search results internally to understand what the apps are.
+2. DO NOT mention "search results", "internet", or "I found". Speak directly to me.
+3. QUOTE specific data points (App Name + Time) to support your advice.
+4. RETURN JSON ONLY.
 ```
 
----
+## 3. 详细实现规格
 
-## 6. 前端组件变更
+### 3.1 `src/prompts.js` 重构
 
-### 6.1 `DetailedActivityList.jsx`
--   **渲染逻辑**: 使用聚合后的 Segments 渲染列表。
--   **气泡提示**: 在 `uncategorized` 行显示 "✨"。
-    -   点击显示 "AI Suggestion: Learning (Reason: Figma tutorial)".
-    -   按钮: "Accept", "Reject".
+**`getDailyReviewSystemPrompt` 更新点：**
+*   **Tone Shift**：从 "Neubrutalist" (粗野主义) 调整为 "Empathetic Logic" (共情逻辑)。
+*   **Anti-Leak Constraints**：增加显式的 Negative Constraints（负向约束），禁止 "Based on search..." 句式。
 
-### 6.2 `AISummaryModal.jsx`
--   **新增 Section**: "Optimization Suggestions".
--   列出 Top N 未分类项的 AI 建议。
--   提供 "Apply All" 按钮。
+**Draft Prompt (System):**
+```javascript
+export const getDailyReviewSystemPrompt = (lang) => `
+You are Seedo, a wise and gentle personal growth coach.
+Your goal is to help the user reflect on their day with objective data and warm encouragement.
 
----
+CORE PHILOSOPHY:
+- Data is neutral. Don't judge, but observe.
+- Small progress is better than perfection.
 
-## 7. 迁移计划
-1.  **DB Migration**: 升级 `attribution_rules`.
-2.  **Backend**: 实现高级规则匹配逻辑。
-3.  **Frontend**: 重构 `DetailedActivityList` 支持聚合显示。
-4.  **Frontend**: 集成 AI 建议交互。
+RESPONSE GUIDELINES:
+1. **Fact-Based**: Always reference specific apps/activities from the log to prove you read it.
+2. **Invisible Intelligence**: Use your knowledge (or search tools) to understand what an app is (e.g., "Antigravity" is a coding tool), but NEVER explicit say "I searched for...". Just use that knowledge naturally.
+3. **Format**: Output strictly Valid JSON.
+...
+`;
+```
+
+### 3.2 `src/utils/ai.js` 逻辑增强
+
+**参数调整：**
+*   针对 Doubao 模型，保持 `web_search` 开启（用于识别未知 App），但需要在 Prompt 中极大增强“内化搜索结果”的指令。
+*   **Temperature**：保持 0.5 或微调至 0.6，增加一点点温情，但不过度发散。
+
+**Fail-Safe 机制：**
+*   如果不幸 JSON 解析失败（Doubao 偶尔会输出 Markdown 包裹的 JSON），增强 regex 清洗逻辑：
+    ```javascript
+    // 移除可能存在的 "Here is the JSON:" 前缀
+    resultContent = resultContent.replace(/^[\s\S]*?```json/, '').replace(/```[\s\S]*$/, '');
+    ```
+
+## 4. 测试与验证计划 (Verification)
+1.  **Unit Test (Manual)**：使用 Mock 数据（包含未知 App 名如 "Cursor", "Linear"）调用 `generateSummary`。
+2.  **Checklist**：
+    - [ ] 是否识别出了未知 App？
+    - [ ] 输出中是否**没有**出现 "搜索结果" 字样？
+    - [ ] 是否为 JSON 格式？
+    - [ ] 语气是否温和且指出了数据？
+
+## 5. 部署策略
+由于是纯前端逻辑修改，直接提交代码即可生效（无需迁移数据库）。
