@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Save, Check } from 'lucide-react';
+import { Sparkles, Save, Check, Globe } from 'lucide-react';
 import { UIcolor } from '../../UIcolor';
 
 const AISettings = ({ t }) => {
     const [config, setConfig] = useState({
+        provider: 'doubao', // Default to doubao
         apiKey: '',
-        baseURL: 'https://api.openai.com/v1',
-        model: 'gpt-4o'
+        baseURL: 'https://ark.cn-beijing.volces.com/api/v3',
+        model: '' // For doubao this is Endpoint ID
     });
     const [saved, setSaved] = useState(false);
 
@@ -14,7 +15,13 @@ const AISettings = ({ t }) => {
         const savedConfig = localStorage.getItem('seedo_ai_config');
         if (savedConfig) {
             try {
-                setConfig(JSON.parse(savedConfig));
+                const parsed = JSON.parse(savedConfig);
+                // Migration: If no provider set, default to custom if base URL is not doubao, else doubao
+                if (!parsed.provider) {
+                    const isDoubaoUrl = parsed.baseURL && parsed.baseURL.includes('volces.com');
+                    parsed.provider = isDoubaoUrl ? 'doubao' : 'custom';
+                }
+                setConfig(prev => ({ ...prev, ...parsed }));
             } catch (e) {
                 console.error("Failed to parse AI config:", e);
             }
@@ -22,7 +29,19 @@ const AISettings = ({ t }) => {
     }, []);
 
     const handleChange = (field, value) => {
-        setConfig(prev => ({ ...prev, [field]: value }));
+        setConfig(prev => {
+            const newConfig = { ...prev, [field]: value };
+
+            // Auto-set BaseURL when switching to Doubao
+            if (field === 'provider' && value === 'doubao') {
+                newConfig.baseURL = 'https://ark.cn-beijing.volces.com/api/v3';
+            }
+            // Reset BaseURL for custom if it was doubao's
+            if (field === 'provider' && value === 'custom' && prev.baseURL.includes('volces.com')) {
+                newConfig.baseURL = 'https://api.openai.com/v1';
+            }
+            return newConfig;
+        });
         setSaved(false);
     };
 
@@ -40,8 +59,55 @@ const AISettings = ({ t }) => {
             </h2>
             <div className="settings-section">
                 <p className="settings-desc">
-                    {t?.aiSettingsDesc || 'Configure your AI provider to enable daily summaries. Supports OpenAI-compatible APIs (DeepSeek, Claude, etc).'}
+                    {t?.aiSettingsDesc || 'Configure your AI provider to enable daily summaries.'}
                 </p>
+
+                {/* Provider Selector */}
+                <div className="form-group" style={{ marginBottom: '20px' }}>
+                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: 700 }}>AI Provider</label>
+                    <div style={{ display: 'flex', gap: '10px' }}>
+                        <button
+                            onClick={() => handleChange('provider', 'doubao')}
+                            style={{
+                                flex: 1,
+                                padding: '10px',
+                                border: '2px solid #000',
+                                backgroundColor: config.provider === 'doubao' ? '#CCFF00' : '#fff',
+                                fontWeight: config.provider === 'doubao' ? 900 : 500,
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                gap: '8px'
+                            }}
+                        >
+                            <Globe size={16} />
+                            Doubao (Web Search)
+                        </button>
+                        <button
+                            onClick={() => handleChange('provider', 'custom')}
+                            style={{
+                                flex: 1,
+                                padding: '10px',
+                                border: '2px solid #000',
+                                backgroundColor: config.provider === 'custom' ? '#CCFF00' : '#fff',
+                                fontWeight: config.provider === 'custom' ? 900 : 500,
+                                cursor: 'pointer'
+                            }}
+                        >
+                            Custom / OpenAI
+                        </button>
+                    </div>
+                </div>
+
+                {config.provider === 'doubao' && (
+                    <div style={{ marginBottom: '20px', padding: '16px', backgroundColor: '#F0FDFA', border: '1px dashed #0D9488' }}>
+                        <p style={{ margin: 0, fontSize: '0.9rem', color: '#0F766E' }}>
+                            <strong>Doubao (Volcengine)</strong> supports real-time web search.
+                            Uses <code>web_search</code> tool to accurately identify apps.
+                        </p>
+                    </div>
+                )}
 
                 <div className="form-group" style={{ marginBottom: '20px' }}>
                     <label style={{ display: 'block', marginBottom: '8px', fontWeight: 700 }}>API Endpoint (Base URL)</label>
@@ -50,35 +116,40 @@ const AISettings = ({ t }) => {
                         value={config.baseURL}
                         onChange={(e) => handleChange('baseURL', e.target.value)}
                         placeholder="https://api.openai.com/v1"
-                        style={{ width: '100%', padding: '10px', border: '2px solid #000', fontFamily: 'monospace' }}
+                        style={{ width: '100%', padding: '10px', border: '2px solid #000', fontFamily: 'monospace', backgroundColor: config.provider === 'doubao' ? '#f5f5f5' : '#fff' }}
+                        disabled={config.provider === 'doubao'}
                     />
-                    <p style={{ fontSize: '0.8rem', color: '#666', marginTop: '4px' }}>
-                        e.g. https://api.deepseek.com/v1
-                    </p>
                 </div>
 
                 <div className="form-group" style={{ marginBottom: '20px' }}>
-                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: 700 }}>API Key</label>
+                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: 700 }}>
+                        {config.provider === 'doubao' ? 'API Key (Volcengine Ark)' : 'API Key'}
+                    </label>
                     <input
                         type="password"
                         value={config.apiKey}
                         onChange={(e) => handleChange('apiKey', e.target.value)}
-                        placeholder="sk-..."
+                        placeholder={config.provider === 'doubao' ? "7382xxxx-xxxx-..." : "sk-..."}
                         style={{ width: '100%', padding: '10px', border: '2px solid #000', fontFamily: 'monospace' }}
                     />
                 </div>
 
                 <div className="form-group" style={{ marginBottom: '20px' }}>
-                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: 700 }}>Model Name</label>
+                    <label style={{ display: 'block', marginBottom: '8px', fontWeight: 700 }}>
+                        {config.provider === 'doubao' ? 'Model Endpoint ID' : 'Model Name'}
+                    </label>
                     <input
                         type="text"
                         value={config.model}
                         onChange={(e) => handleChange('model', e.target.value)}
-                        placeholder="gpt-4o"
+                        placeholder={config.provider === 'doubao' ? "ep-20250130xxxxxx-xxxxx" : "gpt-4o"}
                         style={{ width: '100%', padding: '10px', border: '2px solid #000', fontFamily: 'monospace' }}
                     />
                     <p style={{ fontSize: '0.8rem', color: '#666', marginTop: '4px' }}>
-                        e.g. deepseek-chat, claude-3-opus
+                        {config.provider === 'doubao'
+                            ? "Format: ep-YYYYMMDDxxxxxx-xxxxx (Found in Volcengine Console)"
+                            : "e.g. deepseek-chat, claude-3-opus"
+                        }
                     </p>
                 </div>
 

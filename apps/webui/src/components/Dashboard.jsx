@@ -14,7 +14,7 @@ import DailyIntentWidget from './DailyIntentWidget';
 import AppIcon from './ui/AppIcon';
 import DetailedActivityList from './DetailedActivityList';
 import DatePicker from './ui/DatePicker';
-import { BarChart3, Clock, Users, Globe, TrendingUp, TrendingDown, LayoutGrid, Hourglass, List } from 'lucide-react';
+import { BarChart3, Clock, Users, Globe, TrendingUp, TrendingDown, LayoutGrid, Hourglass, List, Activity } from 'lucide-react';
 import { UIcolor } from '../UIcolor';
 
 const formatDuration = (minutes) => {
@@ -55,6 +55,8 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
 
     // [Task 2.1] 详细活动列表模态框控制状态
     const [showDetailedList, setShowDetailedList] = useState(false);
+    // [Task TimeCard] Toggle for Total Run Time vs Focus Time
+    const [showTotalTime, setShowTotalTime] = useState(false);
 
     // API cleanup: removed dead settings loader
 
@@ -418,51 +420,75 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
             {/* Row 1: Stats Cards - 三个卡片并排 */}
             <div className="dashboard-layout" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1.2fr', gap: '20px' }}>
 
-                {/* Card 1: Focus Time */}
-                <div className="stat-card" style={{ position: 'relative', overflow: 'hidden', padding: '0 20px', height: '120px', display: 'flex', alignItems: 'center' }}>
+
+                {/* Card 1: Focus Time / Total Time Toggle */}
+                <div
+                    className="stat-card"
+                    onClick={() => setShowTotalTime(prev => !prev)}
+                    style={{ position: 'relative', overflow: 'hidden', padding: '0 20px', height: '120px', display: 'flex', alignItems: 'center', cursor: 'pointer' }}
+                >
                     {/* 背景水印图标 (时钟) */}
                     <Clock size={100} style={{ position: 'absolute', right: '-10px', bottom: '-20px', opacity: 0.1, strokeWidth: 1 }} />
 
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', position: 'relative', zIndex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', width: '100%', position: 'relative', zIndex: 1 }}>
 
-                        {/* 左侧：图标 + 文字区域 */}
-                        <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-                            {/* 黑色图标框 */}
-                            <div style={{ width: '48px', height: '48px', background: 'var(--icon-box-bg)', border: '2px solid var(--icon-box-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                                <Clock size={24} color="var(--icon-box-fg)" strokeWidth={2.5} />
+                        {/* 1. 图标项 */}
+                        <div style={{ width: '48px', height: '48px', background: 'var(--icon-box-bg)', border: '2px solid var(--icon-box-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginRight: '20px' }}>
+                            {showTotalTime ? <Hourglass size={24} color="var(--icon-box-fg)" strokeWidth={2.5} /> : <Clock size={24} color="var(--icon-box-fg)" strokeWidth={2.5} />}
+                        </div>
+
+                        {/* 2. 主时长区 (靠左) */}
+                        <div style={{ display: 'flex', flexDirection: 'column', alignSelf: 'flex-end', paddingBottom: '4px' }}>
+                            <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px', opacity: 0.7 }}>
+                                {showTotalTime ? (lang === 'zh' ? '总时长' : 'Total Time') : (t.totalFocus || '专注时长')}
                             </div>
-
-                            {/* 文字区域 */}
-                            <div style={{ display: 'flex', flexDirection: 'column' }}>
-                                <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '2px', opacity: 0.7 }}>
-                                    {t.totalFocus}
-                                </div>
-                                <div style={{ fontSize: '2.2rem', fontWeight: 900, fontFamily: 'var(--font-heading)', lineHeight: 1 }}>
-                                    {Math.floor((stats.total || 0) / 3600)}<span style={{ fontSize: '1rem', fontWeight: 600, marginLeft: '2px' }}>h</span>
-                                    {' '}{Math.floor(((stats.total || 0) % 3600) / 60)}<span style={{ fontSize: '1rem', fontWeight: 600, marginLeft: '2px' }}>m</span>
-                                </div>
+                            <div style={{ fontSize: '2.4rem', fontWeight: 900, fontFamily: 'var(--font-heading)', lineHeight: 0.9 }}>
+                                {(() => {
+                                    const val = showTotalTime ? (stats.total_run_time || stats.total) : (stats.total || 0);
+                                    return (
+                                        <>
+                                            {Math.floor(val / 3600)}<span style={{ fontSize: '1rem', fontWeight: 600, marginLeft: '2px' }}>h</span>
+                                            {' '}{Math.floor((val % 3600) / 60)}<span style={{ fontSize: '1rem', fontWeight: 600, marginLeft: '2px' }}>m</span>
+                                        </>
+                                    );
+                                })()}
                             </div>
                         </div>
 
-                        {/* 右侧：趋势指标 */}
-                        {(() => {
-                            const trendData = stats.trend || [];
-                            let percentage = 0;
-                            if (trendData.length > 1) {
-                                const mid = Math.floor(trendData.length / 2);
-                                const firstHalf = trendData.slice(0, mid).reduce((a, b) => a + (b.total || 0), 0);
-                                const secondHalf = trendData.slice(mid).reduce((a, b) => a + (b.total || 0), 0);
-                                if (firstHalf > 0) percentage = Math.round(((secondHalf - firstHalf) / firstHalf) * 100);
-                                else if (secondHalf > 0) percentage = 100;
-                            }
-                            const isPositive = percentage >= 0;
-                            return (
-                                <div className="trend-badge" style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', border: `2px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, fontSize: '0.75rem', fontWeight: 700 }}>
-                                    {isPositive ? <TrendingUp size={12} strokeWidth={3} /> : <TrendingDown size={12} strokeWidth={3} />}
-                                    {Math.abs(percentage)}%
-                                </div>
-                            );
-                        })()}
+                        {/* 3. 副时长区 (居中偏右) */}
+                        <div style={{ display: 'flex', flexDirection: 'column', alignSelf: 'flex-end', paddingBottom: '6px', marginLeft: '30px', opacity: 0.5 }}>
+                            <div style={{ fontSize: '0.65rem', fontWeight: 700, marginBottom: '4px' }}>
+                                {!showTotalTime ? (lang === 'zh' ? '总时长' : 'Total Time') : (t.totalFocus || '专注时长')}
+                            </div>
+                            <div style={{ fontSize: '1.2rem', fontWeight: 800, fontFamily: 'var(--font-heading)', lineHeight: 1 }}>
+                                {(() => {
+                                    const val = !showTotalTime ? (stats.total_run_time || stats.total) : (stats.total || 0);
+                                    return (
+                                        <>
+                                            {Math.floor(val / 3600)}<span style={{ fontSize: '0.75rem', fontWeight: 600, marginLeft: '1px' }}>h</span>
+                                            {' '}{Math.floor((val % 3600) / 60)}<span style={{ fontSize: '0.75rem', fontWeight: 600, marginLeft: '1px' }}>m</span>
+                                        </>
+                                    );
+                                })()}
+                            </div>
+                        </div>
+
+                        {/* 4. 占比勋章 (靠最右) */}
+                        <div style={{ marginLeft: 'auto' }}>
+                            {(() => {
+                                const totalRun = stats.total_run_time || stats.total || 1;
+                                const focus = stats.total || 0;
+                                const percentage = Math.round((focus / totalRun) * 100);
+                                const displayPercentage = (stats.total_run_time && stats.total_run_time > 0) ? percentage : 100;
+
+                                return (
+                                    <div className="trend-badge" title={lang === 'zh' ? '专注时间占比' : 'Focus Ratio'} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', border: `2px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, fontSize: '0.75rem', fontWeight: 700 }}>
+                                        <Activity size={12} strokeWidth={3} />
+                                        {displayPercentage}%
+                                    </div>
+                                );
+                            })()}
+                        </div>
                     </div>
                 </div>
 
@@ -480,7 +506,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
 
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                                 <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px', opacity: 0.7 }}>
-                                    {t.appsCount || 'Activities'}
+                                    {lang === 'zh' ? '进程统计' : (t.appsCount || 'Activities')}
                                 </div>
                                 <div style={{ display: 'flex', gap: '16px', alignItems: 'baseline' }}>
                                     <div>

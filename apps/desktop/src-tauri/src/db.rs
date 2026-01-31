@@ -507,7 +507,7 @@ impl DbManager {
             "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category, MAX(e.path) as path
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline')
+             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline', 'web')
              GROUP BY e.app_or_domain 
              ORDER BY total_duration DESC"
         )?;
@@ -547,7 +547,7 @@ impl DbManager {
                     COALESCE(r.category_id, 'Unclassified') as category
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline')
+             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline', 'web')
              GROUP BY hour, category"
         )?;
         
@@ -575,11 +575,38 @@ impl DbManager {
             .filter_map(|s| s.get("total_duration").and_then(|v| v.as_i64()))
             .sum();
         
+        
+        // Calculate Total Run Time (Wall Clock Span) from Today Start
+        let mut stmt_run_time = conn.prepare(
+            "SELECT MIN(e.start_ts), MAX(e.end_ts) 
+             FROM events e 
+             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline', 'web')"
+        )?;
+        
+        let mut total_run_time = 0;
+        let run_time_iter = stmt_run_time.query_map([today_start], |row| {
+             let min_ts: Option<i64> = row.get(0)?;
+             let max_ts: Option<i64> = row.get(1)?;
+             if let (Some(min), Some(max)) = (min_ts, max_ts) {
+                 Ok((max - min) / 1000)
+             } else {
+                 Ok(0)
+             }
+        })?;
+        
+        if let Some(Ok(rt)) = run_time_iter.into_iter().next() {
+            total_run_time = rt;
+        }
+
+        
+
+
         Ok(serde_json::json!({
             "stats": stats,
             "categories": categories_map,
             "hourly": hourly,
-            "total": total
+            "total": total,
+            "total_run_time": total_run_time
         }))
     }
 
@@ -599,7 +626,7 @@ impl DbManager {
             "SELECT e.app_or_domain, SUM(e.end_ts - e.start_ts) / 1000 as total_duration, COALESCE(r.category_id, 'Unclassified') as category, MAX(e.path) as path
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline')
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline', 'web')
              GROUP BY e.app_or_domain 
              ORDER BY total_duration DESC"
         )?;
@@ -634,7 +661,7 @@ impl DbManager {
                     COALESCE(r.category_id, 'Unclassified') as category
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline')
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline', 'web')
              GROUP BY hour, category"
         )?;
         
@@ -662,11 +689,34 @@ impl DbManager {
             .filter_map(|s| s.get("total_duration").and_then(|v| v.as_i64()))
             .sum();
         
+        // Calculate Total Run Time (Wall Clock Span)
+        let mut stmt_run_time = conn.prepare(
+            "SELECT MIN(e.start_ts), MAX(e.end_ts) 
+             FROM events e 
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline', 'web')"
+        )?;
+        
+        let mut total_run_time = 0;
+        let run_time_iter = stmt_run_time.query_map([start_ts, next_day], |row| {
+             let min_ts: Option<i64> = row.get(0)?;
+             let max_ts: Option<i64> = row.get(1)?;
+             if let (Some(min), Some(max)) = (min_ts, max_ts) {
+                 Ok((max - min) / 1000)
+             } else {
+                 Ok(0)
+             }
+        })?;
+        
+        if let Some(Ok(rt)) = run_time_iter.into_iter().next() {
+            total_run_time = rt;
+        }
+
         Ok(serde_json::json!({
             "stats": stats,
             "categories": categories_map,
             "hourly": hourly,
-            "total": total
+            "total": total,
+            "total_run_time": total_run_time
         }))
     }
 
@@ -1342,7 +1392,7 @@ impl DbManager {
                     MAX(e.path) as path
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline')
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline', 'web')
              GROUP BY e.app_or_domain 
              ORDER BY total_duration DESC"
         )?;
@@ -1377,7 +1427,7 @@ impl DbManager {
                     COALESCE(r.category_id, 'Unclassified') as category
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline')
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline', 'web')
              GROUP BY hour, category"
         )?;
         
@@ -1404,12 +1454,35 @@ impl DbManager {
         let total: i64 = stats.iter()
             .filter_map(|s| s.get("total_duration").and_then(|v| v.as_i64()))
             .sum();
+
+        // Calculate Total Run Time (Wall Clock Span)
+        let mut stmt_run_time = conn.prepare(
+            "SELECT MIN(e.start_ts), MAX(e.end_ts) 
+             FROM events e 
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline', 'web')"
+        )?;
+        
+        let mut total_run_time = 0;
+        let run_time_iter = stmt_run_time.query_map([start_ts, next_day], |row| {
+             let min_ts: Option<i64> = row.get(0)?;
+             let max_ts: Option<i64> = row.get(1)?;
+             if let (Some(min), Some(max)) = (min_ts, max_ts) {
+                 Ok((max - min) / 1000)
+             } else {
+                 Ok(0)
+             }
+        })?;
+        
+        if let Some(Ok(rt)) = run_time_iter.into_iter().next() {
+            total_run_time = rt;
+        }
         
         Ok(serde_json::json!({
             "stats": stats,
             "categories": categories_map,
             "hourly": hourly,
-            "total": total
+            "total": total,
+            "total_run_time": total_run_time
         }))
     }
 }

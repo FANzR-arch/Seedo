@@ -22,7 +22,7 @@ export const AIService = {
             throw new Error("API Key is missing. Please configure it in Settings.");
         }
 
-        const { apiKey, baseURL = "https://api.openai.com/v1", model = "gpt-4o" } = config;
+        const { apiKey, baseURL = "https://api.openai.com/v1", model = "gpt-4o", provider } = config;
 
         // 1. Prepare Data Context
         const totalHours = (stats.total / 3600).toFixed(1);
@@ -59,12 +59,6 @@ export const AIService = {
                         return `    • ${typeTag}${title} (${dMin}m)`;
                     }).join('\n');
                     dataContext += detailsText + '\n';
-                } else if (app.details && app.details.length > 0) {
-                    // Fallback if all were filtered, just take the first one
-                    let d = app.details[0];
-                    let title = d.title || d.url || 'Unknown';
-                    if (title.length > 30) title = title.substring(0, 30) + '...';
-                    dataContext += `    • ${title} (${(d.duration / 60).toFixed(0)}m)\n`;
                 }
             });
         } else {
@@ -95,8 +89,56 @@ Analyze my ${timeRange}. Did I walk the talk? Give me the JSON summary.
 `;
 
         try {
-            console.log(`[AI Service] Generating summary with model: ${model} at ${baseURL}...`);
-            const targetUrl = `${baseURL.replace(/\/+$/, '')}/chat/completions`; // Ensure no trailing slash issues
+            console.log(`[AI Service] Generating summary with model: ${model} (Provider: ${provider}) at ${baseURL}...`);
+
+            // For Doubao, we MUST use the /responses endpoint to use built-in tools like web_search
+            // For Custom, we use /chat/completions (OpenAI standard)
+            const isDoubao = provider === 'doubao';
+            const endpointSuffix = isDoubao ? '/responses' : '/chat/completions';
+            const targetUrl = `${baseURL.replace(/\/+$/, '')}${endpointSuffix}`;
+
+            // Payload Construction
+            let payload = {
+                model: model,
+                temperature: 0.7,
+                stream: false
+            };
+
+            if (isDoubao) {
+                // [Doubao Native / Responses API]
+                payload.input = [
+                    {
+                        role: "system",
+                        content: [
+                            { type: "input_text", text: systemPrompt }
+                        ]
+                    },
+                    {
+                        role: "user",
+                        content: [
+                            { type: "input_text", text: userPrompt }
+                        ]
+                    }
+                ];
+                // Enable Web Search Tool
+                // Fix: properties like max_keyword or search_mode should be at the same level as type
+                payload.tools = [{
+                    type: "web_search"
+                }];
+                // Optional: JSON mode for Doubao
+                payload.text = {
+                    format: { type: "json_object" }
+                };
+                // Doubao Responses API supports total Keyword limit
+                payload.max_tool_calls = 3;
+            } else {
+                // [OpenAI / Custom Standard]
+                payload.messages = [
+                    { role: "system", content: systemPrompt },
+                    { role: "user", content: userPrompt }
+                ];
+                payload.response_format = { type: "json_object" };
+            }
 
             const response = await fetch(targetUrl, {
                 method: 'POST',
@@ -104,25 +146,61 @@ Analyze my ${timeRange}. Did I walk the talk? Give me the JSON summary.
                     'Content-Type': 'application/json',
                     'Authorization': `Bearer ${apiKey}`
                 },
-                body: JSON.stringify({
-                    model: model,
-                    messages: [
-                        { role: "system", content: systemPrompt },
-                        { role: "user", content: userPrompt }
-                    ],
-                    temperature: 0.7,
-                    response_format: { type: "json_object" }
-                })
+                body: JSON.stringify(payload)
             });
 
+            const rawResponseText = await response.text();
             if (!response.ok) {
-                const errorData = await response.json().catch(() => ({}));
-                console.error("[AI Service] API Error Details:", errorData);
-                throw new Error(errorData.error?.message || `API Error: ${response.status} ${response.statusText}`);
+                console.error("[AI Service] API Error Details (Raw):", rawResponseText);
+                let errorMsg = `API Error: ${response.status} ${response.statusText}`;
+                try {
+                    const errorJson = JSON.parse(rawResponseText);
+                    errorMsg = errorJson.error?.message || errorJson.message || errorMsg;
+                } catch (e) { }
+                throw new Error(errorMsg);
             }
 
-            const data = await response.json();
-            const resultContent = data.choices[0].message.content;
+            const data = JSON.parse(rawResponseText);
+
+            // Response Parsing (Doubao Responses API vs OpenAI)
+            let resultContent = "";
+            if (isDoubao) {
+                // Ark v3 Responses API: data.output is often an array of steps (reasoning, tool_call, message)
+                if (Array.isArray(data.output)) {
+                    // Look for the assistant message block
+                    const messageBlock = data.output.find(block => block.type === 'message' && block.role === 'assistant');
+                    if (messageBlock?.content && Array.isArray(messageBlock.content)) {
+                        // Join all text-like content items
+                        resultContent = messageBlock.content
+                            .map(item => item.text || item.content || "")
+                            .filter(text => text.length > 0)
+                            .join('\n');
+                    }
+                }
+
+                // Fallback for different API versions or simpler responses
+                if (!resultContent) {
+                    const message = data.output?.choices?.[0]?.message || data.choices?.[0]?.message;
+                    if (message?.content && Array.isArray(message.content)) {
+                        resultContent = message.content.map(item => item.text || item.content || "").join('\n');
+                    } else {
+                        resultContent = message?.content || data.output?.text || data.text || "";
+                    }
+                }
+            } else {
+                // OpenAI Standard
+                resultContent = data.choices?.[0]?.message?.content || "";
+            }
+
+            if (!resultContent) {
+                console.error("[AI Service] Empty response from AI. Data:", JSON.stringify(data, null, 2));
+                throw new Error("AI returned an empty response. This might happen if the model only returned tool calls but no text.");
+            }
+
+            // Clean up Markdown fencing
+            if (typeof resultContent === 'string') {
+                resultContent = resultContent.replace(/^```json\n?/, '').replace(/\n?```$/, '').trim();
+            }
 
             // Parse JSON response
             try {
@@ -134,7 +212,7 @@ Analyze my ${timeRange}. Did I walk the talk? Give me the JSON summary.
                 };
             } catch (e) {
                 console.error("Failed to parse AI response as JSON", resultContent);
-                throw new Error("AI returned invalid format.");
+                throw new Error("AI returned invalid format. Raw: " + resultContent.substring(0, 50) + "...");
             }
 
         } catch (error) {
@@ -142,7 +220,7 @@ Analyze my ${timeRange}. Did I walk the talk? Give me the JSON summary.
 
             // Helpful hints for common errors
             if (error.message.includes('Failed to fetch')) {
-                throw new Error(`Network Error: Ensure the API URL is reachable from this app. If using a custom local model, check CORS settings.`);
+                throw new Error(`Network Error: Ensure the API URL is reachable. Check internet connection.`);
             }
 
             throw error;

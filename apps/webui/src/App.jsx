@@ -4,7 +4,7 @@
 [POS]    ：渲染进程主入口 (Renderer Process Root)
 [DECISION]：状态上抬至 App 层以维持 Dashboard 与侧边栏的联动同步；采用传统的 Tab 切换架构确保低配机器上的渲染流畅度。
 */
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Activity, Settings as SettingsIcon, BarChart3, Moon, Sun, Languages, Leaf, Minus, Square, X, Database, Download, Upload, LayoutGrid, PieChart } from 'lucide-react';
 import { translations } from './locales';
 import Dashboard from './components/Dashboard';
@@ -29,7 +29,7 @@ const rangeMap = {
 function App() {
     const [activeTab, setActiveTab] = useState('dashboard');
     const [timeRange, setTimeRange] = useState('day');
-    const [heatmapMode, setHeatmapMode] = useState('year'); // Lifted state for Statistics view
+    // Removed redundant heatmapMode state - unified to timeRange
     const [statsDate, setStatsDate] = useState(new Date());
     const [selectedDate, setSelectedDate] = useState(new Date());
     const [stats, setStats] = useState({ stats: [], total: 0, hourly: [], trend: [], categories: {} });
@@ -92,12 +92,7 @@ function App() {
     }, [activeTab]); // Reload when switching tabs
 
 
-    // Sync timeRange with heatmapMode when in statistics view
-    useEffect(() => {
-        if (activeTab === 'statistics') {
-            setTimeRange(heatmapMode);
-        }
-    }, [activeTab, heatmapMode]);
+
 
     const fetchCategories = async () => {
         const cats = await tauriAPI.getCategories();
@@ -138,15 +133,20 @@ function App() {
         }
     }, [timeRange, selectedDate, statsDate, activeTab]);
 
+    const initialLoadDone = useRef(false);
+
     useEffect(() => {
         const loadInitialData = async () => {
-            await fetchCategories();
-            await fetchData();
-            // Retry once after 500ms to ensure backend readiness (fixes blank start)
-            setTimeout(async () => {
+            if (!initialLoadDone.current) {
                 await fetchCategories();
                 await fetchData();
-            }, 500);
+                // Retry once after 500ms to ensure backend readiness (fixes blank start)
+                setTimeout(async () => {
+                    await fetchCategories();
+                    await fetchData();
+                }, 500);
+                initialLoadDone.current = true;
+            }
         };
         loadInitialData();
 
@@ -179,7 +179,14 @@ function App() {
             if (timer) clearInterval(timer);
             document.removeEventListener('visibilitychange', handleVisibilityChange);
         };
-    }, [fetchData, timeRange, selectedDate]);
+    }, [timeRange, selectedDate]); // Removed fetchData from dependencies
+
+    // Separate effect to trigger data fetch when parameters change
+    useEffect(() => {
+        if (initialLoadDone.current) {
+            fetchData();
+        }
+    }, [fetchData]);
 
     // --- Handlers ---
     const handleSetCategory = async (processName, categoryId) => {
@@ -246,7 +253,7 @@ function App() {
                     </svg>
                 </div>
                 <nav>
-                    <button className={activeTab === 'dashboard' ? 'active' : ''} onClick={() => { setActiveTab('dashboard'); setTimeRange('day'); }}>
+                    <button className={activeTab === 'dashboard' ? 'active' : ''} onClick={() => setActiveTab('dashboard')}>
                         <BarChart3 size={24} />
                     </button>
                     <button className={activeTab === 'statistics' ? 'active' : ''} onClick={() => setActiveTab('statistics')}>
@@ -330,7 +337,7 @@ function App() {
                                         <div style={{ display: 'flex', gap: '16px', height: '42px', alignItems: 'center' }}>
                                             {/* Date/Year Switcher (Left of tabs) */}
                                             <DatePicker
-                                                mode={heatmapMode}
+                                                mode={timeRange}
                                                 value={statsDate}
                                                 onChange={setStatsDate}
                                                 t={t}
@@ -343,8 +350,8 @@ function App() {
                                                         <button
                                                             key={range}
                                                             style={{ flex: 1, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', pointerEvents: 'auto', fontSize: '0.8rem' }}
-                                                            className={heatmapMode === range ? 'active' : ''}
-                                                            onClick={() => setHeatmapMode(range)}
+                                                            className={timeRange === range ? 'active' : ''}
+                                                            onClick={() => setTimeRange(range)}
                                                         >
                                                             {t[range] || range.charAt(0).toUpperCase() + range.slice(1)}
                                                         </button>
@@ -378,8 +385,8 @@ function App() {
                                     categories={customCategories}
                                     t={t}
                                     lang={lang}
-                                    heatmapMode={heatmapMode}
-                                    setHeatmapMode={setHeatmapMode}
+                                    heatmapMode={timeRange}
+                                    setHeatmapMode={setTimeRange}
                                     statsDate={statsDate}
                                 />
                             )}

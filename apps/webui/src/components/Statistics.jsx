@@ -542,8 +542,9 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
     return (
         <div className="dashboard-grid">
             {/* 顶部：活动趋势折线图（全宽） */}
-            <div className="chart-card" style={{ height: '320px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)' }}>
+            <div className="chart-card" style={{ height: '320px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)', position: 'relative' }}>
                 <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.activityTrends || 'Activity Trends'}</h4>
+
                 <ResponsiveContainer width="100%" height="90%">
                     <LineChart
                         data={processedTrend}
@@ -569,8 +570,6 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
                                 strokeWidth={3}
                                 dot={false}
                                 activeDot={{ r: 6, strokeWidth: 2, stroke: 'var(--bg-secondary)' }}
-                                animationDuration={300}
-                                animationEasing="ease-out"
                             />
                         ))}
                         <Line
@@ -579,8 +578,6 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
                             stroke={COLORS.Unclassified || 'var(--gray-4)'}
                             strokeWidth={3}
                             dot={false}
-                            animationDuration={300}
-                            animationEasing="ease-out"
                         />
                     </LineChart>
                 </ResponsiveContainer>
@@ -589,8 +586,9 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
             {/* 中间行：Top Apps（左）和 Heatmap（右） */}
             <div className="charts-row" style={{ marginTop: '20px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
                 {/* 左侧：最为频繁（Top Apps） */}
-                <div className="chart-card" style={{ height: '420px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)' }}>
+                <div className="chart-card" style={{ height: '420px', padding: '20px', background: 'var(--bg-secondary)', border: '3px solid var(--border-color)', boxShadow: '4px 4px 0 var(--border-color)', position: 'relative' }}>
                     <h4 style={{ margin: '0 0 20px 0', fontWeight: 800 }}>{t.topApps || 'Most Frequent'}</h4>
+
                     <ResponsiveContainer width="100%" height="90%">
                         <BarChart
                             data={safeStats.stats ? safeStats.stats.slice(0, 10) : []}
@@ -616,7 +614,7 @@ const Statistics = ({ stats, categories, t, lang, heatmapMode, setHeatmapMode, s
                                 cursor={{ fill: 'transparent' }}
                                 formatter={(value) => [`${(value / 60).toFixed(1)} m`, 'Duration']}
                             />
-                            <Bar dataKey="total_duration" radius={[0, 4, 4, 0]} animationDuration={300} animationEasing="ease-out">
+                            <Bar dataKey="total_duration" radius={[0, 4, 4, 0]}>
                                 {
                                     (safeStats.stats || []).slice(0, 10).map((entry, index) => (
                                         <Cell key={`cell-${index}`} fill={COLORS[entry.category] || COLORS.Unclassified} />
