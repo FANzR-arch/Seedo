@@ -1,0 +1,365 @@
+--- Hardcoded Content Audit ---
+[ZH] App.jsx:202 -> alert(`设置分类失败: ${error.message || error}`);
+[Color] App.jsx:411 -> <Upload size={48} style={{ color: '#3b82f6', marginBottom: '16px' }} />
+[Color] App.jsx:421 -> style={{ background: '#fff', flex: 1 }}
+[Color] App.jsx:428 -> style={{ background: '#3b82f6', color: '#fff', flex: 1 }}
+[ZH] components\AISummaryModal.jsx:22 -> title: 'AI 日报复盘',
+[ZH] components\AISummaryModal.jsx:24 -> readyTitle: '准备好面对真相了吗？',
+[ZH] components\AISummaryModal.jsx:25 -> readyDesc: 'AI 将分析你的 ',
+[ZH] components\AISummaryModal.jsx:26 -> dailyIntention: '每日意图',
+[ZH] components\AISummaryModal.jsx:27 -> against: ' 与实际 ',
+[ZH] components\AISummaryModal.jsx:28 -> activityData: '活动数据',
+[ZH] components\AISummaryModal.jsx:29 -> toGenerate: '，生成一份犀利但有用的复盘报告。',
+[ZH] components\AISummaryModal.jsx:30 -> generateBtn: '立刻生成复盘',
+[ZH] components\AISummaryModal.jsx:31 -> analyzing: '正在解析数据...',
+[ZH] components\AISummaryModal.jsx:32 -> connecting: '连接 AI 大脑中...',
+[ZH] components\AISummaryModal.jsx:33 -> failed: '分析任务失败',
+[ZH] components\AISummaryModal.jsx:34 -> cancel: '取消',
+[ZH] components\AISummaryModal.jsx:35 -> tryAgain: '重试',
+[ZH] components\AISummaryModal.jsx:36 -> focusScore: '专注分数',
+[ZH] components\AISummaryModal.jsx:37 -> keywords: '关键词',
+[ZH] components\AISummaryModal.jsx:38 -> regenerate: '重新生成'
+[ZH] components\AISummaryModal.jsx:89 -> if (!configStr) throw new Error(lang === 'zh' ? "请先在设置中配置 AI API Key" : "Please configure AI API Key in Settings first");
+[ZH] components\AISummaryModal.jsx:118 -> setErrorMsg(err.message || (lang === 'zh' ? "生成失败，请检查网络或配置" : "Generation failed, check network/config"));
+[ZH] components\AISummaryModal.jsx:132 -> const regex = /(\*\*.*?\*\*|`.*?`|\b[\w-]+\.exe\b|\d+(?:\.\d+)?[小时分钟]+|\d+(?:\.\d+)?%)/g;
+[ZH] components\AISummaryModal.jsx:167 -> if (part.match(/^\d+(?:\.\d+)?[小时分钟%]+$/)) {
+[Color] components\AISummaryModal.jsx:192 -> backgroundColor: 'var(--bg-primary, #FFF8E7)',
+[Color] components\AISummaryModal.jsx:193 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:194 -> boxShadow: '6px 6px 0px 0px #000',
+[Color] components\AISummaryModal.jsx:205 -> borderBottom: '2px solid #000',
+[Color] components\AISummaryModal.jsx:206 -> backgroundColor: '#fff',
+[Color] components\AISummaryModal.jsx:215 -> backgroundColor: '#FFD93D',
+[Color] components\AISummaryModal.jsx:216 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:220 -> boxShadow: '2px 2px 0px 0px #000',
+[Color] components\AISummaryModal.jsx:224 -> backgroundColor: hoveredBtn === 'close' ? '#EF4444' : '#fff',
+[Color] components\AISummaryModal.jsx:225 -> color: hoveredBtn === 'close' ? '#fff' : '#000',
+[Color] components\AISummaryModal.jsx:226 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:227 -> boxShadow: hoveredBtn === 'close' ? 'none' : '4px 4px 0px 0px #000',
+[Color] components\AISummaryModal.jsx:245 -> backgroundColor: '#6BCB77',
+[Color] components\AISummaryModal.jsx:246 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:248 -> boxShadow: '6px 6px 0px 0px #000',
+[Color] components\AISummaryModal.jsx:252 -> backgroundColor: '#4D96FF',
+[Color] components\AISummaryModal.jsx:253 -> color: '#fff',
+[Color] components\AISummaryModal.jsx:258 -> backgroundColor: '#FF6B6B',
+[Color] components\AISummaryModal.jsx:259 -> color: '#fff',
+[Color] components\AISummaryModal.jsx:264 -> backgroundColor: '#CCFF00',
+[Color] components\AISummaryModal.jsx:265 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:266 -> boxShadow: hoveredBtn === 'generate' ? 'none' : '4px 4px 0px 0px #000',
+[Color] components\AISummaryModal.jsx:282 -> border: '8px solid #000',
+[Color] components\AISummaryModal.jsx:291 -> backgroundColor: '#EF4444',
+[Color] components\AISummaryModal.jsx:292 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:293 -> boxShadow: '6px 6px 0px 0px #000',
+[Color] components\AISummaryModal.jsx:298 -> color: '#fff',
+[Color] components\AISummaryModal.jsx:301 -> backgroundColor: '#F3F4F6',
+[Color] components\AISummaryModal.jsx:302 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:315 -> backgroundColor: '#fff',
+[Color] components\AISummaryModal.jsx:316 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:317 -> boxShadow: hoveredBtn === 'cancel' ? 'none' : '4px 4px 0px 0px #000',
+[Color] components\AISummaryModal.jsx:327 -> backgroundColor: '#CCFF00',
+[Color] components\AISummaryModal.jsx:328 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:329 -> boxShadow: hoveredBtn === 'tryAgain' ? 'none' : '4px 4px 0px 0px #000',
+[Color] components\AISummaryModal.jsx:339 -> backgroundColor: '#4D96FF',
+[Color] components\AISummaryModal.jsx:340 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:341 -> boxShadow: '6px 6px 0px 0px #000',
+[Color] components\AISummaryModal.jsx:349 -> backgroundColor: '#fff',
+[Color] components\AISummaryModal.jsx:350 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:351 -> boxShadow: '6px 6px 0px 0px #000',
+[Color] components\AISummaryModal.jsx:358 -> backgroundColor: '#FFD93D',
+[Color] components\AISummaryModal.jsx:359 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:362 -> boxShadow: '2px 2px 0px 0px #000',
+[Color] components\AISummaryModal.jsx:366 -> backgroundColor: '#F5F5F5',
+[Color] components\AISummaryModal.jsx:367 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:368 -> boxShadow: '6px 6px 0px 0px #000',
+[Color] components\AISummaryModal.jsx:378 -> backgroundColor: '#000',
+[Color] components\AISummaryModal.jsx:379 -> color: '#fff',
+[Color] components\AISummaryModal.jsx:380 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:389 -> color: '#000',
+[Color] components\AISummaryModal.jsx:393 -> color: '#000',
+[Color] components\AISummaryModal.jsx:395 -> textDecorationColor: '#CCFF00',
+[Color] components\AISummaryModal.jsx:400 -> backgroundColor: '#e5e7eb',
+[Color] components\AISummaryModal.jsx:401 -> border: '1px solid #000',
+[Color] components\AISummaryModal.jsx:405 -> color: '#000',
+[Color] components\AISummaryModal.jsx:409 -> backgroundColor: hoveredBtn === 'regenerate' ? '#CCFF00' : '#fff',
+[Color] components\AISummaryModal.jsx:410 -> border: '2px solid #000',
+[Color] components\AISummaryModal.jsx:411 -> boxShadow: hoveredBtn === 'regenerate' ? 'none' : '4px 4px 0px 0px #000',
+[Color] components\AISummaryModal.jsx:444 -> <p style={{ fontSize: '10px', fontWeight: 700, color: '#6B7280', letterSpacing: '0.2em', margin: 0 }}>{t.subtitle}</p>
+[Color] components\AISummaryModal.jsx:465 -> <p style={{ color: '#374151', marginBottom: '40px', fontWeight: 700, lineHeight: 1.6, maxWidth: '85%', margin: '0 auto 40px auto' }}>
+[Color] components\AISummaryModal.jsx:492 -> <p style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280', marginTop: '16px', fontFamily: 'monospace' }}>{t.connecting}</p>
+[Color] components\AISummaryModal.jsx:501 -> <h3 style={{ fontSize: '24px', fontWeight: 900, color: '#DC2626', marginBottom: '16px', textTransform: 'uppercase' }}>{t.failed}</h3>
+[Color] components\AISummaryModal.jsx:532 -> <div style={{ fontSize: '60px', fontWeight: 900, color: '#fff', fontStyle: 'italic', lineHeight: 1 }}>
+[Color] components\AISummaryModal.jsx:537 -> <div style={{ fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#9CA3AF', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+[Color] components\AISummaryModal.jsx:556 -> <Quote size={40} style={{ position: 'absolute', top: '-24px', right: '24px', color: 'rgba(0,0,0,0.05)', fill: '#000' }} />
+[Color] components\AISummaryModal.jsx:562 -> color: '#111827',
+[Color] components\AISummaryModal.jsx:575 -> <div style={{ fontSize: '10px', fontWeight: 700, color: '#9CA3AF', fontFamily: 'monospace', fontStyle: 'italic' }}>
+[Color] components\CategoryManager.jsx:15 -> '#4ECDC4', // Seedo Green
+[Color] components\CategoryManager.jsx:16 -> '#CC7A73', // Seedo Red
+[Color] components\CategoryManager.jsx:17 -> '#8E9CB0', // Seedo Blue
+[Color] components\CategoryManager.jsx:18 -> '#D9C688', // Seedo Gold
+[Color] components\CategoryManager.jsx:19 -> '#B5AEC4', // Seedo Purple
+[Color] components\CategoryManager.jsx:20 -> '#D1E3ED', // Muted Sky
+[Color] components\CategoryManager.jsx:21 -> '#D1EDE1', // Soft Mint
+[Color] components\CategoryManager.jsx:22 -> '#EDD1D1', // Dusty Rose
+[Color] components\CategoryManager.jsx:23 -> '#F2E7C3', // Pale Gold
+[Color] components\CategoryManager.jsx:24 -> '#E1D1ED', // Lavender
+[Color] components\CategoryManager.jsx:25 -> '#E8D5C4', // Soft Clay
+[Color] components\CategoryManager.jsx:26 -> '#FFFFFF'  // Pure White
+[ZH] components\CategoryManager.jsx:35 -> color: UIcolor.基础色.绿.主,
+[ZH] components\CategoryManager.jsx:75 -> color: UIcolor.基础色.绿.主,
+[Color] components\CategoryManager.jsx:211 -> background: '#fff',
+[ZH] components\CategoryManager.jsx:220 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[Color] components\CategoryManager.jsx:228 -> background: '#f0f0f0',
+[ZH] components\CategoryManager.jsx:229 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[Color] components\CategoryManager.jsx:249 -> background: '#fff',
+[ZH] components\CategoryManager.jsx:250 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[Color] components\CategoryManager.jsx:252 -> color: '#E64A2E',
+[ZH] components\CategoryManager.jsx:273 -> border: `2px dashed ${UIcolor.基础色.纯黑}`,
+[ZH] components\CategoryManager.jsx:279 -> <span style={{ fontWeight: 800 }}>{t.addCategory || '新建分类'}</span>
+[Color] components\CategoryManager.jsx:284 -> <div style={{ textAlign: 'center', padding: '60px', borderRadius: '12px', border: '2px dashed #ccc', opacity: 0.5, marginTop: '20px' }}>
+[ZH] components\CategoryManager.jsx:293 -> title={isEditing ? (t.editCategory || '编辑分类') : (t.newCategory || '添加分类')}
+[ZH] components\CategoryManager.jsx:306 -> placeholder={t.categoryName || "分类名称"}
+[ZH] components\CategoryManager.jsx:312 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\CategoryManager.jsx:324 -> placeholder={t.description || "描述 (可选)"}
+[ZH] components\CategoryManager.jsx:330 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[Color] components\CategoryManager.jsx:335 -> color: '#4b5563',
+[Color] components\CategoryManager.jsx:348 -> background: '#fff',
+[ZH] components\CategoryManager.jsx:349 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\CategoryManager.jsx:372 -> background: '#fff', border: `2px solid ${UIcolor.基础色.纯黑}`,
+[Color] components\CategoryManager.jsx:372 -> background: '#fff', border: `2px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\CategoryManager.jsx:386 -> searchPlaceholder={t.searchEmoji || "搜索图标..."}
+[ZH] components\CategoryManager.jsx:395 -> borderTop: `2px solid ${UIcolor.基础色.纯黑}`,
+[Color] components\CategoryManager.jsx:399 -> background: '#f8fafc'
+[ZH] components\CategoryManager.jsx:401 -> <Upload size={14} /> {t.uploadCustom || '上传自定义图片'}
+[ZH] components\CategoryManager.jsx:419 -> border: newCategory.color === c ? `3px solid ${UIcolor.基础色.纯黑}` : '2px solid rgba(0,0,0,0.1)',
+[ZH] components\CategoryManager.jsx:440 -> <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#1f2937' }}>匹配关键词 (进程名)</div>
+[Color] components\CategoryManager.jsx:440 -> <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#1f2937' }}>匹配关键词 (进程名)</div>
+[ZH] components\CategoryManager.jsx:449 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[Color] components\CategoryManager.jsx:464 -> style={{ background: 'rgba(0,0,0,0.2)', color: '#fff', border: '1px solid #000' }}
+[ZH] components\CategoryManager.jsx:467 -> {t.cancel || '取消'}
+[Color] components\CategoryManager.jsx:471 -> style={{ background: '#fff', color: '#000', padding: '10px 40px', fontSize: '1.1rem' }}
+[ZH] components\CategoryManager.jsx:474 -> {t.save || '保存'}
+[ZH] components\DailyIntentWidget.jsx:44 -> if (timeRange === 'week') return { title: 'WEEKLY FOCUS', placeholder: 'What is your main focus this week?', btn: 'AI 周报' };
+[ZH] components\DailyIntentWidget.jsx:45 -> if (timeRange === 'month') return { title: 'MONTHLY THEME', placeholder: 'What is your main goal this month?', btn: 'AI 月报' };
+[ZH] components\DailyIntentWidget.jsx:46 -> if (timeRange === 'year') return { title: 'YEARLY GOAL', placeholder: 'What is your vision for this year?', btn: 'AI 年报' };
+[ZH] components\DailyIntentWidget.jsx:47 -> return { title: t?.dailyIntent_title || 'DAILY INTENT', placeholder: t?.dailyIntent_placeholder || 'What is your main focus today?', btn: 'AI 复盘' };
+[Color] components\DailyIntentWidget.jsx:92 -> border: '2px solid #000',
+[Color] components\DailyIntentWidget.jsx:93 -> backgroundColor: '#FFF8E7', // Paper color
+[Color] components\DailyIntentWidget.jsx:94 -> boxShadow: '6px 6px 0 #000', // Adjusted from 4px to 6px to match button's initial shadow
+[Color] components\DailyIntentWidget.jsx:99 -> borderBottom: '2px solid #000',
+[Color] components\DailyIntentWidget.jsx:100 -> backgroundColor: '#fff',
+[Color] components\DailyIntentWidget.jsx:111 -> color: '#000',
+[Color] components\DailyIntentWidget.jsx:119 -> backgroundColor: '#000',
+[Color] components\DailyIntentWidget.jsx:133 -> color: '#111',
+[Color] components\DailyIntentWidget.jsx:146 -> backgroundColor: '#CCFF00', // Lime
+[Color] components\DailyIntentWidget.jsx:147 -> border: '2px solid #000',
+[Color] components\DailyIntentWidget.jsx:148 -> boxShadow: btnActive ? '0 0 0 #000' : (btnHover ? '8px 8px 0 #000' : '6px 6px 0 #000'),
+[Color] components\DailyIntentWidget.jsx:163 -> backgroundImage: 'radial-gradient(#000 1px, transparent 1px)',
+[Color] components\DailyIntentWidget.jsx:169 -> backgroundColor: '#fff',
+[Color] components\DailyIntentWidget.jsx:170 -> border: '2px solid #000',
+[Color] components\DailyIntentWidget.jsx:178 -> boxShadow: '2px 2px 0 #000',
+[Color] components\DailyIntentWidget.jsx:191 -> color: '#000',
+[Color] components\DailyIntentWidget.jsx:198 -> color: '#000',
+[Color] components\DailyIntentWidget.jsx:220 -> {isSaving && <span style={{ fontSize: '10px', fontWeight: 'bold', fontFamily: 'inherit', color: '#888', animation: 'pulse 1.5s infinite' }}>SAVING...</span>}
+[Color] components\DailyIntentWidget.jsx:259 -> <path d="M24 42V26" stroke="#000" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+[Color] components\DailyIntentWidget.jsx:260 -> <path d="M41.9417 10.0068C41.1662 23.0313 32.8114 27.2431 25.9958 27.9029C24.8963 28.0093 24 27.1041 24 25.9995V17.6276C24 17.3953 24.0408 17.1604 24.1245 16.9438C27.1175 9.19883 34.283 8.15499 40.0013 8.01953C41.1056 7.99337 42.0073 8.90411 41.9417 10.0068Z" fill="none" stroke="#000" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+[Color] components\DailyIntentWidget.jsx:261 -> <path d="M7.99844 6.07206C17.3266 6.75658 22.1952 12.1631 23.834 15.6298C23.9486 15.8722 24.0001 16.1382 24.0001 16.4063V23.9101C24.0001 25.0491 23.0393 25.9645 21.9059 25.8504C7.33707 24.3838 6.11103 14.7864 6.00913 7.9987C5.99255 6.89426 6.89684 5.99122 7.99844 6.07206Z" fill="none" stroke="#000" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+[Color] components\DailyIntentWidget.jsx:271 -> <ArrowUpRight size={16} color="#000" strokeWidth={2.5} />
+[ZH] components\Dashboard.jsx:73 -> const map = { Unclassified: NEUTRAL_GRAY, '未分类': NEUTRAL_GRAY };
+[ZH] components\Dashboard.jsx:85 -> map['Dev'] = map['Dev'] || UIcolor.基础色.绿.主;
+[ZH] components\Dashboard.jsx:86 -> map['Work'] = map['Work'] || UIcolor.基础色.红.主;
+[ZH] components\Dashboard.jsx:87 -> map['Entertainment'] = map['Entertainment'] || UIcolor.基础色.黄.主;
+[ZH] components\Dashboard.jsx:116 -> const weekdaysZh = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+[ZH] components\Dashboard.jsx:118 -> const monthsZh = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+[ZH] components\Dashboard.jsx:134 -> newItem.label = lang === 'zh' ? `${parseInt(label)}日` : label;
+[ZH] components\Dashboard.jsx:138 -> const zhMonthMatch = label.match(/^(\d{1,2})月$/);
+[ZH] components\Dashboard.jsx:182 -> if ((cat.id === '工作' || cat.name === '工作') && catsMap['Work']) value = catsMap['Work'];
+[ZH] components\Dashboard.jsx:183 -> if ((cat.id === '娱乐' || cat.name === '娱乐') && catsMap['Entertainment']) value = catsMap['Entertainment'];
+[ZH] components\Dashboard.jsx:184 -> if ((cat.id === '开发' || cat.name === '开发') && catsMap['Dev']) value = catsMap['Dev'];
+[ZH] components\Dashboard.jsx:296 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\Dashboard.jsx:297 -> boxShadow: `4px 4px 0 ${UIcolor.基础色.纯黑}`,
+[ZH] components\Dashboard.jsx:443 -> {showTotalTime ? (lang === 'zh' ? '总时长' : 'Total Time') : (t.totalFocus || '专注时长')}
+[ZH] components\Dashboard.jsx:461 -> {!showTotalTime ? (lang === 'zh' ? '总时长' : 'Total Time') : (t.totalFocus || '专注时长')}
+[ZH] components\Dashboard.jsx:485 -> <div className="trend-badge" title={lang === 'zh' ? '专注时间占比' : 'Focus Ratio'} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', border: `2px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, fontSize: '0.75rem', fontWeight: 700 }}>
+[ZH] components\Dashboard.jsx:509 -> {lang === 'zh' ? '进程统计' : (t.appsCount || 'Activities')}
+[ZH] components\Dashboard.jsx:514 -> <span style={{ fontSize: '0.7rem', fontWeight: 700, marginLeft: '4px', opacity: 0.6 }}>{lang === 'zh' ? '应用' : 'APP'}</span>
+[ZH] components\Dashboard.jsx:516 -> <div style={{ width: '2px', height: '24px', background: UIcolor.基础色.纯黑, opacity: 0.2 }}></div>
+[ZH] components\Dashboard.jsx:519 -> <span style={{ fontSize: '0.7rem', fontWeight: 700, marginLeft: '4px', opacity: 0.6 }}>{lang === 'zh' ? '网页' : 'WEB'}</span>
+[ZH] components\Dashboard.jsx:525 -> <div className="trend-badge" style={{ padding: '4px 8px', border: `2px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, fontSize: '0.75rem', fontWeight: 700 }}>
+[ZH] components\Dashboard.jsx:526 -> {lang === 'zh' ? '统计' : 'STAT'}
+[ZH] components\Dashboard.jsx:567 -> <div className="trend-badge" style={{ padding: '4px 8px', border: `2px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, color: UIcolor.基础色.纯黑, fontSize: '0.75rem', fontWeight: 700 }}>
+[ZH] components\Dashboard.jsx:571 -> <span style={{ fontSize: '0.65rem', fontWeight: 800, background: COLORS[topApp.category] || 'var(--gray-8)', color: UIcolor.基础色.纯黑, padding: '2px 6px', border: `1px solid ${UIcolor.基础色.纯黑}`, whiteSpace: 'nowrap' }}>
+[ZH] components\Dashboard.jsx:574 -> <span style={{ fontSize: '0.65rem', fontWeight: 800, padding: '2px 6px', border: `1px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, color: UIcolor.基础色.纯黑, whiteSpace: 'nowrap' }}>
+[ZH] components\Dashboard.jsx:612 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\Dashboard.jsx:613 -> boxShadow: `4px 4px 0 ${UIcolor.基础色.纯黑}`
+[ZH] components\Dashboard.jsx:739 -> : (lang === 'zh' ? '总计' : 'Total')
+[ZH] components\Dashboard.jsx:753 -> : (lang === 'zh' ? '分钟' : 'min')
+[ZH] components\Dashboard.jsx:779 -> title={lang === 'zh' ? '查看详细活动日志' : 'View detailed activity log'}
+[ZH] components\Dashboard.jsx:782 -> {t.moreDetails || (lang === 'zh' ? '详情' : 'Details')}
+[ZH] components\Dashboard.jsx:797 -> color: UIcolor.基础色.纯黑,
+[ZH] components\Dashboard.jsx:806 -> border: `1px solid ${UIcolor.基础色.纯黑}`,
+[Color] components\Dashboard.jsx:818 -> background: '#F2E7C3', // Pale Gold Premium
+[Color] components\Dashboard.jsx:819 -> color: '#714e1a', // Darker brown for contrast
+[ZH] components\Dashboard.jsx:828 -> border: `1px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\Dashboard.jsx:851 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\Dashboard.jsx:878 -> <div style={{ width: 12, height: 12, borderRadius: '50%', background: 'var(--gray-4)', border: `2px solid ${UIcolor.基础色.纯黑}` }} />
+[ZH] components\Dashboard.jsx:879 -> {t.unclassified || '未分类'}
+[ZH] components\Dashboard.jsx:900 -> <div style={{ width: 12, height: 12, borderRadius: '50%', background: cat.color, border: `2px solid ${UIcolor.基础色.纯黑}` }} />
+[ZH] components\DetailedActivityList.jsx:21 -> all: { zh: '详情', en: 'Timeline', icon: Layout },
+[ZH] components\DetailedActivityList.jsx:22 -> app: { zh: '应用', en: 'Apps', icon: HardDrive },
+[ZH] components\DetailedActivityList.jsx:23 -> web: { zh: '网页', en: 'Web', icon: Globe },
+[Color] components\DetailedActivityList.jsx:165 -> backgroundColor: '#FFFCF5',
+[Color] components\DetailedActivityList.jsx:166 -> color: '#000',
+[Color] components\DetailedActivityList.jsx:172 -> border: '2px solid #000',
+[Color] components\DetailedActivityList.jsx:173 -> boxShadow: '6px 6px 0px 0px #000', // Reduced shadow
+[Color] components\DetailedActivityList.jsx:182 -> borderBottom: '2px solid #000',
+[Color] components\DetailedActivityList.jsx:183 -> backgroundColor: '#FFD93D'
+[Color] components\DetailedActivityList.jsx:187 -> borderBottom: '1px solid #000',
+[Color] components\DetailedActivityList.jsx:191 -> backgroundColor: '#fff',
+[Color] components\DetailedActivityList.jsx:201 -> border: '1px solid #000',
+[Color] components\DetailedActivityList.jsx:205 -> backgroundColor: '#fff',
+[Color] components\DetailedActivityList.jsx:211 -> border: '1px solid #000',
+[Color] components\DetailedActivityList.jsx:212 -> backgroundColor: '#fff'
+[Color] components\DetailedActivityList.jsx:219 -> borderRight: '1px solid #000',
+[Color] components\DetailedActivityList.jsx:220 -> backgroundColor: isActive ? '#000' : '#fff',
+[Color] components\DetailedActivityList.jsx:221 -> color: isActive ? '#fff' : '#000',
+[Color] components\DetailedActivityList.jsx:230 -> backgroundColor: '#fff', // Cleaner background
+[Color] components\DetailedActivityList.jsx:238 -> borderBottom: isLast ? 'none' : '1px solid #eee', // Very subtle separator
+[Color] components\DetailedActivityList.jsx:241 -> ':hover': { backgroundColor: '#f9fafb' } // Need real css for hover, but this is inline.
+[Color] components\DetailedActivityList.jsx:255 -> backgroundColor: '#eee',
+[Color] components\DetailedActivityList.jsx:271 -> video: '#FECACA',
+[Color] components\DetailedActivityList.jsx:272 -> course: '#BBF7D0',
+[Color] components\DetailedActivityList.jsx:273 -> social: '#BFDBFE',
+[Color] components\DetailedActivityList.jsx:274 -> coding: '#E9D5FF'
+[Color] components\DetailedActivityList.jsx:276 -> const bg = colors[type] || '#f3f4f6';
+[Color] components\DetailedActivityList.jsx:282 -> border: '1px solid #00000020',
+[Color] components\DetailedActivityList.jsx:289 -> backgroundColor: '#fafafa',
+[Color] components\DetailedActivityList.jsx:290 -> borderTop: '1px solid #000',
+[Color] components\DetailedActivityList.jsx:293 -> color: '#666',
+[ZH] components\DetailedActivityList.jsx:309 -> {t?.detailedActivity || (lang === 'zh' ? '详细活动' : 'Activity Log')}
+[ZH] components\DetailedActivityList.jsx:344 -> placeholder={lang === 'zh' ? "搜索..." : "Search..."}
+[ZH] components\DetailedActivityList.jsx:358 -> 没有找到相关记录
+[Color] components\DetailedActivityList.jsx:372 -> onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f3f4f6'}
+[Color] components\DetailedActivityList.jsx:373 -> onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#fff'}
+[Color] components\DetailedActivityList.jsx:381 -> <span style={{ ...styles.durationBadge, backgroundColor: isStats ? '#000' : '#eee', color: isStats ? '#fff' : '#000' }}>
+[Color] components\DetailedActivityList.jsx:397 -> <span style={{ fontSize: '13px', fontWeight: '800', color: '#000', whiteSpace: 'nowrap', fontFamily: '"JetBrains Mono", monospace', letterSpacing: '-0.3px' }}>
+[Color] components\DetailedActivityList.jsx:412 -> color: '#6b7280', // Gray-500
+[Color] components\DetailedActivityList.jsx:445 -> <span style={{ fontSize: '10px', color: '#aaa', marginLeft: 'auto' }}>Top 1</span>
+[Color] components\ExportCenter.jsx:450 -> background: #1e1e1e !important;
+[Color] components\ExportCenter.jsx:453 -> background: #2d2d2d;
+[Color] components\ExportCenter.jsx:456 -> background: #3f3f46;
+[ZH] components\OfflineTagManager.jsx:77 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\OfflineTagManager.jsx:97 -> background: UIcolor.基础色.纯白,
+[ZH] components\OfflineTagManager.jsx:98 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\OfflineTagManager.jsx:99 -> boxShadow: `3px 3px 0 ${UIcolor.基础色.纯黑}`,
+[Color] components\OfflineTagManager.jsx:121 -> <Trash2 size={48} style={{ color: '#ff6b6b', marginBottom: '16px' }} />
+[Color] components\OfflineTagManager.jsx:131 -> style={{ background: '#fff', flex: 1 }}
+[Color] components\OfflineTagManager.jsx:138 -> style={{ background: '#ff6b6b', color: '#fff', flex: 1 }}
+[ZH] components\ReturnPopup.jsx:13 -> { id: 'rest', label: '休息', emoji: '🛌', color: '#a7f3d0' },
+[Color] components\ReturnPopup.jsx:13 -> { id: 'rest', label: '休息', emoji: '🛌', color: '#a7f3d0' },
+[ZH] components\ReturnPopup.jsx:14 -> { id: 'meeting', label: '会议', emoji: '💬', color: '#fbcfe8' },
+[Color] components\ReturnPopup.jsx:14 -> { id: 'meeting', label: '会议', emoji: '💬', color: '#fbcfe8' },
+[ZH] components\ReturnPopup.jsx:15 -> { id: 'food', label: '吃饭', emoji: '🍽️', color: '#fde68a' },
+[Color] components\ReturnPopup.jsx:15 -> { id: 'food', label: '吃饭', emoji: '🍽️', color: '#fde68a' },
+[ZH] components\ReturnPopup.jsx:16 -> { id: 'exercise', label: '健身', emoji: '🏃', color: '#bfdbfe' },
+[Color] components\ReturnPopup.jsx:16 -> { id: 'exercise', label: '健身', emoji: '🏃', color: '#bfdbfe' },
+[ZH] components\ReturnPopup.jsx:17 -> { id: 'phone', label: '手机', emoji: '📱', color: '#fef3c7' },
+[Color] components\ReturnPopup.jsx:17 -> { id: 'phone', label: '手机', emoji: '📱', color: '#fef3c7' },
+[ZH] components\ReturnPopup.jsx:18 -> { id: 'thinking', label: '思考', emoji: '💡', color: '#e0e7ff' },
+[Color] components\ReturnPopup.jsx:18 -> { id: 'thinking', label: '思考', emoji: '💡', color: '#e0e7ff' },
+[ZH] components\ReturnPopup.jsx:22 -> if (seconds < 60) return `${seconds} 秒`;
+[ZH] components\ReturnPopup.jsx:24 -> if (mins < 60) return `${mins} 分钟`;
+[ZH] components\ReturnPopup.jsx:27 -> return `${hours} 小时 ${remainMins} 分钟`;
+[Color] components\ReturnPopup.jsx:68 -> background: '#FFFDF7'
+[ZH] components\ReturnPopup.jsx:76 -> {t.whereWereYou || '🕐 刚才去哪儿了？'}
+[Color] components\ReturnPopup.jsx:85 -> <div style={{ height: '4px', background: '#e0e0e0', marginBottom: '16px', borderRadius: '2px' }}>
+[ZH] components\ReturnPopup.jsx:89 -> background: UIcolor.基础色.绿.主,
+[ZH] components\ReturnPopup.jsx:103 -> {t.youWereAway || '你离开了'} <strong>{formatDuration(durationSecs)}</strong>
+[ZH] components\ReturnPopup.jsx:123 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\ReturnPopup.jsx:145 -> border: `1px solid ${UIcolor.基础色.纯黑}`,
+[Color] components\ReturnPopup.jsx:146 -> color: '#666',
+[ZH] components\ReturnPopup.jsx:152 -> {t.skipThis || '跳过本次'}
+[Color] components\RuleManager.jsx:114 -> return cat ? cat.color : '#eee';
+[ZH] components\RuleManager.jsx:145 -> width: '32px', height: '32px', background: UIcolor.基础色.纯白,
+[ZH] components\RuleManager.jsx:146 -> border: `2px solid ${UIcolor.基础色.纯黑}`, display: 'flex', alignItems: 'center', justifyContent: 'center'
+[ZH] components\RuleManager.jsx:157 -> padding: '2px 6px', border: `1px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\RuleManager.jsx:158 -> color: UIcolor.基础色.纯黑, fontWeight: 700
+[Color] components\RuleManager.jsx:168 -> <button onClick={() => deleteRule(rule.id)} style={{ cursor: 'pointer', background: 'none', border: 'none', color: '#ff6b6b' }}><Trash2 size={16} /></button>
+[ZH] components\RuleManager.jsx:193 -> style={{ padding: '8px', border: `2px solid ${UIcolor.基础色.纯黑}` }}
+[ZH] components\RuleManager.jsx:203 -> style={{ padding: '8px', border: `2px solid ${UIcolor.基础色.纯黑}` }}
+[ZH] components\RuleManager.jsx:214 -> style={{ padding: '8px', border: `2px solid ${UIcolor.基础色.纯黑}`, borderRadius: 0, background: '#fff' }}
+[Color] components\RuleManager.jsx:214 -> style={{ padding: '8px', border: `2px solid ${UIcolor.基础色.纯黑}`, borderRadius: 0, background: '#fff' }}
+[Color] components\RuleManager.jsx:224 -> <button onClick={() => setShowAdd(false)} className="brutalist-btn" style={{ background: '#fff' }}>{t.cancel || 'Cancel'}</button>
+[ZH] components\RuleManager.jsx:225 -> <button onClick={handleSave} className="brutalist-btn" style={{ background: UIcolor.基础色.纯黑, color: '#fff' }}>{t.save || 'Save'}</button>
+[Color] components\RuleManager.jsx:225 -> <button onClick={handleSave} className="brutalist-btn" style={{ background: UIcolor.基础色.纯黑, color: '#fff' }}>{t.save || 'Save'}</button>
+[ZH] components\settings\AISettings.jsx:57 -> <Sparkles size={24} color={UIcolor.基础色.纯黑} strokeWidth={2.5} />
+[Color] components\settings\AISettings.jsx:74 -> border: '2px solid #000',
+[Color] components\settings\AISettings.jsx:75 -> backgroundColor: config.provider === 'doubao' ? '#CCFF00' : '#fff',
+[Color] components\settings\AISettings.jsx:92 -> border: '2px solid #000',
+[Color] components\settings\AISettings.jsx:93 -> backgroundColor: config.provider === 'custom' ? '#CCFF00' : '#fff',
+[Color] components\settings\AISettings.jsx:104 -> <div style={{ marginBottom: '20px', padding: '16px', backgroundColor: '#F0FDFA', border: '1px dashed #0D9488' }}>
+[Color] components\settings\AISettings.jsx:105 -> <p style={{ margin: 0, fontSize: '0.9rem', color: '#0F766E' }}>
+[Color] components\settings\AISettings.jsx:119 -> style={{ width: '100%', padding: '10px', border: '2px solid #000', fontFamily: 'monospace', backgroundColor: config.provider === 'doubao' ? '#f5f5f5' : '#fff' }}
+[Color] components\settings\AISettings.jsx:133 -> style={{ width: '100%', padding: '10px', border: '2px solid #000', fontFamily: 'monospace' }}
+[Color] components\settings\AISettings.jsx:146 -> style={{ width: '100%', padding: '10px', border: '2px solid #000', fontFamily: 'monospace' }}
+[Color] components\settings\AISettings.jsx:148 -> <p style={{ fontSize: '0.8rem', color: '#666', marginTop: '4px' }}>
+[ZH] components\settings\AISettings.jsx:160 -> background: saved ? '#4CAF50' : UIcolor.基础色.纯黑,
+[Color] components\settings\AISettings.jsx:160 -> background: saved ? '#4CAF50' : UIcolor.基础色.纯黑,
+[ZH] components\settings\DataSettings.jsx:57 -> <div style={{ padding: '16px', border: `2px dashed ${UIcolor.基础色.灰.六级}`, borderRadius: '0px' }}>
+[ZH] components\Statistics.jsx:9 -> Dev: UIcolor.基础色.绿.主,
+[ZH] components\Statistics.jsx:10 -> Work: UIcolor.基础色.蓝.主,
+[ZH] components\Statistics.jsx:11 -> Entertainment: UIcolor.基础色.黄.主,
+[ZH] components\Statistics.jsx:30 -> const map = { Unclassified: UIcolor.基础色.灰.三级 };
+[ZH] components\Statistics.jsx:120 -> if (!seconds) return UIcolor.基础色.纸张底3;
+[ZH] components\Statistics.jsx:121 -> if (maxVal === 0) return UIcolor.基础色.纸张底3;
+[ZH] components\Statistics.jsx:126 -> if (ratio < 0.2) return UIcolor.基础色.绿.弱化;
+[ZH] components\Statistics.jsx:127 -> if (ratio < 0.5) return UIcolor.基础色.绿.高亮;
+[ZH] components\Statistics.jsx:128 -> return UIcolor.基础色.绿.主;
+[ZH] components\Statistics.jsx:190 -> if (!seconds) return UIcolor.基础色.纸张底3;
+[ZH] components\Statistics.jsx:192 -> if (ratio < 0.2) return UIcolor.基础色.绿.弱化;
+[ZH] components\Statistics.jsx:193 -> if (ratio < 0.5) return UIcolor.基础色.绿.高亮;
+[ZH] components\Statistics.jsx:194 -> return UIcolor.基础色.绿.主;
+[ZH] components\Statistics.jsx:320 -> color: val > 3600 ? UIcolor.基础色.纯白 : UIcolor.基础色.纯黑,
+[ZH] components\Statistics.jsx:421 -> <div style={{ display: 'flex', alignItems: 'center' }}>{lang === 'zh' ? '一' : 'Mon'}</div>
+[ZH] components\Statistics.jsx:423 -> <div style={{ display: 'flex', alignItems: 'center' }}>{lang === 'zh' ? '三' : 'Wed'}</div>
+[ZH] components\Statistics.jsx:425 -> <div style={{ display: 'flex', alignItems: 'center' }}>{lang === 'zh' ? '五' : 'Fri'}</div>
+[ZH] components\Statistics.jsx:476 -> const weekdaysZh = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+[ZH] components\Statistics.jsx:478 -> const monthsZh = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+[ZH] components\Statistics.jsx:497 -> const zhMonthMatch = label.match(/^(\d{1,2})月$/);
+[ZH] components\Statistics.jsx:520 -> <h4 style={{ fontWeight: 800, margin: 0 }}>{t.activityHeatmap || '活动热力图'}</h4>
+[ZH] components\Statistics.jsx:531 -> <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.7rem', marginTop: '12px', color: UIcolor.文字.次, justifyContent: 'flex-end' }}>
+[ZH] components\Statistics.jsx:533 -> <div style={{ width: 10, height: 10, background: UIcolor.基础色.纸张底3 }} />
+[ZH] components\Statistics.jsx:534 -> <div style={{ width: 10, height: 10, background: UIcolor.基础色.绿.弱化 }} />
+[ZH] components\Statistics.jsx:535 -> <div style={{ width: 10, height: 10, background: UIcolor.基础色.绿.高亮 }} />
+[ZH] components\Statistics.jsx:536 -> <div style={{ width: 10, height: 10, background: UIcolor.基础色.绿.主 }} />
+[ZH] components\Statistics.jsx:559 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\Statistics.jsx:560 -> boxShadow: `5px 5px 0 0 ${UIcolor.基础色.纯黑}`
+[ZH] components\Statistics.jsx:610 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[Color] components\ui\AppIcon.jsx:140 -> background: (colors && colors[category]) || '#b7b7a4',
+[ZH] components\ui\AppIcon.jsx:141 -> color: UIcolor.基础色.纯黑,
+[ZH] components\ui\DatePicker.jsx:80 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\ui\DatePicker.jsx:82 -> boxShadow: `5px 5px 0 0 ${UIcolor.基础色.纯黑}`,
+[ZH] components\ui\DatePicker.jsx:99 -> {t?.confirm || '确认'}
+[ZH] components\ui\DatePicker.jsx:135 -> <span style={{ fontWeight: 700 }}>{viewYear} 年 {viewMonth + 1} 月</span>
+[ZH] components\ui\DatePicker.jsx:139 -> {['日', '一', '二', '三', '四', '五', '六'].map(d => (
+[ZH] components\ui\DatePicker.jsx:149 -> border: `2px solid ${UIcolor.基础色.纯黑}`,
+[ZH] components\ui\DatePicker.jsx:170 -> {t?.selectWeekByDay || '选择日期以查看所在周'}
+[ZH] components\ui\DatePicker.jsx:185 -> <span style={{ fontWeight: 700 }}>{viewYear} 年</span>
+[ZH] components\ui\DatePicker.jsx:199 -> {i + 1}月
+[Color] components\ui\Modal.jsx:44 -> background: '#fff',
+[CSS Color] index.css:294 -> box-shadow: 2px 2px 0px #000;
+[CSS Color] index.css:372 -> box-shadow: 6px 6px 0px #000;
+[CSS Color] index.css:416 -> border: 1px solid #000;
+[CSS Color] index.css:420 -> border: 1px solid #000;
+[CSS Color] index.css:456 -> border: 1px solid #000;
+[CSS Color] index.css:487 -> box-shadow: 5px 5px 0 0 #000;
+[CSS Color] index.css:512 -> border: 1px solid #000;
+[CSS Color] index.css:621 -> border-color: #000 !important;
+[CSS Color] index.css:769 -> background: #fff;
+[CSS Color] index.css:771 -> box-shadow: 2px 2px 0px #000;
+[Color] mockElectron.js:120 -> { id: 'dev', name: 'Dev', color: '#a7f3d0', icon: 'code', iconType: 'emoji', iconValue: '💻' },
+[Color] mockElectron.js:121 -> { id: 'work', name: 'Work', color: '#fde68a', icon: 'briefcase', iconType: 'emoji', iconValue: '💼' },
+[Color] mockElectron.js:122 -> { id: 'entertainment', name: 'Entertainment', color: '#fbcfe8', icon: 'tv', iconType: 'emoji', iconValue: '🎮' }
+[ZH] utils\ai.js:46 -> const noisePattern = /^(New Tab|Loading|Sign in|Google Search|百度一下)$/i;
+[ZH] utils\ThemeInjector.js:60 -> '--border-color': flatColors['基础色-纯黑'],
+[ZH] utils\ThemeInjector.js:61 -> '--shadow-hard': `5px 5px 0 0 ${flatColors['基础色-纯黑']}`,
+[ZH] utils\ThemeInjector.js:62 -> '--shadow-hover': `8px 8px 0px ${flatColors['基础色-纯黑']}`,
+[ZH] utils\ThemeInjector.js:63 -> '--shadow-active': `2px 2px 0px ${flatColors['基础色-纯黑']}`,

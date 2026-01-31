@@ -208,7 +208,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                             gap: '16px',
                             cursor: 'pointer',
                             transition: 'all 0.1s ease',
-                            background: '#fff',
+                            background: 'var(--bg-secondary)',
                             position: 'relative',
                             minHeight: '80px'
                         }}
@@ -225,7 +225,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                         <div style={{
                             width: 40, height: 40,
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
-                            background: '#f0f0f0',
+                            background: 'var(--bg-tertiary)',
                             border: `2px solid ${UIcolor.基础色.纯黑}`,
                             flexShrink: 0
                         }}>
@@ -246,7 +246,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                             style={{
                                 width: 32, height: 32,
                                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                background: '#fff',
+                                background: 'var(--bg-secondary)',
                                 border: `2px solid ${UIcolor.基础色.纯黑}`,
                                 cursor: 'pointer',
                                 color: '#E64A2E',
@@ -345,7 +345,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                                 onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                                 style={{
                                     width: 80, height: 80,
-                                    background: '#fff',
+                                    background: 'var(--bg-secondary)',
                                     border: `2px solid ${UIcolor.基础色.纯黑}`,
                                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                                     cursor: 'pointer',
@@ -369,7 +369,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                                     />
                                     <div style={{
                                         position: 'absolute', top: 0, left: '95px', zIndex: 100,
-                                        background: '#fff', border: `2px solid ${UIcolor.基础色.纯黑}`,
+                                        background: 'var(--bg-secondary)', border: `2px solid ${UIcolor.基础色.纯黑}`,
                                         boxShadow: '10px 10px 0 rgba(0,0,0,0.3)',
                                         animation: 'fadeIn 0.2s ease',
                                         width: '320px'

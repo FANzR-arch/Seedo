@@ -13,7 +13,6 @@ const getSummaryKey = (dateObj, range) => {
     const day = String(d.getDate()).padStart(2, '0');
 
     if (range === 'week') {
-        // Calculate ISO Week Number
         const date = new Date(d.getTime());
         date.setHours(0, 0, 0, 0);
         date.setDate(date.getDate() + 3 - (date.getDay() + 6) % 7);
@@ -24,11 +23,10 @@ const getSummaryKey = (dateObj, range) => {
     if (range === 'month') return `${year}-${month}_month`;
     if (range === 'year') return `${year}_year`;
 
-    // Default 'day'
     return `${year}-${month}-${day}`;
 };
 
-// Neubrutalist Daily Intent Widget (Inline Styles Version)
+// Neubrutalist Daily Intent Widget (Refactored for i18n & Theme)
 export default function DailyIntentWidget({ date, timeRange = 'day', selectedDate, t, lang }) {
     const [content, setContent] = useState('');
     const [isSaving, setIsSaving] = useState(false);
@@ -39,19 +37,18 @@ export default function DailyIntentWidget({ date, timeRange = 'day', selectedDat
     // Derived State
     const summaryKey = getSummaryKey(selectedDate || new Date(), timeRange);
 
-    // Configurable Labels
+    // Text Fallbacks
+    const text = t || {};
+
     const getLabels = () => {
-        if (timeRange === 'week') return { title: 'WEEKLY FOCUS', placeholder: 'What is your main focus this week?', btn: 'AI 周报' };
-        if (timeRange === 'month') return { title: 'MONTHLY THEME', placeholder: 'What is your main goal this month?', btn: 'AI 月报' };
-        if (timeRange === 'year') return { title: 'YEARLY GOAL', placeholder: 'What is your vision for this year?', btn: 'AI 年报' };
-        return { title: t?.dailyIntent_title || 'DAILY INTENT', placeholder: t?.dailyIntent_placeholder || 'What is your main focus today?', btn: 'AI 复盘' };
+        if (timeRange === 'week') return { title: text.weeklyIntent_title, placeholder: text.weeklyIntent_placeholder, btn: text.aiReviewBtn };
+        if (timeRange === 'month') return { title: text.monthlyIntent_title, placeholder: text.monthlyIntent_placeholder, btn: text.aiReviewBtn };
+        if (timeRange === 'year') return { title: text.yearlyIntent_title, placeholder: text.yearlyIntent_placeholder, btn: text.aiReviewBtn };
+        return { title: text.dailyIntent_title || 'DAILY INTENT', placeholder: text.dailyIntent_placeholder || 'What is your main focus today?', btn: text.aiReviewBtn || 'AI Review' };
     };
     const labels = getLabels();
 
     useEffect(() => {
-        // Only fetch PLAN (Input text) for DAILY view for now.
-        // For other ranges, we might store it differently later, but user asked for "AI Summary" persistence mostly.
-        // Let's allow simple persistence for Weekly Notes using the same ID too!
         if (summaryKey) {
             tauriAPI.getDailyPlan(summaryKey).then(plan => {
                 setContent(plan ? plan.content : '');
@@ -61,7 +58,6 @@ export default function DailyIntentWidget({ date, timeRange = 'day', selectedDat
 
     const handleSave = async (newContent) => {
         setIsSaving(true);
-        // Save using the range-specific Key
         await tauriAPI.saveDailyPlan(summaryKey, newContent);
         setIsSaving(false);
     };
@@ -89,15 +85,15 @@ export default function DailyIntentWidget({ date, timeRange = 'day', selectedDat
             flex: 1,
             display: 'flex',
             flexDirection: 'column',
-            border: '2px solid #000',
-            backgroundColor: '#FFF8E7', // Paper color
-            boxShadow: '6px 6px 0 #000', // Adjusted from 4px to 6px to match button's initial shadow
+            border: '2px solid var(--border-color)', // Replaced #000
+            backgroundColor: 'var(--bg-primary)', // Replaced #FFF8E7
+            boxShadow: 'var(--shadow-active)', // Replaced hardcoded shadow
             position: 'relative',
         },
         header: {
             height: '32px',
-            borderBottom: '2px solid #000',
-            backgroundColor: '#fff',
+            borderBottom: '2px solid var(--border-color)',
+            backgroundColor: 'var(--bg-secondary)', // Replaced #fff
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -108,7 +104,7 @@ export default function DailyIntentWidget({ date, timeRange = 'day', selectedDat
             fontWeight: 800,
             textTransform: 'uppercase',
             letterSpacing: '1px',
-            color: '#000',
+            color: 'var(--text-main)', // Replaced #000
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
@@ -116,7 +112,7 @@ export default function DailyIntentWidget({ date, timeRange = 'day', selectedDat
         dot: {
             width: '8px',
             height: '8px',
-            backgroundColor: '#000',
+            backgroundColor: 'currentColor',
             borderRadius: '50%',
         },
         textarea: {
@@ -130,22 +126,22 @@ export default function DailyIntentWidget({ date, timeRange = 'day', selectedDat
             fontFamily: 'inherit',
             resize: 'none',
             outline: 'none',
-            color: '#111',
+            color: 'var(--text-main)', // Replaced #111
             lineHeight: '1.6',
             transition: 'background-color 0.1s ease',
         },
         textareaFocus: {
-            backgroundColor: 'rgba(255, 255, 255, 0.5)',
+            backgroundColor: 'var(--bg-highlight)',
         },
         textareaPlaceholder: {
-            color: 'rgba(128, 128, 128, 0.5)',
+            color: 'var(--text-dim)',
         },
         // Right: Button Area
         button: {
             width: '140px',
-            backgroundColor: '#CCFF00', // Lime
-            border: '2px solid #000',
-            boxShadow: btnActive ? '0 0 0 #000' : (btnHover ? '8px 8px 0 #000' : '6px 6px 0 #000'),
+            backgroundColor: 'var(--green-main)', // Replaced #CCFF00 (Lime) with global green
+            border: '2px solid var(--border-color)',
+            boxShadow: btnActive ? '0 0 0 var(--border-color)' : (btnHover ? '8px 8px 0 var(--border-color)' : '6px 6px 0 var(--border-color)'),
             transform: btnActive ? 'translate(6px, 6px)' : (btnHover ? 'translate(-2px, -2px)' : 'none'),
             cursor: 'pointer',
             display: 'flex',
@@ -156,18 +152,19 @@ export default function DailyIntentWidget({ date, timeRange = 'day', selectedDat
             position: 'relative',
             overflow: 'hidden',
             transition: 'all 0.1s ease',
+            color: 'var(--color-black)', // Ensure high contrast
         },
         btnPattern: {
             position: 'absolute',
             inset: 0,
-            backgroundImage: 'radial-gradient(#000 1px, transparent 1px)',
+            backgroundImage: 'radial-gradient(currentColor 1px, transparent 1px)',
             backgroundSize: '8px 8px',
             opacity: 0.1,
             pointerEvents: 'none',
         },
         iconCircle: {
-            backgroundColor: '#fff',
-            border: '2px solid #000',
+            backgroundColor: 'var(--icon-box-bg)',
+            border: '2px solid currentColor',
             borderRadius: '50%',
             width: '48px',
             height: '48px',
@@ -175,7 +172,8 @@ export default function DailyIntentWidget({ date, timeRange = 'day', selectedDat
             alignItems: 'center',
             justifyContent: 'center',
             zIndex: 1,
-            boxShadow: '2px 2px 0 #000',
+            boxShadow: '2px 2px 0 currentColor',
+            color: 'var(--icon-box-fg)', // Icon color
         },
         btnText: {
             zIndex: 1,
@@ -188,14 +186,14 @@ export default function DailyIntentWidget({ date, timeRange = 'day', selectedDat
             fontSize: '14px',
             fontWeight: 900,
             textTransform: 'uppercase',
-            color: '#000',
+            color: 'currentColor',
             lineHeight: 1,
         },
         btnSub: {
             fontSize: '10px',
             fontFamily: '"JetBrains Mono", monospace',
             fontWeight: 700,
-            color: '#000',
+            color: 'currentColor',
             opacity: 0.6,
         },
         arrow: {
@@ -217,8 +215,7 @@ export default function DailyIntentWidget({ date, timeRange = 'day', selectedDat
                         <span style={styles.dot}></span>
                         {labels.title}
                     </span>
-                    {isSaving && <span style={{ fontSize: '10px', fontWeight: 'bold', fontFamily: 'inherit', color: '#888', animation: 'pulse 1.5s infinite' }}>SAVING...</span>}
-                    {/* Keyframe for pulse animation, typically defined globally or in a style tag */}
+                    {isSaving && <span style={{ fontSize: '10px', fontWeight: 'bold', fontFamily: 'inherit', color: 'var(--text-dim)', animation: 'pulse 1.5s infinite' }}>SAVING...</span>}
                     <style>
                         {`
                             @keyframes pulse {
@@ -256,9 +253,9 @@ export default function DailyIntentWidget({ date, timeRange = 'day', selectedDat
 
                 <div style={styles.iconCircle}>
                     <svg width="24" height="24" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M24 42V26" stroke="#000" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M41.9417 10.0068C41.1662 23.0313 32.8114 27.2431 25.9958 27.9029C24.8963 28.0093 24 27.1041 24 25.9995V17.6276C24 17.3953 24.0408 17.1604 24.1245 16.9438C27.1175 9.19883 34.283 8.15499 40.0013 8.01953C41.1056 7.99337 42.0073 8.90411 41.9417 10.0068Z" fill="none" stroke="#000" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-                        <path d="M7.99844 6.07206C17.3266 6.75658 22.1952 12.1631 23.834 15.6298C23.9486 15.8722 24.0001 16.1382 24.0001 16.4063V23.9101C24.0001 25.0491 23.0393 25.9645 21.9059 25.8504C7.33707 24.3838 6.11103 14.7864 6.00913 7.9987C5.99255 6.89426 6.89684 5.99122 7.99844 6.07206Z" fill="none" stroke="#000" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M24 42V26" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M41.9417 10.0068C41.1662 23.0313 32.8114 27.2431 25.9958 27.9029C24.8963 28.0093 24 27.1041 24 25.9995V17.6276C24 17.3953 24.0408 17.1604 24.1245 16.9438C27.1175 9.19883 34.283 8.15499 40.0013 8.01953C41.1056 7.99337 42.0073 8.90411 41.9417 10.0068Z" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+                        <path d="M7.99844 6.07206C17.3266 6.75658 22.1952 12.1631 23.834 15.6298C23.9486 15.8722 24.0001 16.1382 24.0001 16.4063V23.9101C24.0001 25.0491 23.0393 25.9645 21.9059 25.8504C7.33707 24.3838 6.11103 14.7864 6.00913 7.9987C5.99255 6.89426 6.89684 5.99122 7.99844 6.07206Z" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
                 </div>
 
@@ -268,7 +265,7 @@ export default function DailyIntentWidget({ date, timeRange = 'day', selectedDat
                 </div>
 
                 <div style={styles.arrow}>
-                    <ArrowUpRight size={16} color="#000" strokeWidth={2.5} />
+                    <ArrowUpRight size={16} color="currentColor" strokeWidth={2.5} />
                 </div>
             </button>
 
@@ -280,6 +277,7 @@ export default function DailyIntentWidget({ date, timeRange = 'day', selectedDat
                 anchorDate={date} // Pass the raw YYYY-MM-DD date as anchor
                 intention={content}
                 lang={lang}
+                t={t} // [FIX] Passed t prop correctly
             />
         </div>
     );

@@ -1,64 +1,25 @@
 /*
-[INPUT]  ：isOpen (模态框状态), date (日期), timeRange (时间范围), intention (用户意图), lang (语言), anchorDate (锚定日期)
-[OUTPUT] ：AI 日报复盘模态框，展示 AI 生成的专注分数、关键词与复盘内容
-[POS]    ：Dashboard 的子组件，通过 Portal 渲染到 body 层级
-[DECISION]：采用 Neubrutalism 设计风格，集成 AIService 调用后端 AI API，支持自动保存与重新生成
+[INPUT]  ：isOpen, date, timeRange, intention, lang, onSummarySaved, anchorDate, t (from props)
+[OUTPUT] ：AI Daily Review Modal
+[POS]    ：Sub-component of DailyIntentWidget
+[DECISION]：Using global theme variables and i18n keys to ensure consistency.
 */
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, X, Brain, Quote, RotateCcw, Target, Zap, Hash } from 'lucide-react';
 import { tauriAPI } from '../tauriAPI';
-import { AIService } from '../utils/ai'; // [Task 3.1] Import AIService
+import { AIService } from '../utils/ai';
+import { UIcolor } from '../UIcolor';
 
-export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day', intention, lang, onSummarySaved, anchorDate }) {
+export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day', intention, lang, onSummarySaved, anchorDate, t }) {
     const [status, setStatus] = useState('idle'); // idle, loading, success, error
     const [summary, setSummary] = useState(null);
     const [errorMsg, setErrorMsg] = useState('');
-    const [hoveredBtn, setHoveredBtn] = useState(null); // 'close', 'generate', 'regenerate', 'cancel', 'tryAgain'
+    const [hoveredBtn, setHoveredBtn] = useState(null);
 
-    const i18n = {
-        zh: {
-            title: 'AI 日报复盘',
-            subtitle: 'INTENTION VS REALITY',
-            readyTitle: '准备好面对真相了吗？',
-            readyDesc: 'AI 将分析你的 ',
-            dailyIntention: '每日意图',
-            against: ' 与实际 ',
-            activityData: '活动数据',
-            toGenerate: '，生成一份犀利但有用的复盘报告。',
-            generateBtn: '立刻生成复盘',
-            analyzing: '正在解析数据...',
-            connecting: '连接 AI 大脑中...',
-            failed: '分析任务失败',
-            cancel: '取消',
-            tryAgain: '重试',
-            focusScore: '专注分数',
-            keywords: '关键词',
-            regenerate: '重新生成'
-        },
-        en: {
-            title: 'AI Daily Review',
-            subtitle: 'INTENTION VS REALITY',
-            readyTitle: 'Ready for the truth?',
-            readyDesc: 'AI will analyze your ',
-            dailyIntention: 'Daily Intention',
-            against: ' against your actual ',
-            activityData: 'Activity Data',
-            toGenerate: ' to generate a brutal but helpful review.',
-            generateBtn: 'GENERATE REVIEW',
-            analyzing: 'Analyzing your day...',
-            connecting: 'Connecting to AI...',
-            failed: 'Generation Failed',
-            cancel: 'Cancel',
-            tryAgain: 'Try Again',
-            focusScore: 'Focus Score',
-            keywords: 'Keywords',
-            regenerate: 'Regenerate'
-        }
-    };
-
-    const t = i18n[lang] || i18n.en;
+    // Fallback if t is missing for some reason
+    const text = t || {};
 
     useEffect(() => {
         if (isOpen && date) {
@@ -86,14 +47,13 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
         setErrorMsg('');
         try {
             const configStr = localStorage.getItem('seedo_ai_config');
-            if (!configStr) throw new Error(lang === 'zh' ? "请先在设置中配置 AI API Key" : "Please configure AI API Key in Settings first");
+            if (!configStr) throw new Error(text.configAPI || "Please configure AI API Key in Settings first");
             const config = JSON.parse(configStr);
 
             let stats;
-            let aiData = null; // [Task 3.1] Detailed Data
+            let aiData = null;
 
             if (timeRange === 'day') {
-                // [Task 3.1] Parallel fetch for better performance & detailed data
                 const [statsRes, aiRes] = await Promise.all([
                     tauriAPI.getStatsWithAttribution(date),
                     tauriAPI.getActivitiesForAI(date)
@@ -101,12 +61,10 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                 stats = statsRes;
                 aiData = aiRes;
             } else {
-                // Use anchorDate if provided, otherwise fallback to date (key)
                 const anchor = anchorDate || date;
                 stats = await tauriAPI.getStatsByRange(timeRange, anchor);
             }
 
-            // [Task 3.1] Pass aiData and timeRange
             const result = await AIService.generateSummary(intention, stats, config, lang, aiData, timeRange);
             await tauriAPI.saveDailySummary(date, result.content, result.score, result.keywords);
             setSummary(result);
@@ -115,68 +73,11 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
         } catch (err) {
             console.error(err);
             setStatus('error');
-            setErrorMsg(err.message || (lang === 'zh' ? "生成失败，请检查网络或配置" : "Generation failed, check network/config"));
+            setErrorMsg(err.message || (text.networkError || "Generation failed, check network/config"));
         }
     };
 
-    // Helper to format content (simple markdown + auto-highlighting)
-    const formatContent = (text) => {
-        if (!text) return null;
-
-        // RegEx breakdown:
-        // 1. **bold**
-        // 2. `code`
-        // 3. filename.exe (auto-detect)
-        // 4. Time durations like 2.5小时, 45分钟 (auto-detect)
-        // 5. Percentages like 85% (auto-detect)
-        const regex = /(\*\*.*?\*\*|`.*?`|\b[\w-]+\.exe\b|\d+(?:\.\d+)?[小时分钟]+|\d+(?:\.\d+)?%)/g;
-
-        const parts = text.split(regex);
-
-        return parts.map((part, index) => {
-            if (!part) return null;
-
-            // Handle **bold**
-            if (part.startsWith('**') && part.endsWith('**')) {
-                return (
-                    <strong key={index} style={styles.boldText}>
-                        {part.slice(2, -2)}
-                    </strong>
-                );
-            }
-
-            // Handle `code`
-            if (part.startsWith('`') && part.endsWith('`')) {
-                return (
-                    <span key={index} style={styles.codeText}>
-                        {part.slice(1, -1)}
-                    </span>
-                );
-            }
-
-            // Handle .exe auto-highlight
-            if (part.match(/\.exe$/)) {
-                return (
-                    <span key={index} style={styles.codeText}>
-                        {part}
-                    </span>
-                );
-            }
-
-            // Handle numbers/stats auto-highlight
-            if (part.match(/^\d+(?:\.\d+)?[小时分钟%]+$/)) {
-                return (
-                    <strong key={index} style={styles.highlightText}>
-                        {part}
-                    </strong>
-                );
-            }
-
-            return part;
-        });
-    };
-
-    // --- Styles ---
+    // --- Styles using Variables ---
     const styles = {
         overlay: {
             position: 'fixed',
@@ -189,9 +90,9 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
             backdropFilter: 'blur(2px)',
         },
         card: {
-            backgroundColor: 'var(--bg-primary, #FFF8E7)',
-            border: '2px solid #000',
-            boxShadow: '6px 6px 0px 0px #000',
+            backgroundColor: 'var(--bg-primary)', // Replaced hardcoded #FFF8E7
+            border: '2px solid var(--border-color)', // Replaced #000
+            boxShadow: 'var(--shadow-active)', // Consistent shadow
             padding: 0,
             width: '640px',
             maxWidth: '95vw',
@@ -202,8 +103,8 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
         },
         header: {
             padding: '16px',
-            borderBottom: '2px solid #000',
-            backgroundColor: '#fff',
+            borderBottom: '2px solid var(--border-color)',
+            backgroundColor: 'var(--bg-secondary)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -212,19 +113,20 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
         headerIconBox: {
             width: '40px',
             height: '40px',
-            backgroundColor: '#FFD93D',
-            border: '2px solid #000',
+            backgroundColor: 'var(--yellow-main)', // Replaced #FFD93D
+            border: '2px solid var(--border-color)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '2px 2px 0px 0px #000',
+            boxShadow: '2px 2px 0px 0px var(--border-color)',
+            color: 'var(--color-black)',
         },
         closeBtn: {
             padding: '6px',
-            backgroundColor: hoveredBtn === 'close' ? '#EF4444' : '#fff',
-            color: hoveredBtn === 'close' ? '#fff' : '#000',
-            border: '2px solid #000',
-            boxShadow: hoveredBtn === 'close' ? 'none' : '4px 4px 0px 0px #000',
+            backgroundColor: hoveredBtn === 'close' ? 'var(--red-main)' : 'var(--bg-secondary)',
+            color: hoveredBtn === 'close' ? '#fff' : 'var(--text-main)',
+            border: '2px solid var(--border-color)',
+            boxShadow: hoveredBtn === 'close' ? 'none' : '4px 4px 0px 0px var(--border-color)',
             transform: hoveredBtn === 'close' ? 'translate(2px, 2px)' : 'none',
             transition: 'all 0.1s ease',
             cursor: 'pointer',
@@ -237,33 +139,35 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
             overflowY: 'auto',
             flex: 1,
             minHeight: 0,
+            backgroundColor: 'var(--bg-primary)',
         },
         // State: Idle
         readyIconBox: {
             display: 'inline-block',
             marginBottom: '24px',
-            backgroundColor: '#6BCB77',
-            border: '2px solid #000',
+            backgroundColor: 'var(--green-main)', // Replaced #6BCB77
+            border: '2px solid var(--border-color)',
             padding: '24px',
-            boxShadow: '6px 6px 0px 0px #000',
+            boxShadow: '6px 6px 0px 0px var(--border-color)',
             borderRadius: 0,
+            color: 'var(--color-black)',
         },
         highlightBlue: {
-            backgroundColor: '#4D96FF',
+            backgroundColor: 'var(--blue-main)',
             color: '#fff',
             padding: '0 4px',
             marginLeft: '4px',
         },
         highlightRed: {
-            backgroundColor: '#FF6B6B',
+            backgroundColor: 'var(--red-main)',
             color: '#fff',
             padding: '0 4px',
         },
         mainBtn: {
             padding: '16px 32px',
-            backgroundColor: '#CCFF00',
-            border: '2px solid #000',
-            boxShadow: hoveredBtn === 'generate' ? 'none' : '4px 4px 0px 0px #000',
+            backgroundColor: 'var(--green-main)',
+            border: '2px solid var(--border-color)',
+            boxShadow: hoveredBtn === 'generate' ? 'none' : '4px 4px 0px 0px var(--border-color)',
             transform: hoveredBtn === 'generate' ? 'translate(2px, 2px)' : 'none',
             fontSize: '18px',
             fontWeight: 900,
@@ -274,12 +178,13 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
             margin: '0 auto',
             transition: 'all 0.1s ease',
             cursor: 'pointer',
+            color: 'var(--color-black)',
         },
         // State: Loading
         loader: {
             width: '64px',
             height: '64px',
-            border: '8px solid #000',
+            border: '8px solid var(--border-color)',
             borderTopColor: 'transparent',
             borderRadius: '50%',
             marginBottom: '32px',
@@ -288,9 +193,9 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
         errorBox: {
             width: '80px',
             height: '80px',
-            backgroundColor: '#EF4444',
-            border: '2px solid #000',
-            boxShadow: '6px 6px 0px 0px #000',
+            backgroundColor: 'var(--red-main)',
+            border: '2px solid var(--border-color)',
+            boxShadow: '6px 6px 0px 0px var(--border-color)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -298,8 +203,8 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
             color: '#fff',
         },
         errorMsg: {
-            backgroundColor: '#F3F4F6',
-            border: '2px solid #000',
+            backgroundColor: 'var(--bg-secondary)',
+            border: '2px solid var(--border-color)',
             padding: '16px',
             fontFamily: 'monospace',
             fontSize: '12px',
@@ -309,12 +214,14 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
             maxWidth: '90%',
             margin: '0 auto 32px auto',
             wordBreak: 'break-all',
+            color: 'var(--text-main)',
         },
         cancelBtn: {
             padding: '8px 24px',
-            backgroundColor: '#fff',
-            border: '2px solid #000',
-            boxShadow: hoveredBtn === 'cancel' ? 'none' : '4px 4px 0px 0px #000',
+            backgroundColor: 'var(--bg-secondary)',
+            color: 'var(--text-main)',
+            border: '2px solid var(--border-color)',
+            boxShadow: hoveredBtn === 'cancel' ? 'none' : '4px 4px 0px 0px var(--border-color)',
             transform: hoveredBtn === 'cancel' ? 'translate(2px, 2px)' : 'none',
             fontSize: '14px',
             fontWeight: 900,
@@ -324,9 +231,10 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
         },
         tryAgainBtn: {
             padding: '8px 24px',
-            backgroundColor: '#CCFF00',
-            border: '2px solid #000',
-            boxShadow: hoveredBtn === 'tryAgain' ? 'none' : '4px 4px 0px 0px #000',
+            backgroundColor: 'var(--green-main)',
+            color: 'var(--color-black)',
+            border: '2px solid var(--border-color)',
+            boxShadow: hoveredBtn === 'tryAgain' ? 'none' : '4px 4px 0px 0px var(--border-color)',
             transform: hoveredBtn === 'tryAgain' ? 'translate(2px, 2px)' : 'none',
             fontSize: '14px',
             fontWeight: 900,
@@ -336,9 +244,9 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
         },
         // State: Success
         scoreCard: {
-            backgroundColor: '#4D96FF',
-            border: '2px solid #000',
-            boxShadow: '6px 6px 0px 0px #000',
+            backgroundColor: 'var(--blue-main)',
+            border: '2px solid var(--border-color)',
+            boxShadow: '6px 6px 0px 0px var(--border-color)',
             padding: '16px',
             display: 'flex',
             flexDirection: 'column',
@@ -346,69 +254,48 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
             justifyContent: 'center',
         },
         keywordsCard: {
-            backgroundColor: '#fff',
-            border: '2px solid #000',
-            boxShadow: '6px 6px 0px 0px #000',
+            backgroundColor: 'var(--bg-secondary)',
+            border: '2px solid var(--border-color)',
+            boxShadow: '6px 6px 0px 0px var(--border-color)',
             padding: '16px',
             display: 'flex',
             flexDirection: 'column',
         },
         keywordTag: {
             padding: '4px 8px',
-            backgroundColor: '#FFD93D',
-            border: '2px solid #000',
+            backgroundColor: 'var(--yellow-main)',
+            border: '2px solid var(--border-color)',
             fontSize: '11px',
             fontWeight: 900,
-            boxShadow: '2px 2px 0px 0px #000',
+            boxShadow: '2px 2px 0px 0px var(--border-color)',
             textTransform: 'uppercase',
+            color: 'var(--color-black)',
         },
         contentCard: {
-            backgroundColor: '#F5F5F5',
-            border: '2px solid #000',
-            boxShadow: '6px 6px 0px 0px #000',
+            backgroundColor: 'var(--bg-secondary)',
+            border: '2px solid var(--border-color)',
+            boxShadow: '4px 4px 0px 0px var(--border-color)',
             padding: '32px',
             position: 'relative',
-            marginTop: '32px', // Increased from 16px to 32px
+            marginTop: '32px',
         },
         contentLabel: {
             position: 'absolute',
             top: '-16px',
             left: '24px',
             padding: '4px 16px',
-            backgroundColor: '#000',
-            color: '#fff',
-            border: '2px solid #000',
+            backgroundColor: 'var(--color-black)',
+            color: 'var(--color-white)', // Inverted for label
+            border: '2px solid var(--border-color)',
             fontSize: '10px',
             fontWeight: 900,
             letterSpacing: '0.2em',
             textTransform: 'uppercase',
         },
-        // Markdown Styles
-        boldText: {
-            fontWeight: 900,
-            color: '#000',
-        },
-        highlightText: {
-            fontWeight: 900,
-            color: '#000',
-            textDecoration: 'underline',
-            textDecorationColor: '#CCFF00',
-            textDecorationThickness: '3px',
-        },
-        codeText: {
-            fontFamily: '"JetBrains Mono", monospace',
-            backgroundColor: '#e5e7eb',
-            border: '1px solid #000',
-            padding: '1px 4px',
-            fontSize: '0.9em',
-            fontWeight: 500,
-            color: '#000',
-            margin: '0 2px',
-        },
         regenerateBtn: {
-            backgroundColor: hoveredBtn === 'regenerate' ? '#CCFF00' : '#fff',
-            border: '2px solid #000',
-            boxShadow: hoveredBtn === 'regenerate' ? 'none' : '4px 4px 0px 0px #000',
+            backgroundColor: hoveredBtn === 'regenerate' ? 'var(--green-main)' : 'var(--bg-secondary)',
+            border: '2px solid var(--border-color)',
+            boxShadow: hoveredBtn === 'regenerate' ? 'none' : '4px 4px 0px 0px var(--border-color)',
             transform: hoveredBtn === 'regenerate' ? 'translate(2px, 2px)' : 'none',
             padding: '8px 16px',
             display: 'flex',
@@ -416,6 +303,15 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
             gap: '8px',
             cursor: 'pointer',
             transition: 'all 0.1s',
+            color: 'var(--text-main)',
+        },
+        // Shared Text Styles
+        title: {
+            fontSize: '20px', fontWeight: 900, textTransform: 'uppercase', margin: 0, lineHeight: 1.2,
+            color: 'var(--text-main)'
+        },
+        subTitle: {
+            fontSize: '10px', fontWeight: 700, color: 'var(--text-dim)', letterSpacing: '0.2em', margin: 0
         }
     };
 
@@ -437,11 +333,11 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                         <div style={styles.header}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                 <div style={styles.headerIconBox}>
-                                    <Brain size={24} color="black" strokeWidth={2.5} />
+                                    <Brain size={24} color="currentColor" strokeWidth={2.5} />
                                 </div>
                                 <div>
-                                    <h2 style={{ fontSize: '20px', fontWeight: 900, textTransform: 'uppercase', margin: 0, lineHeight: 1.2 }}>{t.title}</h2>
-                                    <p style={{ fontSize: '10px', fontWeight: 700, color: '#6B7280', letterSpacing: '0.2em', margin: 0 }}>{t.subtitle}</p>
+                                    <h2 style={styles.title}>{text.aiSummaryTitle || 'AI Daily Review'}</h2>
+                                    <p style={styles.subTitle}>{text.aiSubtitle || 'INTENTION VS REALITY'}</p>
                                 </div>
                             </div>
                             <button
@@ -461,13 +357,13 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                                     <div style={styles.readyIconBox}>
                                         <Target size={48} strokeWidth={2.5} />
                                     </div>
-                                    <h3 style={{ fontSize: '24px', fontWeight: 900, marginBottom: '16px', textTransform: 'uppercase' }}>{t.readyTitle}</h3>
-                                    <p style={{ color: '#374151', marginBottom: '40px', fontWeight: 700, lineHeight: 1.6, maxWidth: '85%', margin: '0 auto 40px auto' }}>
-                                        {t.readyDesc}
-                                        <span style={styles.highlightBlue}>{t.dailyIntention}</span>
-                                        {t.against}
-                                        <span style={styles.highlightRed}>{t.activityData}</span>
-                                        {t.toGenerate}
+                                    <h3 style={{ fontSize: '24px', fontWeight: 900, marginBottom: '16px', textTransform: 'uppercase', color: 'var(--text-main)' }}>{text.readyTitle}</h3>
+                                    <p style={{ color: 'var(--text-secondary)', marginBottom: '40px', fontWeight: 700, lineHeight: 1.6, maxWidth: '85%', margin: '0 auto 40px auto' }}>
+                                        {text.readyDesc}
+                                        <span style={styles.highlightBlue}>{text.dailyIntent || 'Intention'}</span>
+                                        {text.readyAgainst}
+                                        <span style={styles.highlightRed}>{text.activityData || 'Activity'}</span>
+                                        {text.toGenerate}
                                     </p>
                                     <button
                                         onClick={handleGenerate}
@@ -476,7 +372,7 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                                         style={styles.mainBtn}
                                     >
                                         <Sparkles size={24} strokeWidth={3} />
-                                        {t.generateBtn}
+                                        {text.startAnalysis || 'GENERATE REVIEW'}
                                     </button>
                                 </div>
                             )}
@@ -488,8 +384,8 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                                         transition={{ repeat: Infinity, duration: 1, ease: "linear" }}
                                         style={styles.loader}
                                     />
-                                    <p style={{ fontWeight: 900, fontSize: '20px', letterSpacing: '0.1em', textTransform: 'uppercase', animation: 'pulse 2s infinite' }}>{t.analyzing}</p>
-                                    <p style={{ fontSize: '12px', fontWeight: 700, color: '#6B7280', marginTop: '16px', fontFamily: 'monospace' }}>{t.connecting}</p>
+                                    <p style={{ fontWeight: 900, fontSize: '20px', letterSpacing: '0.1em', textTransform: 'uppercase', animation: 'pulse 2s infinite', color: 'var(--text-main)' }}>{text.analyzing || 'ANALYZING...'}</p>
+                                    <p style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-dim)', marginTop: '16px', fontFamily: 'monospace' }}>{text.connectingAI}</p>
                                 </div>
                             )}
 
@@ -498,7 +394,7 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                                     <div style={styles.errorBox}>
                                         <Zap size={40} fill="currentColor" />
                                     </div>
-                                    <h3 style={{ fontSize: '24px', fontWeight: 900, color: '#DC2626', marginBottom: '16px', textTransform: 'uppercase' }}>{t.failed}</h3>
+                                    <h3 style={{ fontSize: '24px', fontWeight: 900, color: 'var(--red-main)', marginBottom: '16px', textTransform: 'uppercase' }}>{text.analysisFailed}</h3>
                                     <p style={styles.errorMsg}>
                                         {errorMsg}
                                     </p>
@@ -509,7 +405,7 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                                             onMouseLeave={() => setHoveredBtn(null)}
                                             style={styles.cancelBtn}
                                         >
-                                            {t.cancel}
+                                            {text.cancel || 'Cancel'}
                                         </button>
                                         <button
                                             onClick={handleGenerate}
@@ -517,7 +413,7 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                                             onMouseLeave={() => setHoveredBtn(null)}
                                             style={styles.tryAgainBtn}
                                         >
-                                            {t.tryAgain}
+                                            {text.tryAgain || 'Retry'}
                                         </button>
                                     </div>
                                 </div>
@@ -528,14 +424,14 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                                     {/* Score & Keywords Row */}
                                     <div style={{ display: 'grid', gridTemplateColumns: '2fr 3fr', gap: '24px' }}>
                                         <div style={styles.scoreCard}>
-                                            <div style={{ fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'rgba(255,255,255,0.8)', marginBottom: '4px' }}>{t.focusScore}</div>
+                                            <div style={{ fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'rgba(255,255,255,0.8)', marginBottom: '4px' }}>{text.focusScore}</div>
                                             <div style={{ fontSize: '60px', fontWeight: 900, color: '#fff', fontStyle: 'italic', lineHeight: 1 }}>
                                                 {summary.score}
                                             </div>
                                         </div>
                                         <div style={styles.keywordsCard}>
-                                            <div style={{ fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', color: '#9CA3AF', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                                                <Hash size={12} /> {t.keywords}
+                                            <div style={{ fontSize: '10px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em', color: 'var(--text-dim)', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                                <Hash size={12} /> {text.keywords}
                                             </div>
                                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignContent: 'flex-start' }}>
                                                 {summary.keywords && summary.keywords.split(/[,，]/).map((k, i) => (
@@ -551,18 +447,18 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                                     <div style={styles.contentCard}>
                                         {/* Label Tab */}
                                         <div style={styles.contentLabel}>
-                                            AI ANALYSIS REPORT
+                                            {text.aiReport || 'AI REPORT'}
                                         </div>
-                                        <Quote size={40} style={{ position: 'absolute', top: '-24px', right: '24px', color: 'rgba(0,0,0,0.05)', fill: '#000' }} />
+                                        <Quote size={40} style={{ position: 'absolute', top: '-24px', right: '24px', color: 'var(--text-dim)', opacity: 0.1, fill: 'currentColor' }} />
 
                                         <div style={{ position: 'relative', zIndex: 10 }}>
                                             <p style={{
                                                 fontSize: '15px',
-                                                fontWeight: 500, // Reduced from 700
-                                                color: '#111827',
-                                                lineHeight: '1.75', // Adjusted from 2
-                                                letterSpacing: '0.05em', // Added spacing
-                                                fontFamily: '"JetBrains Mono", "Microsoft YaHei", "Segoe UI", sans-serif', // Better font stack
+                                                fontWeight: 500,
+                                                color: 'var(--text-main)',
+                                                lineHeight: '1.75',
+                                                letterSpacing: '0.05em',
+                                                fontFamily: '"JetBrains Mono", "Microsoft YaHei", "Segoe UI", sans-serif',
                                                 whiteSpace: 'pre-wrap',
                                                 margin: 0
                                             }}>
@@ -572,8 +468,8 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                                     </div>
 
                                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '8px', marginTop: '16px' }}>
-                                        <div style={{ fontSize: '10px', fontWeight: 700, color: '#9CA3AF', fontFamily: 'monospace', fontStyle: 'italic' }}>
-                                            SYSTEM READY // DATA PERSISTED
+                                        <div style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-dim)', fontFamily: 'monospace', fontStyle: 'italic' }}>
+                                            {text.systemReady}
                                         </div>
                                         <button
                                             onClick={handleGenerate}
@@ -582,7 +478,7 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                                             style={styles.regenerateBtn}
                                         >
                                             <RotateCcw size={16} strokeWidth={2.5} />
-                                            <span style={{ fontSize: '12px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em' }}>{t.regenerate}</span>
+                                            <span style={{ fontSize: '12px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.1em' }}>{text.regenerate}</span>
                                         </button>
                                     </div>
                                 </div>
@@ -595,5 +491,3 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
         document.body
     );
 };
-
-

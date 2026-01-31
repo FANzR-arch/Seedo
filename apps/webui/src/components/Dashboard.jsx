@@ -112,10 +112,10 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
         if (!stats.trend) return [];
 
         // Weekday names for re-formatting
-        const weekdaysEn = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-        const weekdaysZh = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
-        const monthsEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const monthsZh = ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'];
+        const weekdaysEn = [t.monday || 'Mon', t.tue || 'Tue', t.wed || 'Wed', t.thu || 'Thu', t.fri || 'Fri', t.sat || 'Sat', t.sun || 'Sun'];
+        const weekdaysZh = [t.mon, t.tue, t.wed, t.thu, t.fri, t.sat, t.sun];
+        const monthsEn = [t.jan, t.feb, t.mar, t.apr, t.may, t.jun, t.jul, t.aug, t.sep, t.oct, t.nov, t.dec];
+        const monthsZh = [t.jan, t.feb, t.mar, t.apr, t.may, t.jun, t.jul, t.aug, t.sep, t.oct, t.nov, t.dec];
 
         return stats.trend.map(item => {
             const newItem = { ...item };
@@ -131,7 +131,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
             } else if (timeRange === 'month') {
                 // Backend returns "01", "02"
                 if (/^\d+$/.test(label)) {
-                    newItem.label = lang === 'zh' ? `${parseInt(label)}日` : label;
+                    newItem.label = lang === 'zh' ? `${parseInt(label)}${t.dayUnit}` : label;
                 }
             } else if (timeRange === 'year') {
                 // Backend returns "1月"
@@ -440,7 +440,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                         {/* 2. 主时长区 (靠左) */}
                         <div style={{ display: 'flex', flexDirection: 'column', alignSelf: 'flex-end', paddingBottom: '4px' }}>
                             <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px', opacity: 0.7 }}>
-                                {showTotalTime ? (lang === 'zh' ? '总时长' : 'Total Time') : (t.totalFocus || '专注时长')}
+                                {showTotalTime ? (t.totalTime || 'Total Time') : (t.totalFocus || 'Focus Time')}
                             </div>
                             <div style={{ fontSize: '2.4rem', fontWeight: 900, fontFamily: 'var(--font-heading)', lineHeight: 0.9 }}>
                                 {(() => {
@@ -458,7 +458,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                         {/* 3. 副时长区 (居中偏右) */}
                         <div style={{ display: 'flex', flexDirection: 'column', alignSelf: 'flex-end', paddingBottom: '6px', marginLeft: '30px', opacity: 0.5 }}>
                             <div style={{ fontSize: '0.65rem', fontWeight: 700, marginBottom: '4px' }}>
-                                {!showTotalTime ? (lang === 'zh' ? '总时长' : 'Total Time') : (t.totalFocus || '专注时长')}
+                                {!showTotalTime ? (t.totalTime || 'Total Time') : (t.totalFocus || 'Focus Time')}
                             </div>
                             <div style={{ fontSize: '1.2rem', fontWeight: 800, fontFamily: 'var(--font-heading)', lineHeight: 1 }}>
                                 {(() => {
@@ -482,7 +482,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                                 const displayPercentage = (stats.total_run_time && stats.total_run_time > 0) ? percentage : 100;
 
                                 return (
-                                    <div className="trend-badge" title={lang === 'zh' ? '专注时间占比' : 'Focus Ratio'} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', border: `2px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, fontSize: '0.75rem', fontWeight: 700 }}>
+                                    <div className="trend-badge" title={t.focusRatio || 'Focus Ratio'} style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 8px', border: `2px solid var(--border-color)`, background: 'var(--bg-secondary)', color: 'var(--text-main)', fontSize: '0.75rem', fontWeight: 700 }}>
                                         <Activity size={12} strokeWidth={3} />
                                         {displayPercentage}%
                                     </div>
@@ -506,24 +506,24 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
 
                             <div style={{ display: 'flex', flexDirection: 'column' }}>
                                 <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px', opacity: 0.7 }}>
-                                    {lang === 'zh' ? '进程统计' : (t.appsCount || 'Activities')}
+                                    {t.processStats || 'Activities'}
                                 </div>
                                 <div style={{ display: 'flex', gap: '16px', alignItems: 'baseline' }}>
                                     <div>
                                         <span style={{ fontSize: '2.2rem', fontWeight: 900, fontFamily: 'var(--font-heading)', lineHeight: 1 }}>{processedStats.appCount}</span>
-                                        <span style={{ fontSize: '0.7rem', fontWeight: 700, marginLeft: '4px', opacity: 0.6 }}>{lang === 'zh' ? '应用' : 'APP'}</span>
+                                        <span style={{ fontSize: '0.7rem', fontWeight: 700, marginLeft: '4px', opacity: 0.6 }}>{t.appUnit || 'APP'}</span>
                                     </div>
                                     <div style={{ width: '2px', height: '24px', background: UIcolor.基础色.纯黑, opacity: 0.2 }}></div>
                                     <div>
                                         <span style={{ fontSize: '2.2rem', fontWeight: 900, fontFamily: 'var(--font-heading)', lineHeight: 1 }}>{processedStats.webCount}</span>
-                                        <span style={{ fontSize: '0.7rem', fontWeight: 700, marginLeft: '4px', opacity: 0.6 }}>{lang === 'zh' ? '网页' : 'WEB'}</span>
+                                        <span style={{ fontSize: '0.7rem', fontWeight: 700, marginLeft: '4px', opacity: 0.6 }}>{t.webUnit || 'WEB'}</span>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
-                        <div className="trend-badge" style={{ padding: '4px 8px', border: `2px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, fontSize: '0.75rem', fontWeight: 700 }}>
-                            {lang === 'zh' ? '统计' : 'STAT'}
+                        <div className="trend-badge" style={{ padding: '4px 8px', border: `2px solid var(--border-color)`, background: 'var(--bg-secondary)', color: 'var(--text-main)', fontSize: '0.75rem', fontWeight: 700 }}>
+                            {t.statLabel || 'STAT'}
                         </div>
                     </div>
                 </div>
@@ -564,14 +564,14 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
 
                                     {/* 右侧：百分比 + 标签 (移到右侧) */}
                                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>
-                                        <div className="trend-badge" style={{ padding: '4px 8px', border: `2px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, color: UIcolor.基础色.纯黑, fontSize: '0.75rem', fontWeight: 700 }}>
+                                        <div className="trend-badge" style={{ padding: '4px 8px', border: `2px solid var(--border-color)`, background: 'var(--bg-secondary)', color: 'var(--text-main)', fontSize: '0.75rem', fontWeight: 700 }}>
                                             {percentage}%
                                         </div>
                                         <div style={{ display: 'flex', gap: '4px' }}>
-                                            <span style={{ fontSize: '0.65rem', fontWeight: 800, background: COLORS[topApp.category] || 'var(--gray-8)', color: UIcolor.基础色.纯黑, padding: '2px 6px', border: `1px solid ${UIcolor.基础色.纯黑}`, whiteSpace: 'nowrap' }}>
+                                            <span style={{ fontSize: '0.65rem', fontWeight: 800, background: COLORS[topApp.category] || 'var(--gray-8)', color: 'var(--text-main)', padding: '2px 6px', border: `1px solid var(--border-color)`, whiteSpace: 'nowrap' }}>
                                                 {getCategoryName(topApp.category)}
                                             </span>
-                                            <span style={{ fontSize: '0.65rem', fontWeight: 800, padding: '2px 6px', border: `1px solid ${UIcolor.基础色.纯黑}`, background: UIcolor.基础色.纯白, color: UIcolor.基础色.纯黑, whiteSpace: 'nowrap' }}>
+                                            <span style={{ fontSize: '0.65rem', fontWeight: 800, padding: '2px 6px', border: `1px solid var(--border-color)`, background: 'var(--bg-secondary)', color: 'var(--text-main)', whiteSpace: 'nowrap' }}>
                                                 {formatDuration(Math.floor(topApp.total_duration / 60))}
                                             </span>
                                         </div>
@@ -736,7 +736,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                                                 <tspan x={pieCx} dy="22" fontSize="11" fontWeight="700" fill="var(--text-dim)">
                                                     {activeIndex !== -1 && pieData[activeIndex]
                                                         ? pieData[activeIndex].name
-                                                        : (lang === 'zh' ? '总计' : 'Total')
+                                                        : (t.total || 'Total')
                                                     }
                                                 </tspan>
                                             </>
@@ -750,7 +750,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                                                 <tspan x={pieCx} dy="25" fontSize="12" fontWeight="700" fill="var(--text-dim)">
                                                     {activeIndex !== -1 && pieData[activeIndex]
                                                         ? pieData[activeIndex].name
-                                                        : (lang === 'zh' ? '分钟' : 'min')
+                                                        : (t.minutes || 'min')
                                                     }
                                                 </tspan>
                                             </>
@@ -775,11 +775,11 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                             console.log('[Dashboard] Details button clicked');
                             setShowDetailedList(true);
                         }}
-                        style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', opacity: 0.6, fontSize: '0.75rem', fontWeight: 600, position: 'relative', zIndex: 10 }} // Added zIndex
-                        title={lang === 'zh' ? '查看详细活动日志' : 'View detailed activity log'}
+                        style={{ marginLeft: 'auto', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', opacity: 0.6, fontSize: '0.75rem', fontWeight: 600, position: 'relative', zIndex: 10, color: 'var(--text-main)' }} // Added color
+                        title={t.viewDetailsTooltip || 'View detailed activity log'}
                     >
                         <List size={14} />
-                        {t.moreDetails || (lang === 'zh' ? '详情' : 'Details')}
+                        {t.moreDetails || 'Details'}
                     </button>
                 </div>
                 <div className="list-content">

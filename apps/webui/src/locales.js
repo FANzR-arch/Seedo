@@ -177,6 +177,69 @@ export const translations = {
         assignCategory: 'Assign Category',
         noRules: 'No Auto-Attribution Rules',
         deleteRuleConfirm: 'Delete this rule?',
+
+        weeklyIntent_title: 'WEEKLY FOCUS',
+        weeklyIntent_placeholder: 'What is your main focus this week?',
+        monthlyIntent_title: 'MONTHLY THEME',
+        monthlyIntent_placeholder: 'What is your main goal this month?',
+        yearlyIntent_title: 'YEARLY GOAL',
+        yearlyIntent_placeholder: 'What is your vision for this year?',
+        aiReviewBtn: 'AI Review',
+
+        // Dashboard
+        totalTime: 'Total Time',
+        focusRatio: 'Focus Ratio',
+        processStats: 'Activities',
+        statLabel: 'STAT',
+        appUnit: 'APP',
+        webUnit: 'WEB',
+        viewDetailsTooltip: 'View detailed activity log',
+        moreDetails: 'Details',
+        total: 'Total',
+        minutes: 'min',
+
+        // AISummaryModal
+        aiSummaryTitle: 'AI Daily Review',
+        aiSubtitle: 'INTENTION VS REALITY',
+        readyTitle: 'Ready for the truth?',
+        readyDesc: 'AI will analyze your ',
+        readyAgainst: ' against your actual ',
+        toGenerate: ' to generate a brutal but helpful review.',
+        dailyIntent: 'Daily Intention',
+        activityData: 'Activity Data',
+        startAnalysis: 'GENERATE REVIEW',
+        analyzing: 'Analyzing your day...',
+        connectingAI: 'Connecting to AI...',
+        analysisFailed: 'Generation Failed',
+        checkConfig: 'Generation failed, please configure AI API Key',
+        configAPI: 'Please configure AI API Key in Settings first',
+        networkError: 'Generation failed, check network/config',
+        focusScore: 'Focus Score',
+        keywords: 'Keywords',
+        regenerate: 'Regenerate',
+        systemReady: 'SYSTEM READY // DATA PERSISTED',
+        aiReport: 'AI ANALYSIS REPORT',
+
+        // Chart Labels
+        mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun',
+        jan: 'Jan', feb: 'Feb', mar: 'Mar', apr: 'Apr', may: 'May', jun: 'Jun', jul: 'Jul', aug: 'Aug', sep: 'Sep', oct: 'Oct', nov: 'Nov', dec: 'Dec',
+        dayUnit: '', // For "12日" -> "12" in EN
+        monthUnit: '', // For "1月" -> "Jan" in EN
+
+        // AI Settings
+        aiSettingsTitle: 'AI Intelligence',
+        aiSettingsDesc: 'Configure your AI provider to enable daily summaries.',
+        aiProviderLabel: 'AI Provider',
+        aiProviderDoubao: 'Doubao (Web Search)',
+        aiProviderCustom: 'Custom / OpenAI',
+        aiProviderDoubaoName: 'Doubao (Volcengine)',
+        aiProviderDoubaoDesc: 'supports real-time web search. Uses',
+        aiProviderDoubaoDesc2: 'tool to accurately identify apps.',
+        aiEndpointLabel: 'API Endpoint (Base URL)',
+        aiKeyDoubao: 'API Key (Volcengine Ark)',
+        aiKeyCustom: 'API Key',
+        aiModelDoubao: 'Model Endpoint ID',
+        aiModelCustom: 'Model Name',
     },
     zh: {
         dashboard: '概 览',
@@ -343,6 +406,26 @@ export const translations = {
         // v4.4 New Features
         dailyIntent_title: '今日意图',
         dailyIntent_placeholder: '今天要做什么？',
+        weeklyIntent_title: '本周聚焦',
+        weeklyIntent_placeholder: '本周的核心重点是什么？',
+        monthlyIntent_title: '本月主题',
+        monthlyIntent_placeholder: '这个月的主要目标是什么？',
+        yearlyIntent_title: '年度目标',
+        yearlyIntent_placeholder: '你对今年的愿景是什么？',
+        aiReviewBtn: 'AI 复盘',
+
+        // Dashboard
+        totalTime: '总时长',
+        focusRatio: '专注时间占比',
+        processStats: '进程统计',
+        statLabel: '统计',
+        appUnit: '应用',
+        webUnit: '网页',
+        viewDetailsTooltip: '查看详细活动日志',
+        moreDetails: '详情',
+        total: '总计',
+        minutes: '分钟',
+
         smartRules: '智能规则',
         addRule: '添加规则',
         editRule: '编辑规则',
@@ -351,7 +434,52 @@ export const translations = {
         assignCategory: '分配分类',
         noRules: '暂无自动归类规则',
         deleteRuleConfirm: '确定删除此规则？',
-        categories: '专注分类'
+        categories: '专注分类',
+
+        // AISummaryModal
+        aiSummaryTitle: 'AI 日报复盘',
+        aiSubtitle: 'INTENTION VS REALITY',
+        readyTitle: '准备好面对真相了吗？',
+        readyDesc: 'AI 将分析你的 ',
+        readyAgainst: ' 与实际 ',
+        toGenerate: '，生成一份犀利但有用的复盘报告。',
+        dailyIntent: '每日意图',
+        activityData: '活动数据',
+        startAnalysis: '立刻生成复盘',
+        analyzing: '正在解析数据...',
+        connectingAI: '连接 AI 大脑中...',
+        analysisFailed: '分析任务失败',
+        checkConfig: '生成失败，请先配置 AI API Key', // Simplified for general error
+        configAPI: '请先在设置中配置 AI API Key',
+        networkError: '生成失败，请检查网络或配置',
+        focusScore: '专注分数',
+        keywords: '关键词',
+        regenerate: '重新生成',
+        systemReady: 'SYSTEM READY // DATA PERSISTED',
+        regenerate: '重新生成',
+        systemReady: 'SYSTEM READY // DATA PERSISTED',
+        aiReport: 'AI ANALYSIS REPORT',
+
+        // Chart Labels
+        mon: '周一', tue: '周二', wed: '周三', thu: '周四', fri: '周五', sat: '周六', sun: '周日',
+        jan: '1月', feb: '2月', mar: '3月', apr: '4月', may: '5月', jun: '6月', jul: '7月', aug: '8月', sep: '9月', oct: '10月', nov: '11月', dec: '12月',
+        dayUnit: '日',
+        monthUnit: '月',
+
+        // AI Settings
+        aiSettingsTitle: 'AI 智能',
+        aiSettingsDesc: '配置 AI 提供商以启用每日摘要。',
+        aiProviderLabel: 'AI 提供商',
+        aiProviderDoubao: '豆包 (联网搜索)',
+        aiProviderCustom: '自定义 / OpenAI',
+        aiProviderDoubaoName: '豆包 (火山引擎)',
+        aiProviderDoubaoDesc: '支持实时联网搜索。使用',
+        aiProviderDoubaoDesc2: '工具准确识别应用。',
+        aiEndpointLabel: 'API 端点 (Base URL)',
+        aiKeyDoubao: 'API 密钥 (火山引擎 Ark)',
+        aiKeyCustom: 'API 密钥',
+        aiModelDoubao: '模型端点 ID',
+        aiModelCustom: '模型名称',
     }
 };
 

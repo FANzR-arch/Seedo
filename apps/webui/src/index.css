@@ -110,10 +110,10 @@
   --disabled-bg: var(--gray-8);
 
   /* 图标框 */
-  --icon-box-bg: #111111;
-  /* 浅色模式：黑色背景 */
-  --icon-box-fg: #FFFFFF;
-  /* 浅色模式：白色图标 */
+  --icon-box-bg: #FFFFFF;
+  /* 浅色模式：白色背景 */
+  --icon-box-fg: #111111;
+  /* 浅色模式：黑色图标 */
 
   /* Misc */
   --color-mint: var(--green-main);
@@ -206,10 +206,10 @@
   /* Using fallback var(--color-black) for visible shadows */
 
   /* 图标框 - 深色模式反转 */
-  --icon-box-bg: #FFFFFF;
-  /* 深色模式：白色背景 */
-  --icon-box-fg: #111111;
-  /* 深色模式：黑色图标 */
+  --icon-box-bg: #111111;
+  /* 深色模式：黑色背景 */
+  --icon-box-fg: #FFFFFF;
+  /* 深色模式：白色图标 */
 
   /* Re-bind Semantic Vars if needed (mostly auto-handled by primitives above) */
   --text-on-primary: #111111;

@@ -1,0 +1,8 @@
+--- i18n Key Parity Check ---
+EN Keys: 302
+ZH Keys: 151
+
+Missing in ZH (1):
+[
+  "zh"
+]
