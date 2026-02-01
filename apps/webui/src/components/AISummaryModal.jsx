@@ -67,6 +67,9 @@ export default function AISummaryModal({ isOpen, onClose, date, timeRange = 'day
                 stats = await tauriAPI.getStatsByRange(timeRange, anchor);
             }
 
+            // Call AI Service to generate summary
+            const result = await AIService.generateSummary(intention, stats, config, lang, aiData, timeRange);
+
             // [v4.4] Prompt updated to return JSON. Attempt to parse it.
             const rawContent = result.content;
             let parsedData = {

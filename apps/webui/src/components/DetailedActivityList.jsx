@@ -184,8 +184,10 @@ const DetailedActivityList = ({ date, onClose, t, lang }) => {
 
 
     // --- Formatters ---
+    // --- Formatters ---
     const formatTime = (ts) => new Date(ts).toLocaleTimeString(lang === 'zh' ? 'zh-CN' : 'en-US', { hour12: false, hour: '2-digit', minute: '2-digit' });
-    const formatDuration = (sec) => {
+    const formatDuration = (ms) => {
+        const sec = Math.floor(ms / 1000);
         if (sec < 60) return `${sec}s`;
         const min = Math.floor(sec / 60);
         return `${min}m`;
@@ -269,7 +271,7 @@ const DetailedActivityList = ({ date, onClose, t, lang }) => {
                                         <span style={{ fontSize: '12px', fontFamily: 'monospace', opacity: 0.5, minWidth: isStats ? '30px' : '45px', textAlign: 'right', fontWeight: isStats ? 'bold' : 'normal' }}>
                                             {isStats ? `#${idx + 1}` : formatTime(item.start_ts || item.latestTs)}
                                         </span>
-                                        <span style={{ fontSize: '11px', fontWeight: 'bold', padding: '2px 6px', backgroundColor: isStats ? '#000' : '#eee', color: isStats ? '#fff' : '#000', borderRadius: '2px', minWidth: '36px', textAlign: 'center' }}>
+                                        <span style={{ fontSize: '11px', fontWeight: 'bold', padding: '2px 0', backgroundColor: isStats ? '#000' : '#eee', color: isStats ? '#fff' : '#000', borderRadius: '2px', width: '48px', display: 'inline-block', textAlign: 'center' }}>
                                             {formatDuration(duration)}
                                         </span>
                                         <div style={{ width: '24px', height: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, opacity: isWeb ? 1 : 0.7 }}>
