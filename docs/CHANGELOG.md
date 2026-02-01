@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - 2026-02-01
+
+### Added
+- **Docs**: Created `PRD.md` and `Spec.md` for "History Review Calendar" (v1.1.0).
+- **Feature Plan**: 规划历史复盘日历、数据持久化存储与社交分享功能。
+
 ## [Unreleased] - 2026-01-31
 
 ### Added

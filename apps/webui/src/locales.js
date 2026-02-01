@@ -123,8 +123,7 @@ export const translations = {
         autoStart: 'Launch at Startup',
         autoStartDesc: 'Automatically run Seedo when computer starts',
         startPage: 'Start Page',
-        overviewPage: 'Overview Page',
-        topDisplayCount: 'Top Focus Display Count',
+        startPage: 'Start Page',
         moreDisplayCount: 'Activity List Display Count',
         loading: 'Loading...',
 
@@ -253,6 +252,16 @@ export const translations = {
         aiKeyCustom: 'API Key',
         aiModelDoubao: 'Model Endpoint ID',
         aiModelCustom: 'Model Name',
+
+        // History Review
+        history: 'History',
+        calendarView: 'Calendar',
+        noReview: 'No Review Recorded',
+        shareImage: 'Share Card',
+        checkInDays: 'Check-in Days',
+        intention: 'Intention',
+        review: 'Review',
+        noDataDay: 'No activity recorded for this day.',
     },
     zh: {
         dashboard: '概 览',
@@ -373,8 +382,7 @@ export const translations = {
         autoStart: '开机自启动',
         autoStartDesc: '在电脑启动时自动运行 Seedo',
         startPage: '启动页',
-        overviewPage: '概览页',
-        topDisplayCount: '最长专注显示条数',
+        startPage: '启动页',
         moreDisplayCount: '活动清单显示条数',
         loading: '加载中...',
 
@@ -506,6 +514,16 @@ export const translations = {
         aiKeyCustom: 'API 密钥',
         aiModelDoubao: '模型端点 ID',
         aiModelCustom: '模型名称',
+
+        // History Review
+        history: '历 史',
+        calendarView: '日 历',
+        noReview: '暂无复盘记录',
+        shareImage: '生成分享卡片',
+        checkInDays: '打卡天数',
+        intention: '每日意图',
+        review: 'AI 每日复盘',
+        noDataDay: '暂无当日活动数据',
     }
 };
 

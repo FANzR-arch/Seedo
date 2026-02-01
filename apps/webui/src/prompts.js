@@ -58,10 +58,10 @@ export const getDailyReviewSystemPrompt = (lang, timeRange = 'day') => {
 
 ${languageInstruction}
 
-JSON 结构:
+JSON 结构 (必须是合法的 JSON，不要包裹在 markdown 代码块中):
 {
-  "score": <0-100, 整数>,
-  "keywords": <逗号分隔的3-5个标签>,
+  "score": <0-100, 整数, 基于专注时长和深度工作给出的评分>,
+  "keywords": <逗号分隔的3-5个关键标签，如：代码, 摸鱼, 会议>,
   "content": <Markdown 格式的复盘文本，包含上述结构>
 }`;
 };

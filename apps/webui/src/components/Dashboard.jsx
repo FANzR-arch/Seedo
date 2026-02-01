@@ -12,6 +12,8 @@ import {
 } from 'recharts';
 import DailyIntentWidget from './DailyIntentWidget';
 import AppIcon from './ui/AppIcon';
+import CategoryPieChart from './ui/CategoryPieChart';
+import CategoryRadarChart from './ui/CategoryRadarChart';
 import DetailedActivityList from './DetailedActivityList';
 import DatePicker from './ui/DatePicker';
 import { BarChart3, Clock, Users, Globe, TrendingUp, TrendingDown, LayoutGrid, Hourglass, List, Activity } from 'lucide-react';
@@ -51,7 +53,7 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
 
     // 加载显示限制设置
     // 加载显示限制设置 (Backend setting sync temporarily disabled in v2)
-    const [settings] = useState({ general: { topDisplayCount: 5, moreDisplayCount: 10 } });
+    const [settings] = useState({ general: { moreDisplayCount: 10 } });
 
     // [Task 2.1] 详细活动列表模态框控制状态
     const [showDetailedList, setShowDetailedList] = useState(false);
@@ -154,179 +156,8 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
         return cat?.name || catId;
     };
 
-    const radarData = useMemo(() => {
-        const catsMap = stats.categories || {};
-        // 使用自定义分类列表
-        const baseCategories = (categories && categories.length > 0)
-            ? categories
-            : [{ id: 'Unclassified', name: t.unclassified || 'Unclassified' }];
 
-        // 计算最大值，并设置一个基础偏移量（8% 的最大值），防止 0 值导致图案塌陷
-        const rawMax = Math.max(...Object.values(catsMap), 0);
-        const max = Math.max(rawMax, 1);
-        const baseline = max * 0.08;
 
-        return baseCategories.map(cat => {
-            // Use category ID to look up value, but display category NAME
-            // Handle case mismatch (e.g. 'work' in categories vs 'Work' in stats)
-            let value = catsMap[cat.id];
-
-            if (value === undefined && cat.id) {
-                // Try case-insensitive lookup
-                const matchKey = Object.keys(catsMap).find(k => k.toLowerCase() === cat.id.toLowerCase());
-                if (matchKey) {
-                    value = catsMap[matchKey];
-                }
-
-                // Fallback: Try mapping common English aliases to Chinese inputs if any
-                if (value === undefined) {
-                    if ((cat.id === '工作' || cat.name === '工作') && catsMap['Work']) value = catsMap['Work'];
-                    if ((cat.id === '娱乐' || cat.name === '娱乐') && catsMap['Entertainment']) value = catsMap['Entertainment'];
-                    if ((cat.id === '开发' || cat.name === '开发') && catsMap['Dev']) value = catsMap['Dev'];
-                }
-            }
-
-            return {
-                subject: cat.id === 'Unclassified' ? (t.unclassified || cat.name) : cat.name,
-                A: (value || 0) + baseline,
-                fullMark: max + baseline
-            };
-        });
-    }, [stats.categories, categories, t.unclassified]);
-
-    const pieData = useMemo(() => {
-        const catDurations = stats.categories || {};
-        const total = Object.values(catDurations).reduce((a, b) => a + b, 0);
-
-        // Filter out zero values and map to data format
-        const data = Object.entries(catDurations)
-            .filter(([, value]) => value > 0)
-            .map(([id, value]) => {
-                const name = getCategoryName(id);
-                // Use the simplified COLORS map (which might have grayed out non-top-3)
-                // OR use original category colors for the Pie to be more colorful?
-                // Let's stick to the context's COLORS for consistency with the rest of the dashboard
-                const color = COLORS[id] || 'var(--gray-4)';
-                return { name, value, color };
-            })
-            .sort((a, b) => b.value - a.value);
-
-        return data;
-    }, [stats.categories, COLORS, categories, t]);
-
-    // Pie Chart Active State
-    const [activeIndex, setActiveIndex] = useState(-1);
-    const onPieEnter = (_, index) => {
-        setActiveIndex(index);
-    };
-    const onPieLeave = () => {
-        setActiveIndex(-1);
-    };
-
-    // Custom Tooltip Component for Pie Chart
-    // 使用鼠标坐标，紧贴扇区外边缘弹出
-    const CustomPieTooltip = ({ active, payload, coordinate }) => {
-        if (!active || !payload || !payload.length || !coordinate) return null;
-
-        const data = payload[0];
-        const { x: mouseX, y: mouseY } = coordinate;
-
-        // 获取图表容器（第三个 chart-card 是饼图）
-        const chartCard = document.querySelectorAll('.chart-card')[2];
-        if (!chartCard) return null;
-
-        const cardRect = chartCard.getBoundingClientRect();
-
-        // 图表中心坐标 (cx=49%, cy=45%, height=280px)
-        const chartHeight = 280;
-        const chartWidth = cardRect.width;
-        const centerX = chartWidth * 0.49;
-        const centerY = chartHeight * 0.45;
-
-        // 计算鼠标相对于饼图中心的方向
-        const dx = mouseX - centerX;
-        const dy = mouseY - centerY;
-
-        // 判断鼠标在哪个象限（相对于饼图中心）
-        const isRight = dx >= 0;
-        const isBottom = dy >= 0;
-
-        // tooltip 紧贴鼠标位置，根据象限调整锚点使其向外弹出
-        let transformX, transformY;
-
-        if (isRight) {
-            // 尝试向右 (W=140, Gap=15)
-            if (mouseX + 155 > chartWidth) {
-                transformX = 'calc(-100% - 15px)';
-            } else {
-                transformX = '15px';
-            }
-        } else {
-            // 尝试向左
-            if (mouseX - 155 < 0) {
-                transformX = '15px';
-            } else {
-                transformX = 'calc(-100% - 15px)';
-            }
-        }
-
-        if (isBottom) {
-            // 尝试向下 (H=50, Gap=15, ChartH=280)
-            if (mouseY + 65 > 280) {
-                transformY = 'calc(-100% - 15px)';
-            } else {
-                transformY = '15px';
-            }
-        } else {
-            // 尝试向上
-            if (mouseY - 65 < 0) {
-                transformY = '15px';
-            } else {
-                transformY = 'calc(-100% - 15px)';
-            }
-        }
-
-        // Tooltip 样式 - 使用鼠标坐标
-        const tooltipStyle = {
-            position: 'absolute',
-            left: `${mouseX}px`,
-            top: `${mouseY}px`,
-            transform: `translate(${transformX}, ${transformY})`,
-            background: 'var(--bg-secondary)',
-            borderRadius: '8px',
-            border: `2px solid ${UIcolor.基础色.纯黑}`,
-            boxShadow: `4px 4px 0 ${UIcolor.基础色.纯黑}`,
-            padding: '8px 12px',
-            fontWeight: 700,
-            fontSize: '0.9rem',
-            pointerEvents: 'none',
-            zIndex: 1000,
-            whiteSpace: 'nowrap'
-        };
-
-        return (
-            <div style={tooltipStyle}>
-                {data.name} : {formatDuration(Math.floor(data.value / 60))}
-            </div>
-        );
-    };
-
-    const renderActiveShape = (props) => {
-        const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } = props;
-        return (
-            <Sector
-                cx={cx}
-                cy={cy}
-                innerRadius={innerRadius}
-                outerRadius={outerRadius + 8}
-                startAngle={startAngle}
-                endAngle={endAngle}
-                fill={fill}
-                stroke="var(--bg-secondary)"
-                strokeWidth={3}
-            />
-        );
-    };
 
     const handleContextMenu = (e, processName) => {
         e.preventDefault();
@@ -356,17 +187,6 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
         });
     };
 
-    // --- Chart Configuration ---
-    // Pie Chart
-    const pieCx = '49%'; // Horizontal Center
-    const pieCy = '45%'; // Vertical Center (Slightly lowered to visual center)
-    const pieInnerRadius = 55; // Size of hole
-    const pieOuterRadius = 110; // Overall size
-
-    // Radar Chart
-    const radarCx = '51%';
-    const radarCy = '45%';
-    const radarRadius = '75%'; // Use percentage for responsive scaling
 
     return (
         <div className="dashboard-grid" onClick={() => setContextMenu && setContextMenu(null)}>
@@ -642,126 +462,26 @@ const Dashboard = ({ stats, timeRange, setTimeRange, t, lang, categories, onSetC
                 <div className="chart-card" style={{ height: '350px', position: 'relative' }}>
                     <h4>{t.energyRadar}</h4>
                     <ResponsiveContainer width="100%" height={280}>
-                        <RadarChart outerRadius={radarRadius} cx={radarCx} cy={radarCy} data={radarData}>
-                            {/* 强化网格线：主网格实线 + 次网格虚线感 */}
-                            <PolarGrid stroke="var(--text-main)" strokeWidth={1} opacity={0.1} gridType="polygon" />
-                            <PolarGrid stroke="var(--text-main)" strokeWidth={0.5} opacity={0.05} gridType="circle" />
-
-                            {/* 坐标轴文字：极致清晰的黑体 */}
-                            <PolarAngleAxis
-                                dataKey="subject"
-                                tick={{ fill: 'var(--text-main)', fontSize: 10, fontWeight: 900, letterSpacing: '0.02em' }}
-                            />
-
-                            <PolarRadiusAxis
-                                angle={90}
-                                domain={[0, 'auto']}
-                                tick={false}
-                                axisLine={{ stroke: 'var(--text-main)', strokeOpacity: 0.1, strokeWidth: 1 }}
-                            />
-
-                            {/* 背景外廓：虚线描边，代表“潜力”或“基准” */}
-                            <Radar
-                                name="Reference"
-                                dataKey="fullMark"
-                                stroke="var(--text-main)"
-                                strokeWidth={1}
-                                strokeDasharray="4 4"
-                                fill="var(--text-main)"
-                                fillOpacity={0.02}
-                                isAnimationActive={false}
-                            />
-
-                            {/* 主数据：半透明蒂芙尼绿 + 锐利外黑框 */}
-                            <Radar
-                                name="Actual"
-                                dataKey="A"
-                                stroke="none"
-                                fill="var(--color-mint)"
-                                fillOpacity={0.65}
-                                isAnimationActive={!isResizing}
-                                animationDuration={300}
-                                animationEasing="ease-out"
-                            />
-                        </RadarChart>
+                        <CategoryRadarChart
+                            stats={stats}
+                            categories={categories}
+                            t={t}
+                            isResizing={isResizing}
+                        />
                     </ResponsiveContainer>
                 </div>
 
                 {/* Chart 3: Pie Chart (New) */}
                 <div className="chart-card" style={{ height: '350px', position: 'relative' }}>
                     <h4>{t.pieChart || 'Distribution'}</h4>
-                    <ResponsiveContainer width="100%" height={280}>
-                        <PieChart>
-                            <Pie
-                                data={pieData}
-                                cx={pieCx}
-                                cy={pieCy}
-                                innerRadius={pieInnerRadius}
-                                outerRadius={pieOuterRadius}
-                                dataKey="value"
-                                stroke="var(--bg-secondary)"
-                                strokeWidth={3}
-                                activeIndex={activeIndex}
-                                activeShape={renderActiveShape}
-                                onMouseEnter={onPieEnter}
-                                onMouseLeave={onPieLeave}
-                                isAnimationActive={!isResizing}
-                                animationBegin={0}
-                                animationDuration={300}
-                                animationEasing="ease-out"
-                            >
-                                {pieData.map((entry, index) => (
-                                    <Cell
-                                        key={`cell-${index}`}
-                                        fill={entry.fill || entry.color}
-                                        style={{ transition: 'opacity 0.3s' }}
-                                    />
-                                ))}
-                            </Pie>
-                            <Tooltip content={<CustomPieTooltip />} />
-                            {/* Center Text */}
-                            <text x={pieCx} y={pieCy} textAnchor="middle" dominantBaseline="middle">
-                                {(() => {
-                                    const totalSeconds = activeIndex !== -1 && pieData[activeIndex]
-                                        ? pieData[activeIndex].value
-                                        : stats.total;
-                                    const totalMinutes = Math.floor(totalSeconds / 60);
-                                    const hours = Math.floor(totalMinutes / 60);
-                                    const minutes = totalMinutes % 60;
-
-                                    if (hours > 0) {
-                                        return (
-                                            <>
-                                                <tspan x={pieCx} dy="-8" fontSize="18" fontWeight="900" fill="var(--text-main)" fontFamily="var(--font-heading)">
-                                                    {hours}h {minutes}m
-                                                </tspan>
-                                                <tspan x={pieCx} dy="22" fontSize="11" fontWeight="700" fill="var(--text-dim)">
-                                                    {activeIndex !== -1 && pieData[activeIndex]
-                                                        ? pieData[activeIndex].name
-                                                        : (t.total || 'Total')
-                                                    }
-                                                </tspan>
-                                            </>
-                                        );
-                                    } else {
-                                        return (
-                                            <>
-                                                <tspan x={pieCx} dy="-10" fontSize="24" fontWeight="900" fill="var(--text-main)" fontFamily="var(--font-heading)">
-                                                    {minutes}
-                                                </tspan>
-                                                <tspan x={pieCx} dy="25" fontSize="12" fontWeight="700" fill="var(--text-dim)">
-                                                    {activeIndex !== -1 && pieData[activeIndex]
-                                                        ? pieData[activeIndex].name
-                                                        : (t.minutes || 'min')
-                                                    }
-                                                </tspan>
-                                            </>
-                                        );
-                                    }
-                                })()}
-                            </text>
-                        </PieChart>
-                    </ResponsiveContainer>
+                    <div style={{ height: '280px' }}>
+                        <CategoryPieChart
+                            stats={stats}
+                            categories={categories}
+                            t={t}
+                            lang={lang}
+                        />
+                    </div>
                 </div>
             </div>
 

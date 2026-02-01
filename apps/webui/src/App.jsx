@@ -5,10 +5,11 @@
 [DECISION]：状态上抬至 App 层以维持 Dashboard 与侧边栏的联动同步；采用传统的 Tab 切换架构确保低配机器上的渲染流畅度。
 */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Activity, Settings as SettingsIcon, BarChart3, Moon, Sun, Languages, Leaf, Minus, Square, X, Database, Download, Upload, LayoutGrid, PieChart, PauseCircle } from 'lucide-react';
+import { Activity, Settings as SettingsIcon, BarChart3, Moon, Sun, Languages, Leaf, Minus, Square, X, Database, Download, Upload, LayoutGrid, PieChart, PauseCircle, History } from 'lucide-react';
 import { translations } from './locales';
 import Dashboard from './components/Dashboard';
 import Statistics from './components/Statistics';
+import HistoryPage from './components/HistoryPage';
 import CategoryManager from './components/CategoryManager';
 import Settings from './components/Settings';
 import OfflineTagManager from './components/OfflineTagManager';
@@ -270,6 +271,9 @@ function App() {
                     <button className={activeTab === 'categories' ? 'active' : ''} onClick={() => setActiveTab('categories')}>
                         <LayoutGrid size={24} />
                     </button>
+                    <button className={activeTab === 'history' ? 'active' : ''} onClick={() => setActiveTab('history')}>
+                        <History size={24} />
+                    </button>
                     <button className={activeTab === 'offline' ? 'active' : ''} onClick={() => setActiveTab('offline')}>
                         <PauseCircle size={24} />
                     </button>
@@ -335,11 +339,13 @@ function App() {
                                     <div className="view-title-group" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                                         {activeTab === 'statistics' && <PieChart size={28} strokeWidth={2.5} />}
                                         {activeTab === 'categories' && <LayoutGrid size={28} strokeWidth={2.5} />}
+                                        {activeTab === 'history' && <History size={28} strokeWidth={2.5} />}
                                         {activeTab === 'offline' && <PauseCircle size={28} strokeWidth={2.5} />}
                                         {activeTab === 'settings' && <SettingsIcon size={28} strokeWidth={2.5} />}
                                         <h1 style={{ margin: 0, fontSize: '1.8rem', fontWeight: 700, lineHeight: 1 }}>
                                             {activeTab === 'statistics' && t.statistics}
                                             {activeTab === 'categories' && t.categories}
+                                            {activeTab === 'history' && (t.history || 'History')}
                                             {activeTab === 'offline' && (t.offlineActivities || 'Offline Activities')}
                                             {activeTab === 'settings' && t.settings}
                                         </h1>
@@ -402,6 +408,10 @@ function App() {
                                     setHeatmapMode={setTimeRange}
                                     statsDate={statsDate}
                                 />
+                            )}
+
+                            {activeTab === 'history' && (
+                                <HistoryPage t={t} lang={lang} categories={customCategories} />
                             )}
 
                             {activeTab === 'categories' && (

@@ -408,6 +408,27 @@ export const tauriAPI = {
         } catch (err) {
             console.error('[Tauri] close error:', err);
         }
+    },
+
+    // History Review
+    getDailyReviewComposite: async (date) => {
+        try {
+            const result = await invoke('get_daily_review_composite', { date });
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_daily_review_composite error:', err);
+            return null;
+        }
+    },
+
+    getMonthlyReviewStats: async (year, month) => {
+        try {
+            const result = await invoke('get_monthly_review_stats', { year, month });
+            return result;
+        } catch (err) {
+            console.error('[Tauri] get_monthly_review_stats error:', err);
+            return [];
+        }
     }
 };
 

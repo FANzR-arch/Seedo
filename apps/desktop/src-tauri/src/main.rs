@@ -359,6 +359,26 @@ fn get_offline_activities(state: State<AppState>, date: String) -> Result<Vec<se
     }
 }
 
+#[tauri::command]
+fn get_daily_review_composite(state: State<AppState>, date: String) -> Result<serde_json::Value, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.get_daily_review_composite(&date).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
+#[tauri::command]
+fn get_monthly_review_stats(state: State<AppState>, year: i32, month: i32) -> Result<Vec<serde_json::Value>, String> {
+    let db = state.db.lock().unwrap();
+    if let Some(manager) = db.as_ref() {
+        manager.get_monthly_review_stats(year, month).map_err(|e| e.to_string())
+    } else {
+        Err("DB not initialized".to_string())
+    }
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState { db: Arc::new(Mutex::new(None)) })
@@ -462,6 +482,10 @@ fn main() {
             get_offline_activities,
             delete_offline_activity,
             update_offline_activity,
+
+            // History Review (v1.1.0)
+            get_daily_review_composite,
+            get_monthly_review_stats,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

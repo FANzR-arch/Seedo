@@ -41,22 +41,8 @@ const GeneralSettings = ({ settings, saveSettings, handleAutoStartToggle, t }) =
                         <option value="stats">{t.statistics}</option>
                     </select>
                 </div>
-            </div>
 
-            {/* Overview Settings */}
-            <div className="brutalist-card" style={{ padding: '24px' }}>
-                <h3 style={{ marginBottom: '16px', fontWeight: 800 }}>{t.overviewPage}</h3>
-                <div style={{ marginBottom: '16px' }}>
-                    <label className="settings-label">{t.topDisplayCount}</label>
-                    <input
-                        type="number"
-                        min="1"
-                        max="5"
-                        value={settings.general.topDisplayCount}
-                        onChange={(e) => saveSettings({ ...settings, general: { ...settings.general, topDisplayCount: parseInt(e.target.value) } })}
-                        className="settings-input"
-                    />
-                </div>
+                {/* Activity List Display Count */}
                 <div>
                     <label className="settings-label">{t.moreDisplayCount}</label>
                     <input
