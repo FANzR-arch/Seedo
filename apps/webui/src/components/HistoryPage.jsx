@@ -61,15 +61,21 @@ function HistoryPage({ t, lang, categories }) {
                         <DayPickerGrid
                             date={selectedDate}
                             setDate={setSelectedDate}
-                            renderDay={({ day, viewYear, viewMonth, isSelected }) => {
-                                const stats = getDayStatsForView(viewYear, viewMonth, day);
+                            renderDay={({ day, viewYear, viewMonth, isSelected, isCurrentMonth, dateObj }) => {
+                                // For current month, we use the view params. For padding days, we use the dateObj if needed,
+                                // but our stats matching logic relies on 'monthlyStats' which is fetched for the CURRENT view month.
+                                // So we effectively only show stats for the current month's days to avoid mismatch.
+                                const stats = isCurrentMonth ? getDayStatsForView(viewYear, viewMonth, day) : null;
+
                                 return (
-                                    <div className={`custom-day-cell ${isSelected ? 'selected' : ''}`}>
+                                    <div className={`custom-day-cell ${isSelected ? 'selected' : ''} ${!isCurrentMonth ? 'off-month' : ''}`}>
                                         <span className="day-num">{day}</span>
-                                        <div className="indicators">
-                                            {stats?.has_activity && <div className="dot activity"></div>}
-                                            {stats?.has_summary && <div className="dot review">🌱</div>}
-                                        </div>
+                                        {isCurrentMonth && (
+                                            <div className="indicators">
+                                                {stats?.has_activity && <div className="dot activity"></div>}
+                                                {stats?.has_summary && <div className="dot review">🌱</div>}
+                                            </div>
+                                        )}
                                     </div>
                                 );
                             }}
@@ -189,7 +195,7 @@ function HistoryPage({ t, lang, categories }) {
                 .custom-day-cell {
                     min-height: 54px;
                     width: 100%;
-                    border: 2px solid ${UIcolor.基础色.纯黑};
+                    border: 1.5px solid ${UIcolor.基础色.纯黑}; /* Narrower border */
                     background: var(--bg-tertiary);
                     display: flex;
                     flex-direction: column;
@@ -202,6 +208,19 @@ function HistoryPage({ t, lang, categories }) {
                 }
                 .custom-day-cell:hover { background: var(--bg-secondary); }
                 .custom-day-cell.selected { background: var(--accent-primary); }
+                
+                /* Off-month styling */
+                .custom-day-cell.off-month {
+                    border: 1px solid transparent;
+                    background: transparent;
+                    color: var(--text-dim);
+                    opacity: 0.5;
+                }
+                .custom-day-cell.off-month:hover { 
+                    background: rgba(0,0,0,0.03); 
+                    border-color: rgba(0,0,0,0.05);
+                }
+
                 .day-num { font-size: 0.85rem; font-weight: 800; border-bottom: 1px solid rgba(0,0,0,0.05); width: 100%; text-align: center; padding-bottom: 2px; }
                 .indicators { 
                     display: flex; 
@@ -213,7 +232,15 @@ function HistoryPage({ t, lang, categories }) {
                 }
                 .dot { width: 6px; height: 6px; border-radius: 50%; }
                 .dot.activity { background: var(--color-mint); border: 1px solid ${UIcolor.基础色.纯黑}; }
-                .dot.review { font-size: 14px; line-height: 1; }
+                
+                /* Optimized Emoji Position */
+                .dot.review { 
+                    font-size: 14px; 
+                    line-height: 1;
+                    position: absolute;
+                    bottom: 2px;
+                    right: 3px;
+                }
 
                 .calendar-status-legend {
                     margin-top: 12px; display: flex; gap: 12px; padding-top: 12px; border-top: 1px solid var(--gray-7);

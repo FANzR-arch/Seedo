@@ -14,14 +14,28 @@ const DayPickerGrid = ({ date, setDate, renderDay }) => {
 
     const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
     const firstDayOfMonth = new Date(viewYear, viewMonth, 1).getDay();
+    
+    const prevMonthLastDate = new Date(viewYear, viewMonth, 0).getDate();
+
     const days = [];
 
-    // Grid starts from Sunday=0, Seedo v2 handles it as is or could be offset
+    // Previous Month Days (Padding)
     for (let i = 0; i < firstDayOfMonth; i++) {
-        days.push(null);
+        const dayNum = prevMonthLastDate - firstDayOfMonth + 1 + i;
+        days.push({
+            val: dayNum,
+            isCurrentMonth: false,
+            dateObj: new Date(viewYear, viewMonth - 1, dayNum)
+        });
     }
+
+    // Current Month Days
     for (let i = 1; i <= daysInMonth; i++) {
-        days.push(i);
+        days.push({
+            val: i,
+            isCurrentMonth: true,
+            dateObj: new Date(viewYear, viewMonth, i)
+        });
     }
 
     const changeMonth = (offset) => {
@@ -41,13 +55,23 @@ const DayPickerGrid = ({ date, setDate, renderDay }) => {
                     <div key={d} style={{ textAlign: 'center', fontWeight: 800, fontSize: '0.75rem', color: 'var(--text-dim)', paddingBottom: '4px' }}>{d}</div>
                 ))}
 
-                {days.map((day, idx) => {
-                    const isSelected = day && date.getDate() === day && date.getMonth() === viewMonth && date.getFullYear() === viewYear;
+                {days.map((dayItem, idx) => {
+                    // Compare dates ignoring time
+                    const isSelected = date.getDate() === dayItem.dateObj.getDate() && 
+                                     date.getMonth() === dayItem.dateObj.getMonth() && 
+                                     date.getFullYear() === dayItem.dateObj.getFullYear();
 
                     if (renderDay) {
                         return (
-                            <div key={idx} onClick={() => day && setDate(new Date(viewYear, viewMonth, day))}>
-                                {renderDay({ day, viewYear, viewMonth, isSelected })}
+                            <div key={idx} onClick={() => setDate(dayItem.dateObj)}>
+                                {renderDay({ 
+                                    day: dayItem.val, 
+                                    viewYear, 
+                                    viewMonth, 
+                                    isSelected,
+                                    isCurrentMonth: dayItem.isCurrentMonth,
+                                    dateObj: dayItem.dateObj
+                                })}
                             </div>
                         );
                     }
@@ -55,21 +79,20 @@ const DayPickerGrid = ({ date, setDate, renderDay }) => {
                     return (
                         <button
                             key={idx}
-                            disabled={!day}
-                            onClick={() => day && setDate(new Date(viewYear, viewMonth, day))}
+                            onClick={() => setDate(dayItem.dateObj)}
                             style={{
                                 aspectRation: '1',
                                 padding: '8px 0',
                                 border: `2px solid ${UIcolor.基础色.纯黑}`,
                                 background: isSelected ? 'var(--accent-primary)' : 'var(--bg-tertiary)',
-                                color: isSelected ? 'var(--color-black)' : 'var(--text-main)',
-                                cursor: day ? 'pointer' : 'default',
+                                color: isSelected ? 'var(--color-black)' : (dayItem.isCurrentMonth ? 'var(--text-main)' : 'var(--text-dim)'),
+                                cursor: 'pointer',
                                 fontWeight: 800,
-                                opacity: day ? 1 : 0,
+                                opacity: dayItem.isCurrentMonth ? 1 : 0.6,
                                 transition: 'all 0.1s'
                             }}
                         >
-                            {day || ''}
+                            {dayItem.val}
                         </button>
                     );
                 })}

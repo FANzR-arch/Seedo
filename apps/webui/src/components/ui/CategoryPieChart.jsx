@@ -49,26 +49,18 @@ const CategoryPieChart = ({ stats, categories, t, lang }) => {
         );
     };
 
-    const CustomTooltip = ({ active, payload, coordinate }) => {
-        if (!active || !payload || !payload.length || !coordinate) return null;
+    const CustomTooltip = ({ active, payload }) => {
+        if (!active || !payload || !payload.length) return null;
         const data = payload[0];
-        const { x: mouseX, y: mouseY } = coordinate;
 
         return (
             <div style={{
-                position: 'fixed',
-                left: `${mouseX}px`,
-                top: `${mouseY}px`,
-                transform: 'translate(15px, 15px)',
                 background: 'var(--bg-secondary)',
                 borderRadius: '0px',
                 border: `2px solid ${UIcolor.基础色.纯黑}`,
-                boxShadow: `4px 4px 0 ${UIcolor.基础色.纯黑}`,
                 padding: '8px 12px',
                 fontWeight: 800,
                 fontSize: '0.85rem',
-                zIndex: 9999,
-                pointerEvents: 'none',
                 whiteSpace: 'nowrap'
             }}>
                 {data.name} : {Math.floor(data.value / 3600)}h {Math.floor((data.value % 3600) / 60)}m
