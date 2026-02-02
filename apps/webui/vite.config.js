@@ -3,15 +3,15 @@
 [OUTPUT] ：Build Configuration for Electron + React
 [POS]    ：构建配置中心，定义开发服务器与打包规则
 */
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
-  base: './',
+  base: "./",
   build: {
-    outDir: 'dist',
+    outDir: "dist",
     emptyOutDir: true,
   },
   server: {
@@ -19,6 +19,6 @@ export default defineConfig({
     strictPort: true,
   },
   resolve: {
-    dedupe: ['react', 'react-dom'],
-  }
-})
+    dedupe: ["react", "react-dom"],
+  },
+});

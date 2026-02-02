@@ -4,151 +4,172 @@
 [POS]    ：Dashboard、统计页的可视化列表元素
 [DECISION]：四级fallback: 0.自定义分类Logo 1.本地提取 2.网络图标库 3.首字母
 */
-import React, { useState, useEffect, memo } from 'react';
-import iconMap from '../../assets/icon_map.json';
-import { UIcolor } from '../../UIcolor';
-
+import React, { useState, useEffect, memo } from "react";
+import iconMap from "../../assets/icon_map.json";
+import { UIcolor } from "../../UIcolor";
 
 const iconCache = new Map(); // Global cache for base64 icons
 
-const AppIcon = memo(({ processName, path, category, colors, categories, size = 24 }) => {
+const AppIcon = memo(
+  ({ processName, path, category, colors, categories, size = 24 }) => {
     const [iconSrc, setIconSrc] = useState(null);
     const [useNetworkIcon, setUseNetworkIcon] = useState(false);
     const [imageError, setImageError] = useState(false);
 
     // Reset error state when processName changes
     useEffect(() => {
-        setImageError(false);
-        setIconSrc(null);
-        setUseNetworkIcon(false);
+      setImageError(false);
+      setIconSrc(null);
+      setUseNetworkIcon(false);
     }, [processName, category]);
 
     // Check for custom category icon
-    const customCategoryIcon = categories && categories.find(c => c.id === category)?.iconImage;
+    const customCategoryIcon =
+      categories && categories.find((c) => c.id === category)?.iconImage;
 
     useEffect(() => {
-        const loadIcon = async () => {
-            if (!processName) return;
-            // Reset states
-            setImageError(false);
+      const loadIcon = async () => {
+        if (!processName) return;
+        // Reset states
+        setImageError(false);
 
-            // 1. 从 Tauri API 获取本地图标 (Base64)
-            // 只有当 path 存在且看起来像完整路径时才尝试
-            if (path && (path.includes('\\') || path.includes('/'))) {
-                try {
-                    // Check Cache First
-                    if (iconCache.has(path)) {
-                        const cachedIcon = iconCache.get(path);
-                        if (cachedIcon) { // 只使用成功缓存的图标
-                            setIconSrc(cachedIcon);
-                            setUseNetworkIcon(false);
-                            return;
-                        }
-                    }
-
-                    const api = window.tauriAPI;
-                    if (api && api.getAppIcon) {
-                        const base64Icon = await api.getAppIcon(path);
-                        if (base64Icon) {
-                            iconCache.set(path, base64Icon); // Cache it
-                            setIconSrc(base64Icon);
-                            setUseNetworkIcon(false);
-                            return;
-                        }
-                    }
-                } catch (e) {
-                    console.warn('Local icon fetch failed for path:', path, e);
-                    // 不缓存失败结果，继续尝试其他方法
-                }
-            }
-
-            // 2. 查找网络图标库映射
-            const normalizedName = processName.toLowerCase().replace(/\.exe$/i, '');
-            if (iconMap[normalizedName]) {
-                setIconSrc(iconMap[normalizedName]);
-                setUseNetworkIcon(true);
+        // 1. 从 Tauri API 获取本地图标 (Base64)
+        // 只有当 path 存在且看起来像完整路径时才尝试
+        if (path && (path.includes("\\") || path.includes("/"))) {
+          try {
+            // Check Cache First
+            if (iconCache.has(path)) {
+              const cachedIcon = iconCache.get(path);
+              if (cachedIcon) {
+                // 只使用成功缓存的图标
+                setIconSrc(cachedIcon);
+                setUseNetworkIcon(false);
                 return;
+              }
             }
 
-            // 3. 网站 Favicon (DuckDuckGo Service)
-            // 如果 processName 看起来像域名 (有 . 且没空格 且没 .exe) 或者是已知的 Web App
-            if (!path && processName.includes('.') && !processName.includes(' ') && !processName.endsWith('.exe')) {
-                // Remove www. if exists (though backend should handle it)
-                const domain = processName.replace(/^www\./, '');
-                // Use a high-quality favicon service
-                setIconSrc(`https://icons.duckduckgo.com/ip3/${domain}.ico`);
-                setUseNetworkIcon(true);
+            const api = window.tauriAPI;
+            if (api && api.getAppIcon) {
+              const base64Icon = await api.getAppIcon(path);
+              if (base64Icon) {
+                iconCache.set(path, base64Icon); // Cache it
+                setIconSrc(base64Icon);
+                setUseNetworkIcon(false);
                 return;
+              }
             }
+          } catch (e) {
+            console.warn("Local icon fetch failed for path:", path, e);
+            // 不缓存失败结果，继续尝试其他方法
+          }
+        }
 
-            // 4. 最终回退：设为空
-            setIconSrc(null);
-            setUseNetworkIcon(false);
-        };
+        // 2. 查找网络图标库映射
+        const normalizedName = processName.toLowerCase().replace(/\.exe$/i, "");
+        if (iconMap[normalizedName]) {
+          setIconSrc(iconMap[normalizedName]);
+          setUseNetworkIcon(true);
+          return;
+        }
 
-        loadIcon();
+        // 3. 网站 Favicon (DuckDuckGo Service)
+        // 如果 processName 看起来像域名 (有 . 且没空格 且没 .exe) 或者是已知的 Web App
+        if (
+          !path &&
+          processName.includes(".") &&
+          !processName.includes(" ") &&
+          !processName.endsWith(".exe")
+        ) {
+          // Remove www. if exists (though backend should handle it)
+          const domain = processName.replace(/^www\./, "");
+          // Use a high-quality favicon service
+          setIconSrc(`https://icons.duckduckgo.com/ip3/${domain}.ico`);
+          setUseNetworkIcon(true);
+          return;
+        }
+
+        // 4. 最终回退：设为空
+        setIconSrc(null);
+        setUseNetworkIcon(false);
+      };
+
+      loadIcon();
     }, [processName, path]);
 
     // Render Logic
 
     // Fallback 0: 如果没有 App 图标但有自定义分类图标，显示分类图标
     if (customCategoryIcon && !iconSrc && !useNetworkIcon && !imageError) {
-        return (
-            <div className="app-icon" style={{
-                width: size, height: size, flexShrink: 0,
-                background: 'transparent',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                overflow: 'hidden',
-                borderRadius: '0px' // Sharp corners
-            }}>
-                <img
-                    src={customCategoryIcon}
-                    alt={category}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    onError={() => setImageError(true)}
-                />
-            </div>
-        );
+      return (
+        <div
+          className="app-icon"
+          style={{
+            width: size,
+            height: size,
+            flexShrink: 0,
+            background: "transparent",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            overflow: "hidden",
+            borderRadius: "0px", // Sharp corners
+          }}
+        >
+          <img
+            src={customCategoryIcon}
+            alt={category}
+            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            onError={() => setImageError(true)}
+          />
+        </div>
+      );
     }
 
     // Normal: 显示 App 图标
     if (iconSrc && !imageError) {
-        return (
-            <div className="app-icon-frame" style={{ width: size, height: size, flexShrink: 0 }}>
-                <img
-                    src={iconSrc}
-                    alt={processName}
-                    style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                    onError={() => {
-                        if (useNetworkIcon) {
-                            setImageError(true);
-                        } else {
-                            setImageError(true);
-                        }
-                    }}
-                />
-            </div>
-        );
+      return (
+        <div
+          className="app-icon-frame"
+          style={{ width: size, height: size, flexShrink: 0 }}
+        >
+          <img
+            src={iconSrc}
+            alt={processName}
+            style={{ width: "100%", height: "100%", objectFit: "contain" }}
+            onError={() => {
+              if (useNetworkIcon) {
+                setImageError(true);
+              } else {
+                setImageError(true);
+              }
+            }}
+          />
+        </div>
+      );
     }
 
     // Fallback: 首字母
     return (
-        <div className="app-icon-frame" style={{
-            width: size,
-            height: size,
-            flexShrink: 0,
-            background: (colors && colors[category]) || '#b7b7a4',
-            color: UIcolor.基础色.纯黑,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: `${size * 0.5}px`, // Dynamic font size
-            fontWeight: 800,
-            borderRadius: '0px'
-        }}>
-            {processName ? processName.substring(0, 1).toUpperCase() : '?'}
-        </div>
+      <div
+        className="app-icon-frame"
+        style={{
+          width: size,
+          height: size,
+          flexShrink: 0,
+          background: (colors && colors[category]) || "#b7b7a4",
+          color: UIcolor.基础色.纯黑,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          fontSize: `${size * 0.5}px`, // Dynamic font size
+          fontWeight: 800,
+          borderRadius: "0px",
+        }}
+      >
+        {processName ? processName.substring(0, 1).toUpperCase() : "?"}
+      </div>
     );
-});
+  },
+);
 
 export default AppIcon;

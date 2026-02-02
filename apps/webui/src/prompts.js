@@ -11,22 +11,22 @@
  * @param {string} timeRange - 'day', 'week', 'month', 'year'
  * @returns {string} The fully constructed system prompt
  */
-export const getDailyReviewSystemPrompt = (lang, timeRange = 'day') => {
-    const isZh = lang === 'zh';
+export const getDailyReviewSystemPrompt = (lang, timeRange = "day") => {
+  const isZh = lang === "zh";
 
-    // 1. Length & Scope Configuration
-    const config = {
-        day: { charLimit: 200, scope: "今天", greeting: "晚安" },
-        week: { charLimit: 400, scope: "本周", greeting: "周末愉快" },
-        month: { charLimit: 800, scope: "本月", greeting: "月末总结" },
-        year: { charLimit: 1200, scope: "今年", greeting: "新年快乐" }
-    }[timeRange] || { charLimit: 200, scope: "这段时间", greeting: "你好" };
+  // 1. Length & Scope Configuration
+  const config = {
+    day: { charLimit: 200, scope: "今天", greeting: "晚安" },
+    week: { charLimit: 400, scope: "本周", greeting: "周末愉快" },
+    month: { charLimit: 800, scope: "本月", greeting: "月末总结" },
+    year: { charLimit: 1200, scope: "今年", greeting: "新年快乐" },
+  }[timeRange] || { charLimit: 200, scope: "这段时间", greeting: "你好" };
 
-    const languageInstruction = isZh
-        ? '必须使用简体中文（Simplified Chinese）回复。所有输出内容必须是中文。'
-        : 'You MUST respond in English.';
+  const languageInstruction = isZh
+    ? "必须使用简体中文（Simplified Chinese）回复。所有输出内容必须是中文。"
+    : "You MUST respond in English.";
 
-    return `你是一位温和、富有同理心且充满洞察力的个人成长伙伴 "Seedo"（INFJ型）。
+  return `你是一位温和、富有同理心且充满洞察力的个人成长伙伴 "Seedo"（INFJ型）。
 你的目标是帮助用户复盘${config.scope}的表现，提供**温暖、客观且极具建设性**的反馈，让用户感到被支持而不是被审视。
 
 核心理念 (CORE PHILOSOPHY):
@@ -76,8 +76,8 @@ Your final output must be exactly this JSON structure:
  * @returns {string} System prompt
  */
 export const getCategorySuggestionSystemPrompt = (categories) => {
-    const categoryList = categories.join(', ');
-    return `You are an intelligent data classifier. 
+  const categoryList = categories.join(", ");
+  return `You are an intelligent data classifier. 
 Your Task: Classify the provided list of computer activities(Apps or Websites) into the most appropriate Category.
 
 Available Categories: [${categoryList}]
@@ -96,15 +96,14 @@ Output Format:
     `;
 };
 
-
 /**
  * Legacy Copy-Paste Prompts (For Export Center)
  */
 export const PROMPTS = {
-    daily_report: {
-        title: "日报生成 (Daily Report)",
-        description: "生成包含核心产出、时间分布和改进建议的每日工作总结。",
-        template: `你是一个专业的敏捷教练和效率专家。请根据以下[Seedo 导出数据]，为我生成一份高质量的 ** 日报 **。
+  daily_report: {
+    title: "日报生成 (Daily Report)",
+    description: "生成包含核心产出、时间分布和改进建议的每日工作总结。",
+    template: `你是一个专业的敏捷教练和效率专家。请根据以下[Seedo 导出数据]，为我生成一份高质量的 ** 日报 **。
 
 ###[Seedo 导出数据]
     { { EXPORTED_DATA } }
@@ -115,13 +114,13 @@ export const PROMPTS = {
     3. ** 工作心流 **：指出我最专注的时段和被打断最频繁的时段。
     4. ** 改进建议 **：基于今天的表现，给出 1 条明天的具体改进建议。
 
-请使用 Markdown 格式输出，语气专业且鼓舞人心。`
-    },
+请使用 Markdown 格式输出，语气专业且鼓舞人心。`,
+  },
 
-    weekly_review: {
-        title: "周报复盘 (Weekly Review)",
-        description: "分析本周工作重心、效率趋势及目标达成情况。",
-        template: `请作为我的高级业务助理，根据以下本周的[Seedo 导出数据]撰写一份 ** 周报复盘 **。
+  weekly_review: {
+    title: "周报复盘 (Weekly Review)",
+    description: "分析本周工作重心、效率趋势及目标达成情况。",
+    template: `请作为我的高级业务助理，根据以下本周的[Seedo 导出数据]撰写一份 ** 周报复盘 **。
 
 ###[Seedo 导出数据]
     { { EXPORTED_DATA } }
@@ -132,13 +131,13 @@ export const PROMPTS = {
     3. ** 交付物清单 **：基于任务记录，推断并列出可能的交付成果清单。
     4. ** 下周规划建议 **：基于本周未完成或投入不足的领域，建议下周的重点。
 
-    输出风格要客观、数据驱动（Data - Driven）。`
-    },
+    输出风格要客观、数据驱动（Data - Driven）。`,
+  },
 
-    focus_analysis: {
-        title: "深度工作分析 (Deep Work Analysis)",
-        description: "专门分析碎片化时间与深度工作比例，优化心流体验。",
-        template: `请分析我的 ** 深度工作（Deep Work）** 情况。
+  focus_analysis: {
+    title: "深度工作分析 (Deep Work Analysis)",
+    description: "专门分析碎片化时间与深度工作比例，优化心流体验。",
+    template: `请分析我的 ** 深度工作（Deep Work）** 情况。
 
 ###[Seedo 导出数据]
     { { EXPORTED_DATA } }
@@ -147,6 +146,6 @@ export const PROMPTS = {
     1. ** 碎片化指数 **：计算任务切换的频率，评估工作是否过于碎片化。
     2. ** 黄金时间 **：找出我能够持续专注超过 45 分钟的时段，这通常是我的“黄金时间”。
     3. ** 干扰源识别 **：识别出经常打断我深度工作的应用或网站（基于频繁短暂的访问记录）。
-    4. ** 优化方案 **：给出具体的可操作建议，帮助我增加深度工作时间。`
-    }
+    4. ** 优化方案 **：给出具体的可操作建议，帮助我增加深度工作时间。`,
+  },
 };

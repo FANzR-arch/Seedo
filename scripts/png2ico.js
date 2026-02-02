@@ -1,11 +1,11 @@
-const fs = require('fs');
+const fs = require("fs");
 
 const pngPath = process.argv[2];
 const icoPath = process.argv[3];
 
 if (!pngPath || !icoPath) {
-    console.error('Usage: node png2ico.js <input.png> <output.ico>');
-    process.exit(1);
+  console.error("Usage: node png2ico.js <input.png> <output.ico>");
+  process.exit(1);
 }
 
 const pngData = fs.readFileSync(pngPath);

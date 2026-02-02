@@ -4,175 +4,227 @@
 [POS]    ：App.jsx 的 HistoryPage 视图，展示历史数据与 AI 复盘内容
 [DECISION]：使用共享组件（DayPickerGrid, CategoryPieChart, CategoryRadarChart）确保与 Dashboard 的视觉一致性；采用左右双栏布局优化信息密度
 */
-import React, { useState, useEffect } from 'react';
-import { Share2, Award, Quote, Zap, List } from 'lucide-react';
-import { tauriAPI } from '../tauriAPI';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import DayPickerGrid from './ui/DayPickerGrid';
-import CategoryPieChart from './ui/CategoryPieChart';
-import CategoryRadarChart from './ui/CategoryRadarChart';
-import { UIcolor } from '../UIcolor';
+import React, { useState, useEffect } from "react";
+import { Share2, Award, Quote, Zap, List } from "lucide-react";
+import { tauriAPI } from "../tauriAPI";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import DayPickerGrid from "./ui/DayPickerGrid";
+import CategoryPieChart from "./ui/CategoryPieChart";
+import CategoryRadarChart from "./ui/CategoryRadarChart";
+import { UIcolor } from "../UIcolor";
 
 function HistoryPage({ t, lang, categories }) {
-    const [selectedDate, setSelectedDate] = useState(new Date());
-    const [monthlyStats, setMonthlyStats] = useState([]);
-    const [dailyReview, setDailyReview] = useState(null);
-    const [dailyStats, setDailyStats] = useState(null);
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [monthlyStats, setMonthlyStats] = useState([]);
+  const [dailyReview, setDailyReview] = useState(null);
+  const [dailyStats, setDailyStats] = useState(null);
 
-    useEffect(() => {
-        const fetchMonthly = async () => {
-            const now = selectedDate || new Date();
-            const stats = await tauriAPI.getMonthlyReviewStats(now.getFullYear(), now.getMonth() + 1);
-            setMonthlyStats(stats || []);
-        };
-        fetchMonthly();
-    }, [selectedDate?.getMonth()]);
-
-    useEffect(() => {
-        const fetchDaily = async () => {
-            const dateStr = toLocalDateStr(selectedDate);
-            const review = await tauriAPI.getDailyReviewComposite(dateStr);
-            setDailyReview(review);
-
-            const stats = await tauriAPI.getStatsByDate(dateStr);
-            setDailyStats(stats);
-        };
-        fetchDaily();
-    }, [selectedDate]);
-
-    const toLocalDateStr = (d) => {
-        const offset = d.getTimezoneOffset() * 60000;
-        return (new Date(d.getTime() - offset)).toISOString().split('T')[0];
+  useEffect(() => {
+    const fetchMonthly = async () => {
+      const now = selectedDate || new Date();
+      const stats = await tauriAPI.getMonthlyReviewStats(
+        now.getFullYear(),
+        now.getMonth() + 1,
+      );
+      setMonthlyStats(stats || []);
     };
+    fetchMonthly();
+  }, [selectedDate?.getMonth()]);
 
-    const getDayStatsForView = (year, month, day) => {
-        if (!day) return null;
-        const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        return monthlyStats.find(s => s.date === dateStr);
+  useEffect(() => {
+    const fetchDaily = async () => {
+      const dateStr = toLocalDateStr(selectedDate);
+      const review = await tauriAPI.getDailyReviewComposite(dateStr);
+      setDailyReview(review);
+
+      const stats = await tauriAPI.getStatsByDate(dateStr);
+      setDailyStats(stats);
     };
+    fetchDaily();
+  }, [selectedDate]);
 
-    return (
-        <div className="history-view-wrapper">
-            <div className="history-panels-flex">
-                {/* Left Column: Calendar + Pie Chart */}
-                <aside className="calendar-column">
-                    <div className="brutalist-card calendar-side-card">
-                        <DayPickerGrid
-                            date={selectedDate}
-                            setDate={setSelectedDate}
-                            renderDay={({ day, viewYear, viewMonth, isSelected, isCurrentMonth, dateObj }) => {
-                                // For current month, we use the view params. For padding days, we use the dateObj if needed,
-                                // but our stats matching logic relies on 'monthlyStats' which is fetched for the CURRENT view month.
-                                // So we effectively only show stats for the current month's days to avoid mismatch.
-                                const stats = isCurrentMonth ? getDayStatsForView(viewYear, viewMonth, day) : null;
+  const toLocalDateStr = (d) => {
+    const offset = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - offset).toISOString().split("T")[0];
+  };
 
-                                return (
-                                    <div className={`custom-day-cell ${isSelected ? 'selected' : ''} ${!isCurrentMonth ? 'off-month' : ''}`}>
-                                        <span className="day-num">{day}</span>
-                                        {isCurrentMonth && (
-                                            <div className="indicators">
-                                                {stats?.has_activity && <div className="dot activity"></div>}
-                                                {stats?.has_summary && <div className="dot review">🌱</div>}
-                                            </div>
-                                        )}
-                                    </div>
-                                );
-                            }}
-                        />
-                        <div className="calendar-status-legend">
-                            <div className="legend-bit"><div className="dot activity"></div> {t.activityData || 'Activity'}</div>
-                            <div className="legend-bit"><div className="dot review">🌱</div> {t.review || 'Review'}</div>
-                        </div>
-                    </div>
+  const getDayStatsForView = (year, month, day) => {
+    if (!day) return null;
+    const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    return monthlyStats.find((s) => s.date === dateStr);
+  };
 
-                    <div className="brutalist-card radar-side-card">
-                        <h3 className="side-title">{t.energyRadar}</h3>
-                        <div className="radar-wrap">
-                            {dailyStats ? (
-                                <CategoryRadarChart
-                                    stats={dailyStats}
-                                    categories={categories}
-                                    t={t}
-                                />
-                            ) : (
-                                <div className="null-state-centered">{t.noData || 'No Data'}</div>
-                            )}
-                        </div>
-                    </div>
+  return (
+    <div className="history-view-wrapper">
+      <div className="history-panels-flex">
+        {/* Left Column: Calendar + Pie Chart */}
+        <aside className="calendar-column">
+          <div className="brutalist-card calendar-side-card">
+            <DayPickerGrid
+              date={selectedDate}
+              setDate={setSelectedDate}
+              renderDay={({
+                day,
+                viewYear,
+                viewMonth,
+                isSelected,
+                isCurrentMonth,
+                dateObj,
+              }) => {
+                // For current month, we use the view params. For padding days, we use the dateObj if needed,
+                // but our stats matching logic relies on 'monthlyStats' which is fetched for the CURRENT view month.
+                // So we effectively only show stats for the current month's days to avoid mismatch.
+                const stats = isCurrentMonth
+                  ? getDayStatsForView(viewYear, viewMonth, day)
+                  : null;
 
-                    <div className="brutalist-card pie-side-card">
-                        <h3 className="side-title">{t.timeDist}</h3>
-                        <div className="pie-wrap">
-                            {dailyStats ? (
-                                <CategoryPieChart
-                                    stats={dailyStats}
-                                    categories={categories}
-                                    t={t}
-                                    lang={lang}
-                                />
-                            ) : (
-                                <div className="null-state-centered">{t.noData || 'No Data'}</div>
-                            )}
-                        </div>
-                    </div>
-                </aside>
+                return (
+                  <div
+                    className={`custom-day-cell ${isSelected ? "selected" : ""} ${!isCurrentMonth ? "off-month" : ""}`}
+                  >
+                    <span className="day-num">{day}</span>
+                    {isCurrentMonth && (
+                      <div className="indicators">
+                        {stats?.has_activity && (
+                          <div className="dot activity"></div>
+                        )}
+                        {stats?.has_summary && (
+                          <div className="dot review">🌱</div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              }}
+            />
+            <div className="calendar-status-legend">
+              <div className="legend-bit">
+                <div className="dot activity"></div>{" "}
+                {t.activityData || "Activity"}
+              </div>
+              <div className="legend-bit">
+                <div className="dot review">🌱</div> {t.review || "Review"}
+              </div>
+            </div>
+          </div>
 
-                {/* Right Column: Daily Details */}
-                <main className="details-column">
-                    <div className="brutalist-card details-view-outer custom-scrollbar">
-                        <header className="details-header-top">
-                            <div className="date-hero">
-                                <span className="date-day-num">{String(selectedDate.getDate()).padStart(2, '0')}</span>
-                                <div className="date-label-stack">
-                                    <span className="day-name">{selectedDate.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US', { weekday: 'long' })}</span>
-                                    <span className="full-month-year">{selectedDate.toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US', { year: 'numeric', month: 'long' })}</span>
-                                </div>
-                            </div>
-                            <button className="brutalist-btn share-action-btn">
-                                <Share2 size={16} /> <span>{t.shareImage}</span>
-                            </button>
-                        </header>
+          <div className="brutalist-card radar-side-card">
+            <h3 className="side-title">{t.energyRadar}</h3>
+            <div className="radar-wrap">
+              {dailyStats ? (
+                <CategoryRadarChart
+                  stats={dailyStats}
+                  categories={categories}
+                  t={t}
+                />
+              ) : (
+                <div className="null-state-centered">
+                  {t.noData || "No Data"}
+                </div>
+              )}
+            </div>
+          </div>
 
-                        <div className="quick-stats-row">
-                            <div className="quick-stat-item">
-                                <label><Zap size={14} /> {t.totalFocus}</label>
-                                <var>{dailyStats?.total ? Math.round(dailyStats.total / 60) : 0} <i>min</i></var>
-                            </div>
-                            <div className="quick-stat-item highlight-box">
-                                <label><Award size={14} /> {t.focusScore}</label>
-                                <var>{dailyReview?.summary?.score || '-'}</var>
-                            </div>
-                        </div>
+          <div className="brutalist-card pie-side-card">
+            <h3 className="side-title">{t.timeDist}</h3>
+            <div className="pie-wrap">
+              {dailyStats ? (
+                <CategoryPieChart
+                  stats={dailyStats}
+                  categories={categories}
+                  t={t}
+                  lang={lang}
+                />
+              ) : (
+                <div className="null-state-centered">
+                  {t.noData || "No Data"}
+                </div>
+              )}
+            </div>
+          </div>
+        </aside>
 
-                        <div className="details-body-scroll">
-                            <section className="info-section">
-                                <h3 className="info-title"><Quote size={18} /> {t.intention}</h3>
-                                <div className="intent-box-content">
-                                    {dailyReview?.plan?.content || <p className="null-state">{t.noDataDay}</p>}
-                                </div>
-                            </section>
+        {/* Right Column: Daily Details */}
+        <main className="details-column">
+          <div className="brutalist-card details-view-outer custom-scrollbar">
+            <header className="details-header-top">
+              <div className="date-hero">
+                <span className="date-day-num">
+                  {String(selectedDate.getDate()).padStart(2, "0")}
+                </span>
+                <div className="date-label-stack">
+                  <span className="day-name">
+                    {selectedDate.toLocaleDateString(
+                      lang === "zh" ? "zh-CN" : "en-US",
+                      { weekday: "long" },
+                    )}
+                  </span>
+                  <span className="full-month-year">
+                    {selectedDate.toLocaleDateString(
+                      lang === "zh" ? "zh-CN" : "en-US",
+                      { year: "numeric", month: "long" },
+                    )}
+                  </span>
+                </div>
+              </div>
+              <button className="brutalist-btn share-action-btn">
+                <Share2 size={16} /> <span>{t.shareImage}</span>
+              </button>
+            </header>
 
-                            <section className="info-section">
-                                <h3 className="info-title"><List size={18} /> {t.review}</h3>
-                                <div className="ai-review-box">
-                                    {dailyReview?.summary?.content ? (
-                                        <div className="markdown-content">
-                                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                                                {dailyReview.summary.content}
-                                            </ReactMarkdown>
-                                        </div>
-                                    ) : (
-                                        <div className="empty-placeholder-v2">{t.noReview}</div>
-                                    )}
-                                </div>
-                            </section>
-                        </div>
-                    </div>
-                </main>
+            <div className="quick-stats-row">
+              <div className="quick-stat-item">
+                <label>
+                  <Zap size={14} /> {t.totalFocus}
+                </label>
+                <var>
+                  {dailyStats?.total ? Math.round(dailyStats.total / 60) : 0}{" "}
+                  <i>min</i>
+                </var>
+              </div>
+              <div className="quick-stat-item highlight-box">
+                <label>
+                  <Award size={14} /> {t.focusScore}
+                </label>
+                <var>{dailyReview?.summary?.score || "-"}</var>
+              </div>
             </div>
 
-            <style>{`
+            <div className="details-body-scroll">
+              <section className="info-section">
+                <h3 className="info-title">
+                  <Quote size={18} /> {t.intention}
+                </h3>
+                <div className="intent-box-content">
+                  {dailyReview?.plan?.content || (
+                    <p className="null-state">{t.noDataDay}</p>
+                  )}
+                </div>
+              </section>
+
+              <section className="info-section">
+                <h3 className="info-title">
+                  <List size={18} /> {t.review}
+                </h3>
+                <div className="ai-review-box">
+                  {dailyReview?.summary?.content ? (
+                    <div className="markdown-content">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        {dailyReview.summary.content}
+                      </ReactMarkdown>
+                    </div>
+                  ) : (
+                    <div className="empty-placeholder-v2">{t.noReview}</div>
+                  )}
+                </div>
+              </section>
+            </div>
+          </div>
+        </main>
+      </div>
+
+      <style>{`
                 .history-view-wrapper { height: 100%; width: 100%; padding: 12px; box-sizing: border-box; overflow: hidden; }
                 .history-panels-flex { display: flex; gap: 16px; height: 100%; align-items: stretch; }
                 .calendar-column { width: 340px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; height: 100%; overflow-y: auto; padding: 0 12px 24px 0; }
@@ -271,8 +323,8 @@ function HistoryPage({ t, lang, categories }) {
                 .empty-placeholder-v2 { padding: 48px; text-align: center; color: var(--text-dim); font-style: italic; font-weight: 800; background: var(--bg-primary); border: 2px dashed var(--gray-4); }
                 .null-state-centered { text-align: center; color: var(--text-dim); font-style: italic; padding: 60px 0; }
             `}</style>
-        </div>
-    );
+    </div>
+  );
 }
 
 export default HistoryPage;

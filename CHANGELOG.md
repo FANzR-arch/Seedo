@@ -3,14 +3,16 @@
 ## [2026-01-30] - Documentation Audit & Enhancement
 
 ### Changed
+
 - **Documentation**: 执行 `/global-audit` 工作流，全面审计与优化项目文档结构。
-    - **文件 Header**: 为 `ExportCenter.jsx` 和 `AISummaryModal.jsx` 补充标准 Header 注释（INPUT/OUTPUT/POS/DECISION）
-    - **PRD.md**: 追加 v4.3 Evidence Tracking & Export 功能需求章节（浏览器扩展、页面类型识别、导出中心）
-    - **Spec.md**: 追加 v4.3 技术实现规范（数据库 Schema、HTTP Server、导出引擎、测试用例）
-    - **README.md**: 重组核心特性列表，提升可读性；新增 Quick Start 章节（安装、浏览器扩展、使用指南）
-    - **整体合规度**: 从 85% 提升至 92%，所有核心组件 Header 已 100% 合规
+  - **文件 Header**: 为 `ExportCenter.jsx` 和 `AISummaryModal.jsx` 补充标准 Header 注释（INPUT/OUTPUT/POS/DECISION）
+  - **PRD.md**: 追加 v4.3 Evidence Tracking & Export 功能需求章节（浏览器扩展、页面类型识别、导出中心）
+  - **Spec.md**: 追加 v4.3 技术实现规范（数据库 Schema、HTTP Server、导出引擎、测试用例）
+  - **README.md**: 重组核心特性列表，提升可读性；新增 Quick Start 章节（安装、浏览器扩展、使用指南）
+  - **整体合规度**: 从 85% 提升至 92%，所有核心组件 Header 已 100% 合规
 
 ### Fixed
+
 - **Documentation Consistency**: 修正 PRD/Spec 与 v4.3 实际实现的不一致（补充缺失的浏览器扩展与导出功能描述）
 
 ---
@@ -18,31 +20,34 @@
 ## [2026-01-30] - Project Cleanup
 
 ### Removed
+
 - **Project Cleanup**: 清理临时、废弃和冗余文件，释放 ~22.6 MB 空间。
-    - 删除 `src-native/` 目录（Legacy Sidecar 代码，已完全迁移至 Tauri 主进程）
-    - 删除 `.VSCodeCounter/` 目录（VSCode 插件临时统计数据）
-    - 删除 `data/db.json.bak` 和 `db.json.bak.bak`（旧版数据库备份）
-    - 删除 `DEBUG_GUIDE.md`（临时调试文档）
-    - 删除 `scripts/add_page_type_column.js` 和 `scripts/seed_data.js`（废弃的一次性脚本）
+  - 删除 `src-native/` 目录（Legacy Sidecar 代码，已完全迁移至 Tauri 主进程）
+  - 删除 `.VSCodeCounter/` 目录（VSCode 插件临时统计数据）
+  - 删除 `data/db.json.bak` 和 `db.json.bak.bak`（旧版数据库备份）
+  - 删除 `DEBUG_GUIDE.md`（临时调试文档）
+  - 删除 `scripts/add_page_type_column.js` 和 `scripts/seed_data.js`（废弃的一次性脚本）
 
 ### Changed
-- **Project Structure**: 优化项目结构与文档同步。
-    - 移动所有调试脚本至 `scripts/diagnostics/` 目录
-    - 更新 `README.md` 的目录蓝图，反映实际结构
-    - 更新根目录 `.folder.md`，确保分形文档协议合规
 
+- **Project Structure**: 优化项目结构与文档同步。
+  - 移动所有调试脚本至 `scripts/diagnostics/` 目录
+  - 更新 `README.md` 的目录蓝图，反映实际结构
+  - 更新根目录 `.folder.md`，确保分形文档协议合规
 
 ## [2026-01-29]
 
 ### Changed
+
 - **CategoryManager**: 集成 `emoji-picker-react` 库，替换硬编码的 Emoji 列表，提供更全面的图标选择与搜索功能。
 - **UI/UX**: 修复了分类编辑弹窗中图标选择器弹出导致的布局变形问题。
 - **UI/UX**: 优化了图标选择器的视觉反馈，增加了悬停状态与指示图标。
 - **Layout**: 为 Modal 增加了 `overflow: visible` 属性，确保弹出层不被截断。
 
 ### Added
+
 - **AI Daily Summary**: 新增 AI 每日复盘功能。
-    - **Dashboard**: 在“每日意图”卡片中增加 AI 复盘按钮。
-    - **UI**: 新增 `AISummaryModal` 展示每日专注分、关键词及情感化评语。
-    - **Settings**: 新增 AI 配置页，支持自定义 OpenAI/DeepSeek API Key。
-    - **Backend**: 新增 `daily_summaries` 表及相关存储指令 (v6 migration)。
+  - **Dashboard**: 在“每日意图”卡片中增加 AI 复盘按钮。
+  - **UI**: 新增 `AISummaryModal` 展示每日专注分、关键词及情感化评语。
+  - **Settings**: 新增 AI 配置页，支持自定义 OpenAI/DeepSeek API Key。
+  - **Backend**: 新增 `daily_summaries` 表及相关存储指令 (v6 migration)。

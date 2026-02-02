@@ -4,181 +4,261 @@
 [POS]    ：Dashboard 时间范围选择器左侧
 [DECISION]：自定义实现以匹配 Neubrutalism 风格，避免引入重型日期库
 */
-import React, { useState, useRef, useEffect } from 'react';
-import { Calendar } from 'lucide-react';
-import { UIcolor } from '../../UIcolor';
-import DayPickerGrid from './DayPickerGrid';
+import React, { useState, useRef, useEffect } from "react";
+import { Calendar } from "lucide-react";
+import { UIcolor } from "../../UIcolor";
+import DayPickerGrid from "./DayPickerGrid";
 
 const DatePicker = ({ mode, value, onChange, t, style, className }) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const [tempDate, setTempDate] = useState(value || new Date());
-    const popoverRef = useRef(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [tempDate, setTempDate] = useState(value || new Date());
+  const popoverRef = useRef(null);
 
-    useEffect(() => {
-        const handleClickOutside = (e) => {
-            if (popoverRef.current && !popoverRef.current.contains(e.target)) {
-                setIsOpen(false);
-            }
-        };
-        if (isOpen) {
-            document.addEventListener('mousedown', handleClickOutside);
-            return () => document.removeEventListener('mousedown', handleClickOutside);
-        }
-    }, [isOpen]);
-
-    const formatDisplay = () => {
-        const d = value || new Date();
-        if (mode === 'day') return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
-        if (mode === 'week') return `${d.getFullYear()}.W${getWeekNumber(d)}`;
-        if (mode === 'month') return `${d.getFullYear()}.${d.getMonth() + 1}`;
-        if (mode === 'year') return `${d.getFullYear()}`;
-        return '';
-    };
-
-    const getWeekNumber = (date) => {
-        const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
-        const dayNum = d.getUTCDay() || 7;
-        d.setUTCDate(d.getUTCDate() + 4 - dayNum);
-        const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
-        return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
-    };
-
-    const handleConfirm = () => {
-        onChange(tempDate);
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target)) {
         setIsOpen(false);
+      }
     };
+    if (isOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () =>
+        document.removeEventListener("mousedown", handleClickOutside);
+    }
+  }, [isOpen]);
 
-    return (
-        <div style={{ position: 'relative', ...style }} className={className}>
-            <button
-                className="brutalist-btn"
-                onClick={() => setIsOpen(!isOpen)}
-                style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                    padding: '0 16px',
-                    fontSize: '0.9rem',
-                    width: '100%',
-                    height: '100%',
-                    whiteSpace: 'nowrap'
-                }}
-            >
-                <Calendar size={20} style={{ flexShrink: 0, minWidth: '20px', minHeight: '20px' }} />
-                {formatDisplay()}
-            </button>
+  const formatDisplay = () => {
+    const d = value || new Date();
+    if (mode === "day")
+      return `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}`;
+    if (mode === "week") return `${d.getFullYear()}.W${getWeekNumber(d)}`;
+    if (mode === "month") return `${d.getFullYear()}.${d.getMonth() + 1}`;
+    if (mode === "year") return `${d.getFullYear()}`;
+    return "";
+  };
 
-            {isOpen && (
-                <div
-                    ref={popoverRef}
-                    style={{
-                        position: 'absolute',
-                        top: '100%',
-                        left: 0,
-                        marginTop: '8px',
-                        background: 'var(--bg-secondary)',
-                        border: `2px solid ${UIcolor.基础色.纯黑}`,
-                        borderRadius: '0px',
-                        boxShadow: `5px 5px 0 0 ${UIcolor.基础色.纯黑}`,
-                        padding: '16px',
-                        zIndex: 1000,
-                        minWidth: '320px',
-                        color: 'var(--text-main)'
-                    }}
-                >
-                    {mode === 'day' && <DayPickerGrid date={tempDate} setDate={setTempDate} />}
-                    {mode === 'week' && <WeekPicker date={tempDate} setDate={setTempDate} t={t} />}
-                    {mode === 'month' && <MonthPicker date={tempDate} setDate={setTempDate} />}
-                    {mode === 'year' && <YearPicker date={tempDate} setDate={setTempDate} />}
-
-                    <button
-                        className="brutalist-btn"
-                        onClick={handleConfirm}
-                        style={{ width: '100%', marginTop: '12px' }}
-                    >
-                        {t?.confirm || '确认'}
-                    </button>
-                </div>
-            )}
-        </div>
+  const getWeekNumber = (date) => {
+    const d = new Date(
+      Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()),
     );
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  };
+
+  const handleConfirm = () => {
+    onChange(tempDate);
+    setIsOpen(false);
+  };
+
+  return (
+    <div style={{ position: "relative", ...style }} className={className}>
+      <button
+        className="brutalist-btn"
+        onClick={() => setIsOpen(!isOpen)}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "8px",
+          padding: "0 16px",
+          fontSize: "0.9rem",
+          width: "100%",
+          height: "100%",
+          whiteSpace: "nowrap",
+        }}
+      >
+        <Calendar
+          size={20}
+          style={{ flexShrink: 0, minWidth: "20px", minHeight: "20px" }}
+        />
+        {formatDisplay()}
+      </button>
+
+      {isOpen && (
+        <div
+          ref={popoverRef}
+          style={{
+            position: "absolute",
+            top: "100%",
+            left: 0,
+            marginTop: "8px",
+            background: "var(--bg-secondary)",
+            border: `2px solid ${UIcolor.基础色.纯黑}`,
+            borderRadius: "0px",
+            boxShadow: `5px 5px 0 0 ${UIcolor.基础色.纯黑}`,
+            padding: "16px",
+            zIndex: 1000,
+            minWidth: "320px",
+            color: "var(--text-main)",
+          }}
+        >
+          {mode === "day" && (
+            <DayPickerGrid date={tempDate} setDate={setTempDate} />
+          )}
+          {mode === "week" && (
+            <WeekPicker date={tempDate} setDate={setTempDate} t={t} />
+          )}
+          {mode === "month" && (
+            <MonthPicker date={tempDate} setDate={setTempDate} />
+          )}
+          {mode === "year" && (
+            <YearPicker date={tempDate} setDate={setTempDate} />
+          )}
+
+          <button
+            className="brutalist-btn"
+            onClick={handleConfirm}
+            style={{ width: "100%", marginTop: "12px" }}
+          >
+            {t?.confirm || "确认"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
 };
 
 // Week Picker (Reuses Day Picker for simplicity - picking a day selects the containing week)
 const WeekPicker = ({ date, setDate, t }) => {
-    return (
-        <div>
-            <div style={{ padding: '0 0 12px 0', fontSize: '0.8rem', color: 'var(--text-dim)', textAlign: 'center' }}>
-                {t?.selectWeekByDay || '选择日期以查看所在周'}
-            </div>
-            <DayPickerGrid date={date} setDate={setDate} />
-        </div>
-    );
+  return (
+    <div>
+      <div
+        style={{
+          padding: "0 0 12px 0",
+          fontSize: "0.8rem",
+          color: "var(--text-dim)",
+          textAlign: "center",
+        }}
+      >
+        {t?.selectWeekByDay || "选择日期以查看所在周"}
+      </div>
+      <DayPickerGrid date={date} setDate={setDate} />
+    </div>
+  );
 };
 
 // Month Picker
 const MonthPicker = ({ date, setDate }) => {
-    const [viewYear, setViewYear] = useState(date.getFullYear());
+  const [viewYear, setViewYear] = useState(date.getFullYear());
 
-    return (
-        <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-                <button className="brutalist-btn" onClick={() => setViewYear(viewYear - 1)}>←</button>
-                <span style={{ fontWeight: 700 }}>{viewYear} 年</span>
-                <button className="brutalist-btn" onClick={() => setViewYear(viewYear + 1)}>→</button>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px' }}>
-                {Array.from({ length: 12 }, (_, i) => (
-                    <button
-                        key={i}
-                        className="brutalist-btn"
-                        onClick={() => setDate(new Date(viewYear, i, 1))}
-                        style={{
-                            background: date.getFullYear() === viewYear && date.getMonth() === i ? 'var(--accent-primary)' : 'var(--bg-tertiary)',
-                            color: date.getFullYear() === viewYear && date.getMonth() === i ? 'var(--color-black)' : 'var(--text-main)'
-                        }}
-                    >
-                        {i + 1}月
-                    </button>
-                ))}
-            </div>
-        </div>
-    );
+  return (
+    <div>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          marginBottom: "12px",
+        }}
+      >
+        <button
+          className="brutalist-btn"
+          onClick={() => setViewYear(viewYear - 1)}
+        >
+          ←
+        </button>
+        <span style={{ fontWeight: 700 }}>{viewYear} 年</span>
+        <button
+          className="brutalist-btn"
+          onClick={() => setViewYear(viewYear + 1)}
+        >
+          →
+        </button>
+      </div>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(3, 1fr)",
+          gap: "8px",
+        }}
+      >
+        {Array.from({ length: 12 }, (_, i) => (
+          <button
+            key={i}
+            className="brutalist-btn"
+            onClick={() => setDate(new Date(viewYear, i, 1))}
+            style={{
+              background:
+                date.getFullYear() === viewYear && date.getMonth() === i
+                  ? "var(--accent-primary)"
+                  : "var(--bg-tertiary)",
+              color:
+                date.getFullYear() === viewYear && date.getMonth() === i
+                  ? "var(--color-black)"
+                  : "var(--text-main)",
+            }}
+          >
+            {i + 1}月
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 };
 
 // Year Picker
 const YearPicker = ({ date, setDate }) => {
-    const currentYear = new Date().getFullYear();
-    const [startYear, setStartYear] = useState(Math.floor(currentYear / 10) * 10);
+  const currentYear = new Date().getFullYear();
+  const [startYear, setStartYear] = useState(Math.floor(currentYear / 10) * 10);
 
-    return (
-        <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-                <button className="brutalist-btn" onClick={() => setStartYear(startYear - 10)}>←</button>
-                <span style={{ fontWeight: 700 }}>{startYear} - {startYear + 9}</span>
-                <button className="brutalist-btn" onClick={() => setStartYear(startYear + 10)}>→</button>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '8px' }}>
-                {Array.from({ length: 10 }, (_, i) => {
-                    const year = startYear + i;
-                    return (
-                        <button
-                            key={year}
-                            className="brutalist-btn"
-                            onClick={() => setDate(new Date(year, 0, 1))}
-                            style={{
-                                background: date.getFullYear() === year ? 'var(--accent-primary)' : 'var(--bg-tertiary)',
-                                color: date.getFullYear() === year ? 'var(--color-black)' : 'var(--text-main)'
-                            }}
-                        >
-                            {year}
-                        </button>
-                    );
-                })}
-            </div>
-        </div>
-    );
+  return (
+    <div>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          marginBottom: "12px",
+        }}
+      >
+        <button
+          className="brutalist-btn"
+          onClick={() => setStartYear(startYear - 10)}
+        >
+          ←
+        </button>
+        <span style={{ fontWeight: 700 }}>
+          {startYear} - {startYear + 9}
+        </span>
+        <button
+          className="brutalist-btn"
+          onClick={() => setStartYear(startYear + 10)}
+        >
+          →
+        </button>
+      </div>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(2, 1fr)",
+          gap: "8px",
+        }}
+      >
+        {Array.from({ length: 10 }, (_, i) => {
+          const year = startYear + i;
+          return (
+            <button
+              key={year}
+              className="brutalist-btn"
+              onClick={() => setDate(new Date(year, 0, 1))}
+              style={{
+                background:
+                  date.getFullYear() === year
+                    ? "var(--accent-primary)"
+                    : "var(--bg-tertiary)",
+                color:
+                  date.getFullYear() === year
+                    ? "var(--color-black)"
+                    : "var(--text-main)",
+              }}
+            >
+              {year}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 };
 
 export default DatePicker;

@@ -1,15 +1,15 @@
 {
-    "name": "seedo-desktop",
-    "version": "4.0.0",
-    "private": true,
-    "scripts": {
-        "tauri": "tauri"
-    },
-    "devDependencies": {
-        "@tauri-apps/cli": "^2.0.0"
-    },
-    "dependencies": {
-        "react": "^18.3.1",
-        "react-dom": "^18.3.1"
-    }
+  "name": "seedo-desktop",
+  "version": "4.0.0",
+  "private": true,
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.0.0"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
 }

@@ -1,89 +1,75 @@
 {
-    "build": {
-        "beforeDevCommand": "npm run dev --prefix ../webui",
-        "beforeBuildCommand": "npm run build --prefix ../webui",
-        "devUrl": "http://localhost:3000",
-        "frontendDist": "../../webui/dist"
-    },
-    "bundle": {
-        "active": true,
-        "targets": "all",
-        "icon": [
-            "icons/icon.ico"
-        ],
-        "resources": [
-            "resources/seedo-extension.zip"
-        ]
-    },
-    "app": {
-        "withGlobalTauri": true,
-        "windows": [
-            {
-                "title": "Seedo",
-                "width": 1280,
-                "height": 800,
-                "resizable": true,
-                "fullscreen": false,
-                "decorations": false,
-                "shadow": true
-            }
-        ],
-        "security": {
-            "csp": null,
-            "capabilities": [
-                {
-                    "identifier": "window-management",
-                    "description": "Allow window control operations",
-                    "windows": [
-                        "*"
-                    ],
-                    "permissions": [
-                        "core:window:allow-minimize",
-                        "core:window:allow-maximize",
-                        "core:window:allow-toggle-maximize",
-                        "core:window:allow-close",
-                        "core:window:allow-hide",
-                        "core:window:allow-show"
-                    ]
-                },
-                {
-                    "identifier": "event-system",
-                    "description": "Allow event listening for AFK detection",
-                    "windows": [
-                        "*"
-                    ],
-                    "permissions": [
-                        "core:event:default",
-                        "core:event:allow-listen",
-                        "core:event:allow-emit"
-                    ]
-                },
-                {
-                    "identifier": "popup-window",
-                    "description": "Allow creating popup windows for AFK return",
-                    "windows": [
-                        "*"
-                    ],
-                    "permissions": [
-                        "core:webview:allow-create-webview-window"
-                    ]
-                },
-                {
-                    "identifier": "autostart-control",
-                    "description": "Allow application to configure auto-start",
-                    "windows": [
-                        "*"
-                    ],
-                    "permissions": [
-                        "autostart:allow-enable",
-                        "autostart:allow-disable",
-                        "autostart:allow-is-enabled"
-                    ]
-                }
-            ]
+  "build": {
+    "beforeDevCommand": "npm run dev --prefix ../webui",
+    "beforeBuildCommand": "npm run build --prefix ../webui",
+    "devUrl": "http://localhost:3000",
+    "frontendDist": "../../webui/dist"
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": ["icons/icon.ico"],
+    "resources": ["resources/seedo-extension.zip"]
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Seedo",
+        "width": 1280,
+        "height": 800,
+        "resizable": true,
+        "fullscreen": false,
+        "decorations": false,
+        "shadow": true
+      }
+    ],
+    "security": {
+      "csp": null,
+      "capabilities": [
+        {
+          "identifier": "window-management",
+          "description": "Allow window control operations",
+          "windows": ["*"],
+          "permissions": [
+            "core:window:allow-minimize",
+            "core:window:allow-maximize",
+            "core:window:allow-toggle-maximize",
+            "core:window:allow-close",
+            "core:window:allow-hide",
+            "core:window:allow-show"
+          ]
+        },
+        {
+          "identifier": "event-system",
+          "description": "Allow event listening for AFK detection",
+          "windows": ["*"],
+          "permissions": [
+            "core:event:default",
+            "core:event:allow-listen",
+            "core:event:allow-emit"
+          ]
+        },
+        {
+          "identifier": "popup-window",
+          "description": "Allow creating popup windows for AFK return",
+          "windows": ["*"],
+          "permissions": ["core:webview:allow-create-webview-window"]
+        },
+        {
+          "identifier": "autostart-control",
+          "description": "Allow application to configure auto-start",
+          "windows": ["*"],
+          "permissions": [
+            "autostart:allow-enable",
+            "autostart:allow-disable",
+            "autostart:allow-is-enabled"
+          ]
         }
-    },
-    "productName": "Seedo",
-    "version": "4.3.0",
-    "identifier": "com.seedo.desktop"
+      ]
+    }
+  },
+  "productName": "Seedo",
+  "version": "4.3.0",
+  "identifier": "com.seedo.desktop"
 }

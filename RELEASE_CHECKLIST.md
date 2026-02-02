@@ -1,7 +1,9 @@
 # Seedo v4.3 发布检查清单
 
 ## 📦 打包输出位置
+
 构建完成后，安装文件将位于：
+
 ```
 apps/desktop/src-tauri/target/release/bundle/
   ├── nsis/              # Windows 安装程序 (.exe)
@@ -13,12 +15,14 @@ apps/desktop/src-tauri/target/release/bundle/
 ## ✅ 发布前验证清单
 
 ### 1️⃣ **安装测试**
+
 - [ ] 在干净的 Windows 环境安装
 - [ ] 验证开机自启动功能
 - [ ] 验证应用图标正确显示
 - [ ] 验证卸载程序正常工作
 
 ### 2️⃣ **核心功能测试**
+
 - [ ] 桌面应用活动追踪正常
 - [ ] 浏览器扩展能正常通信（需手动安装扩展）
 - [ ] 分类归因功能正常（右键分类）
@@ -27,6 +31,7 @@ apps/desktop/src-tauri/target/release/bundle/
 - [ ] 离线补录弹窗正常触发
 
 ### 3️⃣ **数据完整性测试**
+
 - [ ] 卸载后重装，数据保留（AppData 不被删除）
 - [ ] 跨日期切换数据正确
 - [ ] 长时间运行后数据库性能正常
@@ -52,6 +57,7 @@ apps/desktop/src-tauri/target/release/bundle/
 ## 🎯 首次发布建议
 
 ### **Alpha 测试阶段（建议）**
+
 1. 先在小范围内测试（5-10 人）
 2. 收集以下反馈：
    - 安装是否顺利
@@ -60,6 +66,7 @@ apps/desktop/src-tauri/target/release/bundle/
    - 数据准确性验证
 
 ### **Beta 测试阶段**
+
 1. 扩大测试范围（50-100 人）
 2. 重点测试：
    - 不同 Windows 版本兼容性
@@ -124,6 +131,7 @@ apps/desktop/src-tauri/target/release/bundle/
 ## 📊 发布后跟踪指标
 
 建议监控以下数据：
+
 - [ ] 安装成功率
 - [ ] 首次启动成功率
 - [ ] 日活跃用户留存率
