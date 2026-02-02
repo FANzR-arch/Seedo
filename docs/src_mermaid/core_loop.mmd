@@ -1,0 +1,6 @@
+graph LR
+    User(用户) --输入--> Goal(每日意图)
+    Agent(Seedo) --采集--> Fact(行为证据)
+    Goal --- Report{AI 诊断报告}
+    Fact --- Report
+    Report --反馈--> User

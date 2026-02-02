@@ -1,0 +1,14 @@
+graph TD
+    classDef manual fill:#f9f,stroke:#333,stroke-width:2px;
+    classDef auto fill:#bbf,stroke:#333,stroke-width:2px;
+    classDef seedo fill:#ff9,stroke:#f66,stroke-width:4px,stroke-dasharray: 5 5;
+
+    subgraph "象限分布"
+    Q2[系统管理: Notion] --- Q1[智能诊断: 🤷空缺]
+    Q3[极简工具: Toggl] --- Q4[行为教练: Rize]
+    end
+    
+    Center((Seedo)) --> Q1
+    
+    style Q1 fill:#eee,stroke:#333,stroke-dasharray: 5 5
+    style Center fill:#ff9,stroke:#f00,stroke-width:2px

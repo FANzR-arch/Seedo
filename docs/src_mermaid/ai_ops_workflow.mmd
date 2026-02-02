@@ -1,0 +1,10 @@
+sequenceDiagram
+    participant PM as 产品经理 (Me)
+    participant AI as AI Agent (Antigravity)
+    participant Git as 代码库 (GitHub)
+
+    PM->>AI: 1. 定义 PRD & Prompt
+    AI->>Git: 2. 生成核心逻辑代码
+    AI->>PM: 3. 提交 Review
+    PM->>Git: 4. 确认合并 & 部署
+    Git->>PM: 5. 自动化构建 (CI/CD)

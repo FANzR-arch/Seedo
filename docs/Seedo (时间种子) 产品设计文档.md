@@ -1,3 +1,9 @@
+<!--
+[INPUT]  ：用户需求调研, 竞品分析, 个人时间管理痛点
+[OUTPUT] ：产品设计方案 (PRD), 核心功能定义, 商业模式验证
+[POS]    ：docs/ROOT, 核心产品定义文档
+[DECISION]：采用 Excalidraw 手绘风格替代标准 Mermaid 图表以提升阅读体验和“人味”
+-->
 # Seedo (时间种子) 产品设计文档
 不止记录时间，更是意图的守护者
 ## 摘要 (Abstract)
@@ -18,18 +24,8 @@
 
 #### 1.1 竞品生存逻辑 (Market Logic)
 
-```mermaid
-graph TD
-    A[工具生态位] --> B(Toggl: 极简流)
-    A --> C(Notion: 系统流)
-    A --> D(Super Prod: 极客流)
-    A --> E(Rize: AI流)
-    
-    B --> B1[赢在: 快 - 解决即时计费]
-    C --> C1[赢在: 全 - 满足控制欲]
-    D --> D1[赢在: 深 - 适配深度工作]
-    E --> E1[赢在: 智 - 自动量化评分]
-```
+![Market Logic](./image/excalidraw/market_logic.png)
+
 
 #### 1.2 深度对比分析 (Competitive Analysis)
 
@@ -53,22 +49,8 @@ graph TD
 
 #### 2.1 痛点可视化 (What hurts?)
 
-```mermaid
-graph LR
-    A((时间记录痛苦)) --- B(行政负担)
-    A --- C(系统失控)
-    A --- D(心理压力)
-    A --- E(记录失真)
-    
-    B --> B1[记录成本高]
-    B --> B2[打断工作流]
-    C --> C1[数据碎片化]
-    C --> C2[意图脱节]
-    D --> D1[隐私焦虑]
-    D --> D2[被监视感]
-    E --> E1[记忆偏差]
-    E --> E2[记录不可靠]
-```
+![Pain Points](./image/excalidraw/pain_points.png)
+
 
 #### 2.2 核心结论：真实性断层
 目前的工具陷阱在于：**用户在“手动记录的痛苦”与“自动记录的冷冰冰数据”之间反复横跳。**
@@ -85,35 +67,15 @@ graph LR
 
 我们不做单纯的“计时器”，而是做 **“AI 监督下的自我对质”**。
 
-```mermaid
-graph TD
-    classDef manual fill:#f9f,stroke:#333,stroke-width:2px;
-    classDef auto fill:#bbf,stroke:#333,stroke-width:2px;
-    classDef seedo fill:#ff9,stroke:#f66,stroke-width:4px,stroke-dasharray: 5 5;
+![Ecosystem Anchor](./image/excalidraw/ecosystem_anchor.png)
 
-    subgraph "象限分布"
-    Q2[系统管理: Notion] --- Q1[智能诊断: 🤷空缺]
-    Q3[极简工具: Toggl] --- Q4[行为教练: Rize]
-    end
-    
-    Center((Seedo)) --> Q1
-    
-    style Q1 fill:#eee,stroke:#333,stroke-dasharray: 5 5
-    style Center fill:#ff9,stroke:#f00,stroke-width:2px
-```
 
 #### 3.2 AI Native 核心闭环
 
 **核心设计**：从 **“被动的数据收集”** 转向 **“主动的自我对话”**。
 
-```mermaid
-graph LR
-    User(用户) --输入--> Goal(每日意图)
-    Agent(Seedo) --采集--> Fact(行为证据)
-    Goal --- Report{AI 诊断报告}
-    Fact --- Report
-    Report --反馈--> User
-```
+![Core Loop](./image/excalidraw/core_loop.png)
+
 #### 3.3 MVP 关键功能架构 (Key Features)
 1. **零配置启动**：自动检测环境，无需配置 API Key。
 2. **行为证据链**：客观记录窗口、URL、进程，形成不可篡改的事实。
@@ -131,7 +93,7 @@ graph LR
 | **无差异属性**<br>(Indifferent) | **无效投入**。<br>用户感知度低，无助于体验提升。 | **团队协作/审批流/登录系统** | 个人用户对 B 端功能需求极低，因此在 MVP 阶段予以剔除。 |
 
 ---
-![Seedo Kano 模型分析](image/Seedo/1769965694465.png)
+![Seedo Kano 模型分析](./image/excalidraw/kano.png)
 
 *(注：上图展示了 Seedo 核心功能在 Kano 模型中的分布，其中“AI 复盘”属于魅力属性，“自动记录”属于基线必备属性)*
 
@@ -151,18 +113,8 @@ graph LR
 
 #### 4.1 人机协作工作流 (AI-Ops Workflow)
 
-```mermaid
-sequenceDiagram
-    participant PM as 产品经理 (Me)
-    participant AI as AI Agent (Antigravity)
-    participant Git as 代码库 (GitHub)
+![AI Ops Workflow](./image/excalidraw/ai_ops_workflow.png)
 
-    PM->>AI: 1. 定义 PRD & Prompt
-    AI->>Git: 2. 生成核心逻辑代码
-    AI->>PM: 3. 提交 Review
-    PM->>Git: 4. 确认合并 & 部署
-    Git->>PM: 5. 自动化构建 (CI/CD)
-```
 
 #### 4.2 技术栈决策 (Tech Stack)
 - **核心框架**：`Tauri` + `Rust` (保证高性能+快速迭代)
@@ -174,14 +126,8 @@ sequenceDiagram
 
 #### 5.1 增长飞轮 (The Flywheel)
 
-```mermaid
-graph TD
-    A[免费工具] --低门槛--> B(积累行为数据)
-    B --AI分析--> C(生成深度洞察)
-    C --惊艳时刻--> D(用户分享传播)
-    D --口碑--> A
-    C --高阶功能--> E[付费订阅/Premium]
-```
+![Growth Flywheel](./image/excalidraw/growth_flywheel.png)
+
 #### 5.2 验证与推广策略 (GTM Strategy)
 *核心阵地：小红书（聚集考研党、精致白领、自由职业者）*
 
