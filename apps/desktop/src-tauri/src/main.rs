@@ -382,8 +382,32 @@ fn get_monthly_review_stats(state: State<AppState>, year: i32, month: i32) -> Re
 fn main() {
     tauri::Builder::default()
         .manage(AppState { db: Arc::new(Mutex::new(None)) })
+        .plugin(
+            tauri_plugin_log::Builder::default()
+                .targets([
+                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Folder {
+                        path: std::path::PathBuf::from("logs"),
+                        file_name: None,
+                    }),
+                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Stdout),
+                    tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::LogDir { file_name: None }),
+                ])
+                .max_file_size(2 * 1024 * 1024) // 2MB
+                .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepAll)
+                .build(),
+        )
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![])))
         .setup(|app| {
+            // [NEW] Panic Hook for Crash Reporting
+            let app_handle = app.handle().clone();
+            std::panic::set_hook(Box::new(move |info| {
+                let msg = format!("CRASH OBSERVED: {:?}", info);
+                log::error!("{}", msg);
+                // Flush logs immediately via the plugin logic is automatic usually, 
+                // but standard error print is good backup
+                eprintln!("{}", msg);
+            }));
+
             let db_manager = DbManager::new(app.handle());
             
             // Check for legacy import
