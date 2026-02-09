@@ -399,7 +399,7 @@ fn main() {
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![])))
         .setup(|app| {
             // [NEW] Panic Hook for Crash Reporting
-            let app_handle = app.handle().clone();
+            let _app_handle = app.handle().clone();
             std::panic::set_hook(Box::new(move |info| {
                 let msg = format!("CRASH OBSERVED: {:?}", info);
                 log::error!("{}", msg);

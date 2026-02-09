@@ -48,6 +48,10 @@ const rangeMap = {
 
 function App() {
   const [activeTab, setActiveTab] = useState("dashboard");
+
+  // Check for Popup Mode (Standalone Window)
+  const isPopupMode = new URLSearchParams(window.location.search).get("mode") === "popup";
+
   const [timeRange, setTimeRange] = useState("day");
   // Removed redundant heatmapMode state - unified to timeRange
   const [statsDate, setStatsDate] = useState(new Date());
@@ -91,6 +95,8 @@ function App() {
   useEffect(() => {
     let unlisten = null;
     const setupListener = async () => {
+      // If in popup mode, we might receive data via URL params OR event
+      // To support both, we still listen.
       try {
         console.log("[App] Attempting to setup Tauri event listener...");
         const { listen } = await import("@tauri-apps/api/event");
@@ -396,6 +402,45 @@ function App() {
       </div>
     </aside>
   );
+
+  if (isPopupMode) {
+    // Extract data from URL if available, fallback to state
+    const params = new URLSearchParams(window.location.search);
+    const urlIdleData = {
+      start_ts: Number(params.get('start')),
+      end_ts: Number(params.get('end')),
+      duration_secs: Number(params.get('duration')),
+    };
+    // Use state idleData if event triggered, else use URL data
+    const data = idleData || urlIdleData;
+
+    return (
+      <ReturnPopup
+        isOpen={true}
+        onClose={() => {
+          import('@tauri-apps/api/window').then(({ getCurrentWindow }) => {
+            getCurrentWindow().close();
+          });
+        }}
+        idleData={data}
+        t={t}
+        tags={offlineTags} // Might be empty initially, fetch offlineTags effect still runs
+        isStandalone={true}
+        onTagSelect={async (tag, data) => {
+          console.log("[Popup] Tag selected:", tag, data);
+          if (window.tauriAPI && data) {
+            try {
+              await window.tauriAPI.submitOfflineActivity(
+                Number(data.start_ts),
+                Number(data.duration_secs),
+                tag.id
+              );
+            } catch (e) { console.error(e); }
+          }
+        }}
+      />
+    );
+  }
 
   return (
     <>

@@ -1,9 +1,10 @@
 {
   "name": "seedo-desktop",
-  "version": "4.0.0",
+  "version": "4.3.0",
   "private": true,
   "scripts": {
-    "tauri": "tauri"
+    "tauri": "tauri",
+    "build": "tauri build"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.0.0"

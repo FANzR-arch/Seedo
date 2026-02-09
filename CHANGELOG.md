@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## [4.3.0] - 2026-02-09
+
+### Added
+
+- **AFK Return Popup**: Visual prompt when returning from idle state to categorize offline time.
+- **Offline Tags**: Ability to tag offline segments with emojis and colors.
+- **AI Summary**: Integrated AI-powered daily review and keyword generation.
+- **Export Center**: comprehensive data export to CSV, JSON, and Markdown.
+
+### Fixed
+
+- **Windows API**: Fixed `GetCursorPos` and AFK detection logic for reliable idle tracking.
+- **Build**: Fixed dependency linking issues for release builds.
+
+---
 ## [2026-01-30] - Documentation Audit & Enhancement
 
 ### Changed

@@ -8,8 +8,18 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["icons/icon.ico"],
-    "resources": ["resources/seedo-extension.zip"]
+    "icon": [
+      "icons/icon.ico"
+    ],
+    "resources": [
+      "resources/seedo-extension.zip"
+    ],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "icons/icon.ico"
+      }
+    }
   },
   "app": {
     "withGlobalTauri": true,
@@ -30,7 +40,9 @@
         {
           "identifier": "window-management",
           "description": "Allow window control operations",
-          "windows": ["*"],
+          "windows": [
+            "*"
+          ],
           "permissions": [
             "core:window:allow-minimize",
             "core:window:allow-maximize",
@@ -43,7 +55,9 @@
         {
           "identifier": "event-system",
           "description": "Allow event listening for AFK detection",
-          "windows": ["*"],
+          "windows": [
+            "*"
+          ],
           "permissions": [
             "core:event:default",
             "core:event:allow-listen",
@@ -53,13 +67,19 @@
         {
           "identifier": "popup-window",
           "description": "Allow creating popup windows for AFK return",
-          "windows": ["*"],
-          "permissions": ["core:webview:allow-create-webview-window"]
+          "windows": [
+            "*"
+          ],
+          "permissions": [
+            "core:webview:allow-create-webview-window"
+          ]
         },
         {
           "identifier": "autostart-control",
           "description": "Allow application to configure auto-start",
-          "windows": ["*"],
+          "windows": [
+            "*"
+          ],
           "permissions": [
             "autostart:allow-enable",
             "autostart:allow-disable",

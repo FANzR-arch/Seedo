@@ -8,13 +8,19 @@
 use windows::{
     core::PWSTR,
     Win32::{
-        Foundation::{MAX_PATH},
+        Foundation::{MAX_PATH, POINT},
         System::Threading::{GetCurrentProcessId, OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION},
-        UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId},
+        UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, GetCursorPos},
         UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
         System::SystemInformation::GetTickCount,
     },
 };
+
+#[derive(serde::Serialize, Clone, Copy, Debug)]
+pub struct CursorPosition {
+    pub x: i32,
+    pub y: i32,
+}
 
 #[cfg(windows)]
 pub fn get_foreground_window_info() -> Option<(String, String, Option<String>)> {
@@ -44,6 +50,18 @@ pub fn get_foreground_window_info() -> Option<(String, String, Option<String>)> 
         let (process_name, full_path) = get_process_info(process_id).unwrap_or_else(|| ("Unknown".to_string(), None));
 
         Some((process_name, title, full_path))
+    }
+}
+
+#[cfg(windows)]
+pub fn get_cursor_position() -> Option<CursorPosition> {
+    unsafe {
+        let mut point = POINT { x: 0, y: 0 };
+        if GetCursorPos(&mut point).is_ok() {
+             Some(CursorPosition { x: point.x, y: point.y })
+        } else {
+            None
+        }
     }
 }
 
@@ -108,4 +126,9 @@ pub fn get_idle_time() -> u64 {
 pub fn get_idle_time() -> u64 {
     // Placeholder for non-Windows systems
     0
+}
+
+#[cfg(not(windows))]
+pub fn get_cursor_position() -> Option<CursorPosition> {
+    None
 }
