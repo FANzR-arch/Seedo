@@ -1,218 +1,151 @@
 /*
-[INPUT]  ：idleData (离线时间信息), t (翻译字典), categories (分类列表)
-[OUTPUT] ：回归弹窗组件，用户可选择离线期间的活动标签
-[POS]    ：App.jsx 内嵌的模态组件
-[DECISION]：使用 Modal 组件实现，快速选择预设标签后关闭
+[INPUT]  ：idleData, t, onTagSelect, tags
+[OUTPUT] ：AFK回归弹窗 - Neubrutalism风格
+[POS]    ：独立Tauri窗口
+[DECISION]：完全简化，去掉所有多余wrapper，直接渲染到窗口
 */
 import React, { useState, useEffect } from "react";
-import Modal from "./ui/Modal";
+import { createPortal } from "react-dom";
+import { motion, AnimatePresence } from "framer-motion";
 import { Clock } from "lucide-react";
-import { UIcolor } from "../UIcolor";
 
-const DEFAULT_TAGS = [
-  { id: "rest", label: "休息", emoji: "🛌", color: "#a7f3d0" },
-  { id: "meeting", label: "会议", emoji: "💬", color: "#fbcfe8" },
-  { id: "food", label: "吃饭", emoji: "🍽️", color: "#fde68a" },
-  { id: "exercise", label: "健身", emoji: "🏃", color: "#bfdbfe" },
-  { id: "phone", label: "手机", emoji: "📱", color: "#fef3c7" },
-  { id: "thinking", label: "思考", emoji: "💡", color: "#e0e7ff" },
+const TAGS = [
+  { id: 'rest', label: '休息', emoji: '🛌', color: '#A7F3D0' },
+  { id: 'meeting', label: '会议', emoji: '💬', color: '#FBCFE8' },
+  { id: 'food', label: '吃饭', emoji: '🍽️', color: '#FDE68A' },
+  { id: 'exercise', label: '健身', emoji: '🏃', color: '#BFDBFE' },
+  { id: 'phone', label: '手机', emoji: '📱', color: '#FEF3C7' },
+  { id: 'thinking', label: '思考', emoji: '💡', color: '#E0E7FF' },
+  { id: 'commute', label: '通勤', emoji: '🚗', color: '#CBD5E1' },
+  { id: 'study', label: '学习', emoji: '📚', color: '#D8B4FE' },
+  { id: 'video', label: '刷视频', emoji: '💻', color: '#C4B5FD' },
 ];
 
-const formatDuration = (seconds) => {
-  if (seconds < 60) return `${seconds} 秒`;
-  const mins = Math.floor(seconds / 60);
-  if (mins < 60) return `${mins} 分钟`;
-  const hours = Math.floor(mins / 60);
-  const remainMins = mins % 60;
-  return `${hours} 小时 ${remainMins} 分钟`;
+const formatDuration = (secs) => {
+  if (secs < 60) return `${secs} sec`;
+  const m = Math.floor(secs / 60);
+  return m < 60 ? `${m} min` : `${(secs / 3600).toFixed(1)} hr`;
 };
 
-const ReturnPopup = ({ isOpen, onClose, idleData, t, onTagSelect, tags }) => {
+const ReturnPopup = ({ isOpen, onClose, idleData, t, onTagSelect, isStandalone = false }) => {
   const [countdown, setCountdown] = useState(15);
 
   useEffect(() => {
-    if (!isOpen) {
-      setCountdown(15);
-      return;
-    }
-
+    if (!isOpen) { setCountdown(15); return; }
     const timer = setInterval(() => {
-      setCountdown((prev) => {
-        if (prev <= 1) {
+      setCountdown(p => {
+        if (p <= 1) {
           clearInterval(timer);
-          onClose(); // Auto-close after countdown
+          if (isStandalone) import('@tauri-apps/api/window').then(({ getCurrentWindow }) => getCurrentWindow().close());
+          onClose();
           return 0;
         }
-        return prev - 1;
+        return p - 1;
       });
     }, 1000);
-
     return () => clearInterval(timer);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, isStandalone]);
 
-  const handleTagClick = (tag) => {
-    onTagSelect && onTagSelect(tag, idleData);
+  const handleClick = (tag) => {
+    onTagSelect?.(tag, idleData);
+    if (isStandalone) import('@tauri-apps/api/window').then(({ getCurrentWindow }) => getCurrentWindow().close());
     onClose();
   };
 
-  const durationSecs = idleData?.duration_secs || 0;
-  const displayTags = tags && tags.length > 0 ? tags : DEFAULT_TAGS;
+  if (!isOpen) return null;
 
-  return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      showCloseIcon={false}
-      style={{
-        width: "360px",
-        textAlign: "center",
-        background: "#fff", // Pure white for freshness
-        boxShadow:
-          "0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)", // Soft shadow
-        borderRadius: "16px", // More rounded
-        border: "1px solid rgba(0,0,0,0.05)", // Subtle border
-      }}
-    >
-      {/* Header */}
-      <div
+  const duration = idleData?.duration_secs || 0;
+
+  return createPortal(
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.98 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.98 }}
+        transition={{ duration: 0.12 }}
         style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: "16px",
+          position: 'fixed',
+          inset: 0,
+          margin: '16px', // 减小外边距
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '12px', // 减小元素间距
+          padding: '20px', // 减小内边距
+          backgroundColor: '#faf8f3',
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <Clock size={24} color="#333" />
-          <span
-            style={{ fontWeight: 700, fontSize: "1.1rem", color: "#1f2937" }}
-          >
-            {t.whereWereYou || "🕐 刚才去哪儿了？"}
-          </span>
+        {/* 标题 */}
+        <h1 style={{ margin: 0, fontSize: '20px', fontWeight: 700 }}>离座记录</h1>
+
+        {/* 时长卡片 - 去掉边框 */}
+        <div style={{
+          padding: '14px',
+          background: '#fff',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between'
+        }}>
+          <span style={{ fontWeight: 500, color: '#555' }}>刚才离开了</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, fontSize: '18px' }}>
+            <Clock size={18} strokeWidth={2.5} />
+            <span>{formatDuration(duration)}</span>
+          </div>
         </div>
-        <span
+
+        {/* 进度条 - 去掉边框 */}
+        <div style={{ height: '4px', background: '#ddd' }}>
+          <div style={{ height: '100%', background: '#999', width: `${Math.min(100, (countdown / 9999) * 100)}%` }} />
+        </div>
+
+        {/* 标签网格 */}
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(3, 1fr)',
+          gap: '10px', // 减小卡片间距
+          flex: 1
+        }}>
+          {TAGS.map(tag => (
+            <motion.button
+              key={tag.id}
+              whileTap={{ scale: 0.96 }}
+              onClick={() => handleClick(tag)}
+              style={{
+                background: tag.color,
+                border: '1px solid #000',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '10px 6px', // 减小内边距
+                minHeight: '85px' // 减小卡片高度
+              }}
+            >
+              <span style={{ fontSize: '34px', lineHeight: 1, marginBottom: '5px' }}>{tag.emoji}</span>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: '#000' }}>{tag.label}</span>
+            </motion.button>
+          ))}
+        </div>
+
+        {/* 跳过按钮 */}
+        <motion.button
+          whileTap={{ scale: 0.98 }}
+          onClick={onClose}
           style={{
-            fontFamily: "JetBrains Mono, monospace",
-            fontSize: "0.9rem",
-            opacity: 0.4,
-            fontWeight: 500,
+            padding: '14px',
+            background: '#f1f1f1',
+            border: '1px solid #000', // 细边框
+            fontWeight: 700,
+            fontSize: '15px',
+            cursor: 'pointer',
+            color: '#333'
           }}
         >
-          {countdown}s
-        </span>
-      </div>
-
-      {/* Progress Bar - Thinner, softer */}
-      <div
-        style={{
-          height: "3px",
-          background: "#f3f4f6",
-          marginBottom: "20px",
-          borderRadius: "2px",
-        }}
-      >
-        <div
-          style={{
-            height: "100%",
-            width: `${(countdown / 15) * 100}%`,
-            background: UIcolor.基础色.绿.主,
-            transition: "width 1s linear",
-            borderRadius: "2px",
-          }}
-        />
-      </div>
-
-      {/* Duration Display - Clean card */}
-      <div
-        style={{
-          padding: "16px",
-          background: "#f9fafb",
-          borderRadius: "12px",
-          marginBottom: "20px",
-          color: "#374151",
-          fontSize: "0.95rem",
-          border: "1px solid #f3f4f6",
-        }}
-      >
-        {t.youWereAway || "你离开了"}{" "}
-        <strong style={{ color: "#111", fontSize: "1.1rem" }}>
-          {formatDuration(durationSecs)}
-        </strong>
-      </div>
-
-      {/* Tags Grid */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(3, 1fr)",
-          gap: "12px",
-          marginBottom: "20px",
-        }}
-      >
-        {displayTags.map((tag) => (
-          <button
-            key={tag.id}
-            onClick={() => handleTagClick(tag)}
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "16px 8px",
-              border: "none",
-              background: tag.color,
-              cursor: "pointer",
-              fontSize: "0.9rem",
-              fontWeight: 600,
-              borderRadius: "12px", // Soft rounded
-              boxShadow: "0 2px 5px rgba(0,0,0,0.05)", // Very light shadow
-              color: "#1f2937",
-              transition: "transform 0.1s ease, box-shadow 0.1s ease",
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = "translateY(-2px)";
-              e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.1)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = "translateY(0)";
-              e.currentTarget.style.boxShadow = "0 2px 5px rgba(0,0,0,0.05)";
-            }}
-          >
-            <span style={{ fontSize: "1.6rem", marginBottom: "6px" }}>
-              {tag.emoji}
-            </span>
-            <span>{tag.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Skip Button - Minimalist */}
-      <button
-        onClick={onClose}
-        style={{
-          width: "100%",
-          padding: "12px",
-          background: "transparent",
-          border: "1px solid #e5e7eb",
-          borderRadius: "10px",
-          color: "#6b7280",
-          cursor: "pointer",
-          fontSize: "0.9rem",
-          fontWeight: 500,
-          transition: "all 0.1s ease",
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.background = "#f9fafb";
-          e.currentTarget.style.color = "#374151";
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.background = "transparent";
-          e.currentTarget.style.color = "#6b7280";
-        }}
-      >
-        {t.skipThis || "跳过本次"}
-      </button>
-    </Modal>
+          跳过记录 ({countdown}s)
+        </motion.button>
+      </motion.div>
+    </AnimatePresence>,
+    document.body
   );
 };
 

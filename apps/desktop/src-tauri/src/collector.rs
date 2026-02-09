@@ -6,18 +6,18 @@
            AFK detection triggers a popup window when user returns after idle threshold.
 */
 use crate::db::{DbManager, Event};
-use crate::windows_api::{get_foreground_window_info, get_idle_time};
+use crate::windows_api::{get_foreground_window_info, get_idle_time, get_cursor_position};
 use chrono::Local;
 use std::sync::{Arc, Mutex};
-use tauri::{AppHandle, Emitter, Manager};
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use std::thread;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use crate::http_server::BrowserState; // [NEW]
 use url::Url;
 
-// AFK threshold in milliseconds (5 minutes)
-const AFK_THRESHOLD_MS: u64 = 5 * 60 * 1000;
+// AFK threshold in milliseconds (15 minutes)
+const AFK_THRESHOLD_MS: u64 = 15 * 60 * 1000;
 
 struct SessionBuffer {
     current: Option<Event>,
@@ -128,22 +128,61 @@ impl AfkState {
 fn show_return_popup(app_handle: &AppHandle, afk_start: i64, afk_end: i64) {
     let duration_secs = (afk_end - afk_start) / 1000;
     
-    // 1. 尝试唤起主窗口
-    if let Some(window) = app_handle.get_webview_window("main") {
-        let _ = window.show();
-        let _ = window.set_focus();
-        if window.is_minimized().unwrap_or(false) {
-           let _ = window.unminimize();
+    // Get cursor position
+    let cursor_pos = get_cursor_position().unwrap_or(crate::windows_api::CursorPosition { x: 0, y: 0 });
+
+    println!("[Collector] Spawning popup window for AFK return at ({}, {})", cursor_pos.x, cursor_pos.y);
+
+    // Create a new window for the popup
+    // Width 360 + Padding(0) = 360? 
+    // ReturnPopup has hardcoded 360px logic, so let's match it.
+    // Height: Header(40) + Bar(20) + Box(60) + Grid(~200) + Button(50) + Padding(48) -> ~450
+    // Increased to 520 for safety
+    // [设置] 弹窗宽度 (像素) - 收窄宽度
+    let width = 380.0;
+    // [设置] 弹窗高度 (像素) - 紧凑布局
+    let height = 540.0; 
+
+    // 固定到屏幕右下角
+    // 假设常见分辨率，窗口会自动适配实际屏幕边界
+    let assumed_screen_width = 1920.0;
+    let assumed_screen_height = 1080.0;
+    
+    // 右下角定位：右边距20px，下边距60px（留空给任务栏）
+    let pos_x = assumed_screen_width - width - 20.0;
+    let pos_y = assumed_screen_height - height - 60.0;
+
+    let url_str = format!("/index.html?mode=popup&start={}&end={}&duration={}", afk_start, afk_end, duration_secs);
+    let url = WebviewUrl::App(url_str.into());
+
+    // Check if window exists
+    if let Some(win) = app_handle.get_webview_window("afk_popup") {
+        let _ = win.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x: pos_x as i32, y: pos_y as i32 }));
+        let _ = win.set_focus();
+        let _ = win.show();
+        // Emit event just in case it was already open and needs data update (though URL won't update without reload)
+        let _ = win.emit("return-from-idle", serde_json::json!({
+            "start_ts": afk_start,
+            "end_ts": afk_end,
+            "duration_secs": duration_secs
+        }));
+    } else {
+        let win_builder = WebviewWindowBuilder::new(app_handle, "afk_popup", url)
+            .title("Seedo - AFK Return")
+            .inner_size(width, height)
+            .position(pos_x, pos_y) // Centered on cursor
+            .decorations(false)
+            .transparent(true)
+            .always_on_top(true)
+            .skip_taskbar(true)
+            .resizable(false)
+            .focused(true); // Focus so user can click
+
+        match win_builder.build() {
+            Ok(_) => println!("[Collector] Popup window created"),
+            Err(e) => println!("[Collector] Failed to create popup window: {}", e),
         }
     }
-
-    // 2. 发送事件给前端，由 React 展示 ReturnPopup
-    println!("[Collector] Emitting return-from-idle event to main window");
-    let _ = app_handle.emit("return-from-idle", serde_json::json!({
-        "start_ts": afk_start,
-        "end_ts": afk_end,
-        "duration_secs": duration_secs
-    }));
 }
 
 pub fn start_collector(db: Arc<Mutex<Option<DbManager>>>, app_handle: AppHandle, browser_state: Arc<Mutex<BrowserState>>) {
