@@ -21,6 +21,7 @@ import {
   Cell,
   LineChart,
   Line,
+  CartesianGrid,
 } from "recharts";
 
 const Statistics = ({
@@ -816,6 +817,13 @@ const Statistics = ({
             data={processedTrend}
             margin={{ top: 10, right: 30, left: 10, bottom: 10 }}
           >
+            <CartesianGrid
+              strokeDasharray="3 3"
+              vertical={true}
+              horizontal={false}
+              stroke="var(--gray-7)"
+              opacity={1}
+            />
             <XAxis
               dataKey="label"
               stroke="var(--text-main)"
@@ -847,6 +855,8 @@ const Statistics = ({
                   strokeWidth: 2,
                   stroke: "var(--bg-secondary)",
                 }}
+                animationDuration={300}
+                animationEasing="ease-out"
               />
             ))}
             <Line
@@ -855,6 +865,8 @@ const Statistics = ({
               stroke={COLORS.Unclassified || "var(--gray-4)"}
               strokeWidth={3}
               dot={false}
+              animationDuration={300}
+              animationEasing="ease-out"
             />
           </LineChart>
         </ResponsiveContainer>
@@ -918,7 +930,12 @@ const Statistics = ({
                   "Duration",
                 ]}
               />
-              <Bar dataKey="total_duration" radius={[0, 4, 4, 0]}>
+              <Bar
+                dataKey="total_duration"
+                radius={[0, 4, 4, 0]}
+                animationDuration={300}
+                animationEasing="ease-out"
+              >
                 {(safeStats.stats || []).slice(0, 10).map((entry, index) => (
                   <Cell
                     key={`cell-${index}`}

@@ -30,7 +30,7 @@
         "height": 720,
         "resizable": true,
         "fullscreen": false,
-        "decorations": true,
+        "decorations": false,
         "shadow": true,
         "transparent": true
       }

@@ -159,7 +159,7 @@ const CategoryManager = ({ t, onUpdate }) => {
       try {
         const c = JSON.parse(rule.match_criteria);
         kw = c.keyword || c.process_name || "";
-      } catch (e) {}
+      } catch (e) { }
       if (!newKeywords.includes(kw)) {
         await tauriAPI.deleteRule(rule.id);
       }
@@ -198,15 +198,26 @@ const CategoryManager = ({ t, onUpdate }) => {
         t.deleteConfirmDesc || "Are you sure you want to delete this category?",
       )
     ) {
-      const newList = categories.filter((c) => c.id !== id);
-      // Also delete associated rules (optional, but cleaner)
-      const catRules = allRules.filter((r) => r.category === id);
-      for (const rule of catRules) {
-        await tauriAPI.deleteRule(rule.id);
+      try {
+        // 1. Delete associated rules
+        const catRules = allRules.filter((r) => r.category === id);
+        for (const rule of catRules) {
+          await tauriAPI.deleteRule(rule.id);
+        }
+
+        // 2. Delete the category itself from DB
+        const success = await tauriAPI.deleteCategory(id);
+
+        if (success) {
+          await loadData();
+          if (onUpdate) onUpdate();
+        } else {
+          alert("删除分类失败");
+        }
+      } catch (err) {
+        console.error("Delete category logic error:", err);
+        alert("删除分类过程中发生错误");
       }
-      await tauriAPI.saveCategories(newList);
-      await loadData();
-      if (onUpdate) onUpdate();
     }
   };
 
@@ -310,27 +321,27 @@ const CategoryManager = ({ t, onUpdate }) => {
               {!["Offline", "offline", "Unclassified", "unclassified"].includes(
                 cat.id,
               ) && (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    deleteCategory(cat.id);
-                  }}
-                  style={{
-                    width: 32,
-                    height: 32,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    background: "var(--bg-secondary)",
-                    border: `2px solid ${UIcolor.基础色.纯黑}`,
-                    cursor: "pointer",
-                    color: "#E64A2E",
-                    flexShrink: 0,
-                  }}
-                >
-                  <Trash2 size={16} />
-                </button>
-              )}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      deleteCategory(cat.id);
+                    }}
+                    style={{
+                      width: 32,
+                      height: 32,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      background: "var(--bg-secondary)",
+                      border: `2px solid ${UIcolor.基础色.纯黑}`,
+                      cursor: "pointer",
+                      color: "#E64A2E",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                )}
             </div>
           );
         })}

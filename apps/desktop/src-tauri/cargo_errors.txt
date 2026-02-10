@@ -1,0 +1,101 @@
+   Compiling seedo-desktop v4.3.1 (D:\00_Formula\03_Coding\20260110_Seedo_v2\apps\desktop\src-tauri)
+warning: unused import: `serde_json::Value`
+  --> src\db.rs:10:5
+   |
+10 | use serde_json::Value;
+   |     ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `std::collections::HashMap`
+  --> src\db.rs:11:5
+   |
+11 | use std::collections::HashMap;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::path::PathBuf`
+  --> src\db.rs:12:5
+   |
+12 | use std::path::PathBuf;
+   |     ^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `Arc` and `Mutex`
+  --> src\db.rs:13:17
+   |
+13 | use std::sync::{Arc, Mutex};
+   |                 ^^^  ^^^^^
+
+warning: unused import: `PathBuf`
+ --> src\migration.rs:8:23
+  |
+8 | use std::path::{Path, PathBuf};
+  |                       ^^^^^^^
+
+warning: unused import: `crate::db::DbManager`
+ --> src\import_export.rs:7:5
+  |
+7 | use crate::db::DbManager;
+  |     ^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `serde_json::Value`
+ --> src\import_export.rs:8:5
+  |
+8 | use serde_json::Value;
+  |     ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::fs`
+ --> src\import_export.rs:9:5
+  |
+9 | use std::fs;
+  |     ^^^^^^^
+
+warning: unused import: `std::path::PathBuf`
+  --> src\import_export.rs:10:5
+   |
+10 | use std::path::PathBuf;
+   |     ^^^^^^^^^^^^^^^^^^
+
+error[E0599]: no method named `path` found for struct `AppHandle<R>` in the current scope
+   --> src\import_export.rs:46:24
+    |
+ 46 |     let app_dir = _app.path().app_data_dir().map_err(|e| e.to_string())?;
+    |                        ^^^^ method not found in `AppHandle`
+    |
+   ::: C:\Users\Van Phoil\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\tauri-2.9.5\src\lib.rs:772:6
+    |
+772 |   fn path(&self) -> &crate::path::PathResolver<R> {
+    |      ---- the method is available for `AppHandle` here
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `Manager` which provides `path` is implemented but not in scope; perhaps you want to import it
+    |
+  7 + use tauri::Manager;
+    |
+
+error[E0282]: type annotations needed
+  --> src\import_export.rs:46:55
+   |
+46 |     let app_dir = _app.path().app_data_dir().map_err(|e| e.to_string())?;
+   |                                                       ^  - type must be known at this point
+   |
+help: consider giving this closure parameter an explicit type
+   |
+46 |     let app_dir = _app.path().app_data_dir().map_err(|e: /* Type */| e.to_string())?;
+   |                                                        ++++++++++++
+
+error[E0599]: no method named `path` found for reference `&AppHandle` in the current scope
+   --> src\migration.rs:192:23
+    |
+192 |     let app_dir = app.path().app_data_dir().expect("failed to get app data dir");
+    |                       ^^^^ method not found in `&AppHandle`
+    |
+    = help: items from traits can only be used if the trait is in scope
+help: trait `Manager` which provides `path` is implemented but not in scope; perhaps you want to import it
+    |
+  7 + use tauri::Manager;
+    |
+
+Some errors have detailed explanations: E0282, E0599.
+For more information about an error, try `rustc --explain E0282`.
+warning: `seedo-desktop` (bin "seedo-desktop") generated 9 warnings
+error: could not compile `seedo-desktop` (bin "seedo-desktop") due to 3 previous errors; 9 warnings emitted

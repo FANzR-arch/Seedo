@@ -27,7 +27,8 @@ use tauri::{
     tray::{MouseButton, TrayIconBuilder, TrayIconEvent},
     Manager, State,
 };
-use tauri_plugin_autostart::MacosLauncher;use std::sync::{Arc, Mutex};
+use tauri_plugin_autostart::MacosLauncher;
+use std::sync::{Arc, Mutex};
 use chrono::Datelike;
 
 struct AppState {
@@ -386,6 +387,23 @@ fn set_collector_paused(paused: bool) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+async fn open_logs_dir(app: tauri::AppHandle) -> Result<(), String> {
+    let log_dir = app.path().app_log_dir().map_err(|e| e.to_string())?;
+    if !log_dir.exists() {
+        std::fs::create_dir_all(&log_dir).map_err(|e| e.to_string())?;
+    }
+    
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer")
+            .arg(log_dir)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState { db: Arc::new(Mutex::new(None)) })
@@ -528,6 +546,7 @@ fn main() {
             get_daily_review_composite,
             get_monthly_review_stats,
             set_collector_paused,
+            open_logs_dir,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

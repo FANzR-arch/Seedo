@@ -19,7 +19,7 @@ const CategoryRadarChart = ({ stats, categories, t, isResizing = false }) => {
     const catsMap = stats?.categories || {};
     const baseCategories =
       categories && categories.length > 0
-        ? categories
+        ? categories.filter(c => !["Offline", "offline", "Unclassified", "unclassified"].includes(c.id))
         : [{ id: "Unclassified", name: t?.unclassified || "Unclassified" }];
 
     const rawMax = Math.max(...Object.values(catsMap), 0);

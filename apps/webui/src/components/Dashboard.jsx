@@ -89,6 +89,8 @@ const Dashboard = ({
 
   // 加载显示限制设置
   const [displayCount, setDisplayCount] = useState(10);
+  const [showTotalTime, setShowTotalTime] = useState(false);
+  const [showDetailedList, setShowDetailedList] = useState(false);
 
   useEffect(() => {
     const loadLimit = async () => {
@@ -1097,7 +1099,7 @@ const Dashboard = ({
         <div className="list-content">
           {sortedStats &&
             sortedStats
-              .slice(0, settings.general.moreDisplayCount || 10)
+              .slice(0, displayCount)
               .map((item, idx) => (
                 <div
                   key={item.process_name}

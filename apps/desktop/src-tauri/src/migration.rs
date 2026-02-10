@@ -4,14 +4,15 @@
 [POS]    : Migration Module
 [DECISION]: Ported from src-native/legacy_import.rs. Uses serde_json::Value for flexible parsing.
 */
+use tauri::Manager;
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use crate::db::{DbManager, Event};
 use chrono::DateTime;
-use rusqlite::{Connection, Result, params}; // [Updated]
+use rusqlite::{Connection, params}; // [Updated]
 use std::collections::HashMap; // [Added]
 
-pub fn upgrade_db(conn: &mut Connection) -> Result<()> {
+pub fn upgrade_db(conn: &mut Connection) -> rusqlite::Result<()> {
     let version: i32 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
     
     // Version 2: Seedo v4.3 features (metadata + segments + rules)
@@ -215,7 +216,7 @@ pub fn check_and_migrate_legacy_data(app: &tauri::AppHandle, db: &DbManager) {
     }
 }
 
-fn migrate_content(db: &DbManager, content: &str) -> Result<usize, String> {
+fn migrate_content(db: &DbManager, content: &str) -> std::result::Result<usize, String> {
     let root: serde_json::Value = serde_json::from_str(content)
         .map_err(|e| format!("JSON parse error: {}", e))?;
 
@@ -316,5 +317,5 @@ fn migrate_content(db: &DbManager, content: &str) -> Result<usize, String> {
     println!("[Migration] Parsed {} events. Inserting...", events.len());
     
     // Batch insert (chunked to avoid SQLite limits if necessary, though 12k is fine)
-    db.insert_events_batch(&events).map_err(|e| e.to_string())
+    db.insert_events_batch(&events).map_err(|e: rusqlite::Error| e.to_string())
 }

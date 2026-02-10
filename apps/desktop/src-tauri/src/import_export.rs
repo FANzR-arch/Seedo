@@ -4,10 +4,7 @@
 [POS]    ：Rust Backend - Data Service Layer
 [DECISION]：Encapsulate all file-system intensive operations here. Use native dialogs for better UX.
 */
-use crate::db::DbManager;
-use serde_json::Value;
-use std::fs;
-use std::path::PathBuf;
+use tauri::Manager;
 
 #[tauri::command]
 pub async fn get_settings(db: tauri::State<'_, crate::AppState>, key: String) -> Result<Option<String>, String> {
@@ -43,7 +40,7 @@ pub async fn delete_category(db: tauri::State<'_, crate::AppState>, id: String) 
 pub async fn create_backup(_app: tauri::AppHandle, _db: tauri::State<'_, crate::AppState>) -> Result<String, String> {
     // [Note] Real dialog requires tauri-plugin-dialog in v2.
     // For now, return the target backup path recommendation.
-    let app_dir = _app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let app_dir = _app.path().app_data_dir().map_err(|e: tauri::Error| e.to_string())?;
     let backup_path = app_dir.join(format!("seedo_backup_{}.json", chrono::Local::now().format("%Y%m%d_%H%M%S")));
     
     // Future: Use pick_file / save_file from tauri-plugin-dialog

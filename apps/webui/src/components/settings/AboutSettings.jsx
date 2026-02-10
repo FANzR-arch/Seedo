@@ -18,8 +18,30 @@ const AboutSettings = ({ t }) => {
       <p style={{ color: "var(--text-dim)", marginBottom: "24px" }}>
         {t.appSlogan}
       </p>
-      <p style={{ marginBottom: "8px" }}>{t.version} v3.9.1 (Phase 9)</p>
-      <div style={{ marginTop: "24px" }}>
+      <p style={{ marginBottom: "8px" }}>{t.version} v4.3.1 (Phase 9)</p>
+      <div
+        style={{
+          marginTop: "24px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "12px",
+          alignItems: "center",
+        }}
+      >
+        <button
+          onClick={() => {
+            import("../../tauriAPI").then((m) => m.tauriAPI.openLogsDir());
+          }}
+          className="brutalist-btn"
+          style={{
+            fontSize: "0.85rem",
+            padding: "8px 16px",
+            backgroundColor: "var(--bg-secondary)",
+          }}
+        >
+          📂 {t.openLogs || "查看运行日志"}
+        </button>
+
         <a
           href="https://github.com/FANzR-arch/20260110_Seedo_v2"
           target="_blank"

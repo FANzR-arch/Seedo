@@ -14,7 +14,7 @@
   --color-white: #FFFFFF;
 
   /* 纸张色系 (Paper) */
-  --color-paper-1: #F5F1E8;
+  --color-paper-1: #f3f0ec;
   /* 纸张底 */
   --color-paper-2: #FFFFFF;
   /* 纸张底2 (卡片) */
@@ -246,6 +246,13 @@
 
 body {
   background: var(--bg-primary);
+  /* [TEXTURE] Add light grid (coordinate paper) pattern */
+  background-image:
+    linear-gradient(var(--gray-7) 0.5px, transparent 0.5px),
+    linear-gradient(90deg, var(--gray-7) 0.5px, transparent 0.5px);
+  background-size: 30px 30px;
+  background-position: center center;
+
   color: var(--text-main);
   overflow: hidden;
   height: 100vh;

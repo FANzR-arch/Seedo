@@ -7,12 +7,7 @@
 use rusqlite::{params, Connection, Result};
 use chrono::{Local, TimeZone, Datelike};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
-use std::collections::HashMap;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
-use tauri::AppHandle;
-use tauri::Manager;
+use tauri::{AppHandle, Manager};
 
 #[derive(Debug, Serialize, Deserialize)]
 pub struct Event {
@@ -101,7 +96,6 @@ impl DbManager {
                 created_at INTEGER DEFAULT (cast(strftime('%s','now') as int))
             )",
             [],
-        )?;
         )?;
 
         // Migration: Attempt to add path column if it doesn't exist (e.g. old DB)

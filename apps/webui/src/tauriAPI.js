@@ -130,6 +130,16 @@ export const tauriAPI = {
     }
   },
 
+  deleteCategory: async (id) => {
+    try {
+      await invoke("delete_category", { id });
+      return true;
+    } catch (err) {
+      console.error("[Tauri] delete_category error:", err);
+      return false;
+    }
+  },
+
   setCategoryRule: async (appOrDomain, categoryId) => {
     try {
       const result = await invoke("set_category_rule", {
@@ -491,6 +501,54 @@ export const tauriAPI = {
     } catch (err) {
       console.error("[Tauri] get_monthly_review_stats error:", err);
       return [];
+    }
+  },
+
+  openLogsDir: async () => {
+    try {
+      await invoke("open_logs_dir");
+    } catch (err) {
+      console.error("[Tauri] open_logs_dir error:", err);
+    }
+  },
+
+  // Compatibility for older components
+  exportData: async (format) => {
+    try {
+      // Use standard export_data command
+      const date = new Date().toISOString().split('T')[0];
+      const result = await invoke("export_data", {
+        startTs: 0, // Export all for legacy
+        endTs: Date.now(),
+        level: "event",
+        format: format === 'xlsx' ? 'csv' : format,
+        redact: false
+      });
+
+      const blob = new Blob([result], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `seedo_legacy_export.${format === 'xlsx' ? 'csv' : format}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      return true;
+    } catch (err) {
+      console.error("[Tauri] exportData compat error:", err);
+      return false;
+    }
+  },
+
+  importData: async () => {
+    try {
+      // Placeholder for v2 dialog - requires plugin
+      console.warn("[Tauri] importData requires tauri-plugin-dialog in v2");
+      // For now, call the backend command which might be implemented later
+      await invoke("import_data", { path: "" });
+      return true;
+    } catch (err) {
+      console.error("[Tauri] importData error:", err);
+      return false;
     }
   },
 };
