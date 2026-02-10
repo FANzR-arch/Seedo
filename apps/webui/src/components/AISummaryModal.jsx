@@ -96,8 +96,8 @@ export default function AISummaryModal({
         stats = await tauriAPI.getStatsByRange(timeRange, anchor);
       }
 
-      // Call AI Service to generate summary
-      const result = await AIService.generateSummary(
+      // Call AI Service to generate summary (v4.5 dual-brain)
+      const parsedData = await AIService.generateSummary(
         intention,
         stats,
         config,
@@ -106,42 +106,14 @@ export default function AISummaryModal({
         timeRange,
       );
 
-      // [v4.4] Prompt updated to return JSON. Attempt to parse it.
-      const rawContent = result.content;
-      let parsedData = {
-        content: rawContent,
-        score: 0,
-        keywords: "",
-      };
-
-      try {
-        // Try to clean potential markdown code blocks if AI wrapped it
-        const cleanJson = rawContent
-          .replace(/```json/g, "")
-          .replace(/```/g, "")
-          .trim();
-        const jsonRes = JSON.parse(cleanJson);
-
-        if (jsonRes.content) {
-          parsedData = {
-            content: jsonRes.content,
-            score: jsonRes.score || 0,
-            keywords: jsonRes.keywords || "",
-          };
-        }
-      } catch (e) {
-        console.warn("AI didn't return valid JSON, falling back to text:", e);
-        // If parse fails, use raw text and default score
-        parsedData.content = rawContent;
-      }
-
-      // Save structured data (score/keywords separate)
+      // Save structured data (score/keywords are now authoritative from AIService)
       await tauriAPI.saveDailySummary(
         date,
         parsedData.content,
         parsedData.score,
         parsedData.keywords,
       );
+
       setSummary(parsedData); // Update UI with parsed data
       setStatus("success");
       if (onSummarySaved) onSummarySaved();

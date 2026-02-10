@@ -97,6 +97,40 @@ Output Format:
 };
 
 /**
+ * Get the System Prompt for calculating category weights based on intention
+ * @param {Array} categories - List of available categories
+ * @returns {string} System prompt
+ */
+export const getIntentWeightsPrompt = (categories) => {
+  const categoryList = categories.join(", ");
+  return `You are a productivity expert. 
+Your Task: Based on the user's "Intention" for the day, assign a "Focus Weight" to each available Category.
+
+Available Categories: [${categoryList}]
+
+[SCORING RULES]
+- Weight range: -1.0 to 1.0.
+- 1.0: Extremely aligned with intention (Primary focus).
+- 0.5: Supporting activities.
+- 0.0: Neutral or irrelevant.
+- -0.5: Distraction / Anti-goal.
+- -1.0: Extreme distraction / Counter-productive.
+
+[ZERO-INTENTION FALLBACK]
+If the intention is empty, vague, or "none", use "General Balanced Mode":
+- Work, Development, Learning, Research: 1.0
+- Communication, Tools, Office: 0.5
+- Entertainment, Social, Games: -0.5
+- Other / Unclassified: 0.0
+
+Output Format:
+Return a JSON Map where keys are the Category names and values are the Weights (numbers).
+Example: { "Coding": 1.0, "Entertainment": -0.8 }
+
+Do NOT include any markdown or text. Only raw JSON.`;
+};
+
+/**
  * Legacy Copy-Paste Prompts (For Export Center)
  */
 export const PROMPTS = {

@@ -7,6 +7,7 @@
 import {
   getDailyReviewSystemPrompt,
   getCategorySuggestionSystemPrompt,
+  getIntentWeightsPrompt,
 } from "../prompts";
 
 export const AIService = {
@@ -101,7 +102,52 @@ export const AIService = {
       dataContext = `- Category Breakdown: ${categories}\n- Top Apps: ${topApps}`;
     }
 
-    // 2. Construct Prompt using Helper from prompts.js
+    // 2. [v4.5] LOCAL SCORE & KEYWORDS CALCULATION (DUAL-BRAIN)
+    // 2.1 Get Intent Weights from AI (Lightweight call)
+    const availableCategories = Object.keys(stats.categories || {});
+    let weights = {};
+    try {
+      weights = await AIService.getIntentWeights(
+        intention,
+        availableCategories,
+        config,
+      );
+    } catch (e) {
+      console.warn("Failed to get AI weights, using default weights", e);
+      // Fallback: Default common sense weights
+      const positive = ["Work", "Development", "Learning", "Research", "Coding", "Focus"];
+      const negative = ["Entertainment", "Social", "Games", "Video", "Fun"];
+      availableCategories.forEach((cat) => {
+        if (positive.some((p) => cat.toLowerCase().includes(p.toLowerCase()))) weights[cat] = 1.0;
+        else if (negative.some((n) => cat.toLowerCase().includes(n.toLowerCase()))) weights[cat] = -0.5;
+        else weights[cat] = 0.0;
+      });
+    }
+
+    // 2.2 Calculate Local Score
+    let weightedSum = 0;
+    let totalSec = 0;
+    Object.entries(stats.categories || {}).forEach(([cat, sec]) => {
+      const weight = weights[cat] !== undefined ? weights[cat] : 0;
+      weightedSum += sec * weight;
+      totalSec += sec;
+    });
+
+    // Score Normalize: Map -1~1 range to 0~100.
+    // Basic formula: ((avg_weight + 1) / 2) * 100
+    const avgWeight = totalSec > 0 ? weightedSum / totalSec : 0;
+    const localScore = Math.round(((avgWeight + 1) / 2) * 100);
+
+    // 2.3 Extract Local Keywords
+    // Top 3 Apps + Top 1 Category
+    const localKeywords = [
+      ...(stats.stats || []).slice(0, 3).map((a) => a.process_name),
+      availableCategories.sort((a, b) => (stats.categories[b] || 0) - (stats.categories[a] || 0))[0],
+    ]
+      .filter(Boolean)
+      .join(", ");
+
+    // 3. Construct Prompt with Pre-calculated values
     const systemPrompt = getDailyReviewSystemPrompt(lang, timeRange);
 
     // [Sandwich Prompting]
@@ -116,16 +162,34 @@ export const AIService = {
 ${dataContext}
 
 [CRITICAL INSTRUCTION | 关键指令]
-1. 消化上述数据。如果你看到不认识的 App，利用你的内部知识或搜索工具去理解它们。
-2. **重要**：最终输出中**绝对不要**提及“搜索结果”、“网络”、“通过搜索发现”等字眼。
-3. 引用具体的 App 名称和时长来支持你的建议。
-4. **格式强制**：必须仅返回合法的 JSON 字符串。
-   - 不要使用 markdown 代码块（如 \`\`\`json）。
-   - 不要包含任何其他前言或后语。
-   - 必须以 '{' 开头，以 '}' 结尾。
+1. 我已经根据逻辑算法计算出了今日的表现：**专注分为 ${localScore ?? 0}**，**关键词为 ${localKeywords ?? ""}**。
+2. 请直接在你的复盘文案中引用这两个数据，**严禁自行重新计算分数**。
+3. 你的任务是：根据 ${localScore ?? 0} 分的高低（如果是高分请鼓励，低分请温和提醒或毒舌指出摸鱼情况），结合具体的数据日志，写一段极具洞察力的复盘。
+4. **重要**：最终输出中**绝对不要**提及“搜索结果”、“网络”等词。
+5. **格式强制**：必须仅返回合法的 JSON。
+   - 必须包含 "score": ${localScore ?? 0}, "keywords": "${localKeywords ?? ""}"
+   - "content": "Markdown 格式的复盘文案"
 `;
 
-    return AIService.executeRequest(systemPrompt, userPrompt, config, true);
+    const result = await AIService.executeRequest(systemPrompt, userPrompt, config, true);
+    // Ensure we return the authoritative local score/keywords
+    return {
+      ...result,
+      score: localScore,
+      keywords: localKeywords,
+    };
+  },
+
+  /**
+   * Get dynamic weights for categories based on intention
+   */
+  getIntentWeights: async (intention, categories, config) => {
+    const systemPrompt = getIntentWeightsPrompt(categories);
+    const userPrompt = `My Intention for today: "${intention || "None"}"`;
+
+    // Use a very low temperature for strict JSON
+    const modifiedConfig = { ...config, temperature: 0.1 };
+    return AIService.executeRequest(systemPrompt, userPrompt, modifiedConfig, true);
   },
 
   /**
@@ -227,7 +291,7 @@ ${dataContext}
       try {
         const errorJson = JSON.parse(rawResponseText);
         errorMsg = errorJson.error?.message || errorJson.message || errorMsg;
-      } catch (e) {}
+      } catch (e) { }
       throw new Error(errorMsg);
     }
 
@@ -267,8 +331,8 @@ ${dataContext}
         console.error("JSON Parse Error", resultContent);
         throw new Error(
           "Invalid JSON from AI. Raw content: " +
-            resultContent.substring(0, 50) +
-            "...",
+          resultContent.substring(0, 50) +
+          "...",
         );
       }
     }
