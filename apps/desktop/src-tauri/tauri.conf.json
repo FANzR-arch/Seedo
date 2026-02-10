@@ -26,12 +26,13 @@
     "windows": [
       {
         "title": "Seedo",
-        "width": 1280,
-        "height": 800,
+        "width": 1024,
+        "height": 720,
         "resizable": true,
         "fullscreen": false,
-        "decorations": false,
-        "shadow": true
+        "decorations": true,
+        "shadow": true,
+        "transparent": true
       }
     ],
     "security": {

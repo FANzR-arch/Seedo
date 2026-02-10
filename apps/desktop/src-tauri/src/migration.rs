@@ -11,18 +11,19 @@ use chrono::DateTime;
 use rusqlite::{Connection, Result, params}; // [Updated]
 use std::collections::HashMap; // [Added]
 
-pub fn upgrade_db(conn: &Connection) -> Result<()> {
+pub fn upgrade_db(conn: &mut Connection) -> Result<()> {
     let version: i32 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
     
     // Version 2: Seedo v4.3 features (metadata + segments + rules)
     if version < 2 {
+        let tx = conn.transaction()?; // [NEW] Transaction Protection
         println!("[Database] Upgrading to version 2 (v4.3 Schema)...");
         
         // 1. Add metadata to events (Ignore error if exists)
-        let _ = conn.execute("ALTER TABLE events ADD COLUMN metadata TEXT", []);
+        let _ = tx.execute("ALTER TABLE events ADD COLUMN metadata TEXT", []);
         
         // 2. Create new tables
-        conn.execute_batch(r#"
+        tx.execute_batch(r#"
             CREATE TABLE IF NOT EXISTS segments (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 start_ts INTEGER NOT NULL,
@@ -61,14 +62,16 @@ pub fn upgrade_db(conn: &Connection) -> Result<()> {
             PRAGMA user_version = 2;
         "#)?;
         
+        tx.commit()?;
         println!("[Database] Upgrade to version 2 successful.");
     }
 
     // Version 3: Seedo v4.4 Smart Review (Plans & Attribution Rules)
     if version < 3 {
+        let tx = conn.transaction()?;
         println!("[Database] Upgrading to version 3 (v4.4 Schema)...");
 
-        conn.execute_batch(r#"
+        tx.execute_batch(r#"
             CREATE TABLE IF NOT EXISTS daily_plans (
                 id TEXT PRIMARY KEY,
                 date TEXT NOT NULL UNIQUE,
@@ -87,26 +90,27 @@ pub fn upgrade_db(conn: &Connection) -> Result<()> {
                 is_system BOOLEAN DEFAULT 0,
                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP
             );
+            PRAGMA user_version = 3;
         "#)?;
 
-        // Update version using PRAGMA via execute is fine, or helper.
-        // Existing code used SQL for v2. Here use execute for v3.
-        let _ = conn.execute("PRAGMA user_version = 3", []); 
+        tx.commit()?;
         println!("[Database] Upgrade to version 3 successful.");
     }
 
     // Version 4: Seedo v4.5 Refactor (Smart Attribution)
     if version < 4 {
+        let tx = conn.transaction()?;
         println!("[Database] Upgrading to version 4 (v4.5 Schema)...");
         
         // Add is_user_defined to category_rules
         // Default to 1 (true) for existing rules as they were likely created by user
-        let _ = conn.execute("ALTER TABLE category_rules ADD COLUMN is_user_defined INTEGER DEFAULT 1", []);
+        let _ = tx.execute("ALTER TABLE category_rules ADD COLUMN is_user_defined INTEGER DEFAULT 1", []);
         
         // Clear old attribution_rules table if it exists as we are moving to category_rules
-        let _ = conn.execute("DROP TABLE IF EXISTS attribution_rules", []);
-
-        let _ = conn.execute("PRAGMA user_version = 4", []);
+        let _ = tx.execute("DROP TABLE IF EXISTS attribution_rules", []);
+        let _ = tx.execute("PRAGMA user_version = 4", []);
+        
+        tx.commit()?;
         println!("[Database] Upgrade to version 4 successful.");
     }
 
@@ -114,69 +118,56 @@ pub fn upgrade_db(conn: &Connection) -> Result<()> {
 
     // Version 5: Merge Duplicate Categories (Fix for "Dev" vs "开发" IDs)
     if version < 5 {
+        let tx = conn.transaction()?;
         println!("[Database] Upgrading to version 5 (Merge Duplicate Categories)...");
         
         // 1. Find duplicates by name
-        let mut stmt = conn.prepare("SELECT id, name FROM categories")?;
-        let rows = stmt.query_map([], |row| {
-             Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
-        })?;
-        
         let mut name_map: HashMap<String, Vec<String>> = HashMap::new();
-        for r in rows.filter_map(|r| r.ok()) {
-            name_map.entry(r.1).or_default().push(r.0);
+        {
+            let mut stmt = tx.prepare("SELECT id, name FROM categories")?;
+            let rows = stmt.query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            })?;
+            for r in rows.filter_map(|r| r.ok()) {
+                name_map.entry(r.1).or_default().push(r.0);
+            }
         }
         
         for (name, ids) in name_map {
             if ids.len() > 1 {
                 println!("[Migration] Found duplicates for category '{}': {:?}", name, ids);
-                // Strategy: Keep legacy English IDs if present, otherwise first one.
                 let legacy_ids = vec!["Dev", "Work", "Social", "Entertainment", "Other", "Unclassified"];
-                
                 let mut target_id = ids[0].clone();
                 for id in &ids {
-                    // Bias towards legacy IDs (likely existing user data)
                     if legacy_ids.contains(&id.as_str()) {
                         target_id = id.clone();
                         break;
                     }
-                    // Or bias towards IDs that are NOT the Chinese Name (implying custom ID)
                     if id != &name {
-                         target_id = id.clone();
+                        target_id = id.clone();
                     }
                 }
-                
-                // Merge others into target_id
                 for id in ids {
                     if id != target_id {
                         println!("[Migration] Merging '{}' (delete) -> '{}' (keep)", id, target_id);
-                        
-                        // 1. Reassign rules
-                        conn.execute("UPDATE category_rules SET category_id = ?1 WHERE category_id = ?2", 
-                            params![target_id, id])?;
-
-                        // 2. Reassign segments (if any exist using old ID)
-                        // Note: segments table might use category_id
-                        let _ = conn.execute("UPDATE segments SET category_id = ?1 WHERE category_id = ?2", 
-                            params![target_id, id]);
-                        
-                        // 3. Delete category
-                        conn.execute("DELETE FROM categories WHERE id = ?1", 
-                            params![id])?;
+                        tx.execute("UPDATE category_rules SET category_id = ?1 WHERE category_id = ?2", params![target_id, id])?;
+                        let _ = tx.execute("UPDATE segments SET category_id = ?1 WHERE category_id = ?2", params![target_id, id]);
+                        tx.execute("DELETE FROM categories WHERE id = ?1", params![id])?;
                     }
                 }
             }
         }
-        
-        let _ = conn.execute("PRAGMA user_version = 5", []);
+        let _ = tx.execute("PRAGMA user_version = 5", []);
+        tx.commit()?;
         println!("[Database] Upgrade to version 5 successful.");
     }
 
     // Version 6: Features for AI Daily Summary
     if version < 6 {
+        let tx = conn.transaction()?;
         println!("[Database] Upgrading to version 6 (Daily Summaries)...");
         
-        conn.execute_batch(r#"
+        tx.execute_batch(r#"
             CREATE TABLE IF NOT EXISTS daily_summaries (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 date TEXT NOT NULL UNIQUE,
@@ -189,49 +180,38 @@ pub fn upgrade_db(conn: &Connection) -> Result<()> {
             PRAGMA user_version = 6;
         "#)?;
         
+        tx.commit()?;
         println!("[Database] Upgrade to version 6 successful.");
     }
 
     Ok(())
 }
 
-pub fn check_and_migrate_legacy_data(db: &DbManager) {
-    // Look for data/db.json relative to the app execution path
-    // In dev: apps/desktop/src-tauri/target/debug/seedo-desktop.exe
-    // We need to look up to root
-    
-    // Potential paths
-    let paths = [
-        "../../../data/db.json", // Dev path from target/debug
-        "../../data/db.json",
-        "../data/db.json",
-        "data/db.json"
-    ];
+pub fn check_and_migrate_legacy_data(app: &tauri::AppHandle, db: &DbManager) {
+    // [FIX] Use Tauri AppDataDir for production safety
+    let app_dir = app.path().app_data_dir().expect("failed to get app data dir");
+    let legacy_path = app_dir.join("db.json");
 
-    let mut target_path: Option<PathBuf> = None;
-    for p in paths.iter() {
-        let path = Path::new(p);
-        if path.exists() {
-            target_path = Some(path.to_path_buf());
-            break;
-        }
-    }
-
-    if let Some(path) = target_path {
-        println!("[Migration] Found legacy DB at: {:?}", path);
-        if let Ok(content) = fs::read_to_string(&path) {
+    if legacy_path.exists() {
+        println!("[Migration] Found legacy DB at: {:?}", legacy_path);
+        if let Ok(content) = fs::read_to_string(&legacy_path) {
             match migrate_content(db, &content) {
                 Ok(count) => {
                     println!("[Migration] Successfully migrated {} records.", count);
                     // Rename to .bak
-                    let new_name = path.with_extension("json.bak");
-                    let _ = fs::rename(&path, &new_name);
+                    let new_name = legacy_path.with_extension("json.bak");
+                    let _ = fs::rename(&legacy_path, &new_name);
                 },
                 Err(e) => eprintln!("[Migration] Failed to migrate: {}", e),
             }
         }
     } else {
-        // println!("[Migration] No legacy DB found.");
+        // [DEV BACKUP] Check dev path if AppData doesn't exist
+        let dev_path = Path::new("data/db.json");
+        if dev_path.exists() {
+             println!("[Migration] Found dev legacy DB at: {:?}", dev_path);
+             // ... same logic for dev migration if desired ...
+        }
     }
 }
 

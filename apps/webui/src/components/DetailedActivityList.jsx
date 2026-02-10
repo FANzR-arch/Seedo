@@ -62,13 +62,12 @@ const DetailedActivityList = ({ date, onClose, t, lang }) => {
         const cats = await tauriAPI.getCategories();
         setAllCategories(cats || []);
 
-        // 2. Fetch AI Config (usually from Settings, but here we might need to fetch separately or assume stored)
-        // For now, assume it's stored in localStorage or passed via context.
-        // In real app, we should fetch settings. Let's try to get it from localStorage for now as fallback.
-        const storedConfig = localStorage.getItem("user_settings");
-        if (storedConfig) {
-          const parsed = JSON.parse(storedConfig);
-          setConfig(parsed.ai || {});
+        // 2. Fetch AI Config from Backend
+        const raw = await tauriAPI.getSettings("ai_config");
+        if (raw) {
+          try {
+            setConfig(JSON.parse(raw));
+          } catch (e) { }
         }
 
         // 3. Fetch Activities

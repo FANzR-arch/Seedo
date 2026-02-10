@@ -62,61 +62,45 @@ const Statistics = ({
 
   useEffect(() => {
     const fetchHeatmap = async () => {
-      // Fetch year data
-      if (window.electronAPI && window.electronAPI.getHeatmapData) {
-        try {
-          const yearToFetch = statsDate
-            ? statsDate.getFullYear()
-            : new Date().getFullYear();
-          const data = await window.electronAPI.getHeatmapData(yearToFetch);
-          setHeatmapData(data || {});
-          const vals = Object.values(data || {});
-          setMaxVal(vals.length ? Math.max(...vals) : 0);
-        } catch (e) {
-          console.error("Heatmap fetch error:", e);
-        }
+      const { tauriAPI } = await import("../tauriAPI");
+      const yearToFetch = statsDate ? statsDate.getFullYear() : new Date().getFullYear();
+      try {
+        const data = await tauriAPI.getHeatmapData(yearToFetch);
+        setHeatmapData(data || {});
+        const vals = Object.values(data || {});
+        setMaxVal(vals.length ? Math.max(...vals) : 0);
+      } catch (e) {
+        console.error("Heatmap fetch error:", e);
       }
     };
     fetchHeatmap();
-  }, [statsDate ? statsDate.getFullYear() : null]); // Refetch when year changes
+  }, [statsDate ? statsDate.getFullYear() : null]);
 
-  // Fetch Day Data when switching to Day mode
   useEffect(() => {
     if (heatmapMode === "day") {
       const fetchDay = async () => {
-        if (window.electronAPI && window.electronAPI.getStatsByDate) {
-          const toLocalDateStr = (d) => {
-            const offset = d.getTimezoneOffset() * 60000;
-            return new Date(d.getTime() - offset).toISOString().split("T")[0];
-          };
-          const targetDate = statsDate
-            ? toLocalDateStr(statsDate)
-            : toLocalDateStr(new Date());
-          const res = await window.electronAPI.getStatsByDate(targetDate);
-          // Convert hourly object/array to simple array 0-23
-          // Hourly structure: {hour, label, Unclassified, ...category_id: duration}
-          // We need to sum all category durations for each hour
-          const hours = new Array(24).fill(0);
-          if (res && res.hourly) {
-            res.hourly.forEach((h) => {
-              if (h.hour >= 0 && h.hour < 24) {
-                // Sum all values except 'hour' and 'label'
-                let total = 0;
-                for (const key of Object.keys(h)) {
-                  if (
-                    key !== "hour" &&
-                    key !== "label" &&
-                    typeof h[key] === "number"
-                  ) {
-                    total += h[key];
-                  }
+        const { tauriAPI } = await import("../tauriAPI");
+        const toLocalDateStr = (d) => {
+          const offset = d.getTimezoneOffset() * 60000;
+          return new Date(d.getTime() - offset).toISOString().split("T")[0];
+        };
+        const targetDate = statsDate ? toLocalDateStr(statsDate) : toLocalDateStr(new Date());
+        const res = await tauriAPI.getStatsByDate(targetDate);
+        const hours = new Array(24).fill(0);
+        if (res && res.hourly) {
+          res.hourly.forEach((h) => {
+            if (h.hour >= 0 && h.hour < 24) {
+              let total = 0;
+              for (const key of Object.keys(h)) {
+                if (key !== "hour" && key !== "label" && typeof h[key] === "number") {
+                  total += h[key];
                 }
-                hours[h.hour] = total;
               }
-            });
-          }
-          setDayData(hours);
+              hours[h.hour] = total;
+            }
+          });
         }
+        setDayData(hours);
       };
       fetchDay();
     }
@@ -165,9 +149,7 @@ const Statistics = ({
   useEffect(() => {
     if (heatmapMode === "week") {
       const fetchWeek = async () => {
-        if (!window.electronAPI?.getStatsByDate) return;
-
-        // Calculate week range based on statsDate (Monday start)
+        const { tauriAPI } = await import("../tauriAPI");
         const curr = new Date(statsDate || new Date());
         const day = curr.getDay() || 7; // 1=Mon, 7=Sun
         const start = new Date(curr);

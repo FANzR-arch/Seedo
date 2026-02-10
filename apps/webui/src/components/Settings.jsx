@@ -11,6 +11,7 @@ import BehaviorSettings from "./settings/BehaviorSettings";
 import DataSettings from "./settings/DataSettings";
 import AboutSettings from "./settings/AboutSettings";
 import AISettings from "./settings/AISettings";
+import { tauriAPI } from "../tauriAPI";
 import "./settings/Settings.css";
 
 const Settings = ({ t, onExport, onImport, onBackup }) => {
@@ -23,15 +24,35 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
   }, []);
 
   const loadSettings = async () => {
-    if (typeof window !== "undefined" && window.electronAPI) {
-      const data = await window.electronAPI.getSettings();
+    try {
+      // 1. Load basic settings from backend
+      const raw = await tauriAPI.getSettings("app_settings");
+      let data = raw ? JSON.parse(raw) : {
+        general: { autoStart: false, startPage: "dashboard", moreDisplayCount: 10 },
+        behavior: { sleepMonitor: false },
+        data: {},
+      };
+
+      // 2. Migration Logic: Sync AI config from localStorage to Backend if not yet present
+      const aiRaw = await tauriAPI.getSettings("ai_config");
+      if (!aiRaw) {
+        const localAI = localStorage.getItem("seedo_ai_config");
+        if (localAI) {
+          console.log("[Settings] Migrating AI config to backend...");
+          await tauriAPI.saveSettings("ai_config", localAI);
+        }
+      }
+
+      // 3. Autostart sync
+      const autoStartEnabled = await tauriAPI.isEnabledAutostart();
+      data.general.autoStart = autoStartEnabled;
+
       setSettings(data);
-    } else {
-      // Fallback for Tauri / Web
-      // Create a default settings structure to prevent crashes in sub-components
+    } catch (e) {
+      console.error("[Settings] Load failed:", e);
       setSettings({
-        general: { autoStart: false },
-        behavior: {},
+        general: { autoStart: false, startPage: "dashboard", moreDisplayCount: 10 },
+        behavior: { sleepMonitor: false },
         data: {},
       });
     }
@@ -39,22 +60,23 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
   };
 
   const saveSettings = async (newSettings) => {
-    if (window.electronAPI) {
-      await window.electronAPI.saveSettings(newSettings);
-      setSettings(newSettings);
-    }
+    setSettings(newSettings);
+    await tauriAPI.saveSettings("app_settings", JSON.stringify(newSettings));
   };
 
   const handleAutoStartToggle = async () => {
     const newValue = !settings.general.autoStart;
-    const result = await window.electronAPI.setAutoStart(newValue);
-    if (result.success) {
-      const updated = {
-        ...settings,
-        general: { ...settings.general, autoStart: newValue },
-      };
-      saveSettings(updated);
+    if (newValue) {
+      await tauriAPI.enableAutostart();
+    } else {
+      await tauriAPI.disableAutostart();
     }
+
+    const updated = {
+      ...settings,
+      general: { ...settings.general, autoStart: newValue },
+    };
+    saveSettings(updated);
   };
 
   if (loading || !settings) {
@@ -108,7 +130,7 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
           />
         )}
 
-        {activeTab === "ai" && <AISettings t={t} />}
+        {activeTab === "ai" && <AISettings t={t} tauriAPI={tauriAPI} />}
 
         {activeTab === "about" && <AboutSettings t={t} />}
       </div>

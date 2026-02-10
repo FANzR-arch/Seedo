@@ -7,6 +7,10 @@
 use rusqlite::{params, Connection, Result};
 use chrono::{Local, TimeZone, Datelike};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 use tauri::AppHandle;
 use tauri::Manager;
 
@@ -52,7 +56,8 @@ pub struct OfflineTag {
     pub label: String,
     pub emoji: String,
     pub color: String,
-    pub is_builtin: bool,}
+    pub is_builtin: bool,
+}
 
 pub struct DbManager {
     path: String,
@@ -66,9 +71,9 @@ impl DbManager {
         if !app_dir.exists() {
             std::fs::create_dir_all(&app_dir).expect("failed to create app data dir");
         }
-        
-        let manager = Self { 
-            path: path.to_string_lossy().to_string() 
+
+        let manager = Self {
+            path: path.to_string_lossy().to_string()
         };
         manager.init().expect("failed to init db");
         manager
@@ -79,8 +84,8 @@ impl DbManager {
     }
 
     pub fn init(&self) -> Result<()> {
-        let conn = self.connect()?;
-        
+        let mut conn = self.connect()?;
+
         conn.execute(
             "CREATE TABLE IF NOT EXISTS events (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -91,10 +96,12 @@ impl DbManager {
                 title TEXT NOT NULL,
                 url TEXT,
                 path TEXT,
+                page_type TEXT DEFAULT 'unknown',
                 is_redacted INTEGER DEFAULT 0,
                 created_at INTEGER DEFAULT (cast(strftime('%s','now') as int))
             )",
             [],
+        )?;
         )?;
 
         // Migration: Attempt to add path column if it doesn't exist (e.g. old DB)
@@ -107,7 +114,9 @@ impl DbManager {
         // Indexes
         let _ = conn.execute("CREATE INDEX IF NOT EXISTS idx_events_start_ts ON events(start_ts DESC)", []);
         let _ = conn.execute("CREATE INDEX IF NOT EXISTS idx_events_source_start_ts ON events(source, start_ts DESC)", []);
-        
+        let _ = conn.execute("CREATE INDEX IF NOT EXISTS idx_events_app_domain ON events(app_or_domain, start_ts DESC)", []);
+        let _ = conn.execute("CREATE INDEX IF NOT EXISTS idx_events_redacted ON events(is_redacted, start_ts DESC)", []);
+
         // Categories table
         conn.execute(
             "CREATE TABLE IF NOT EXISTS categories (
@@ -140,7 +149,18 @@ impl DbManager {
             "CREATE TABLE IF NOT EXISTS category_rules (
                 app_or_domain TEXT PRIMARY KEY,
                 category_id TEXT NOT NULL,
+                is_user_defined INTEGER DEFAULT 1,
                 FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+            )",
+            [],
+        )?;
+
+        // [NEW] Settings table for global preferences
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS settings (
+                key TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at INTEGER DEFAULT (cast(strftime('%s','now') as int))
             )",
             [],
         )?;
@@ -161,22 +181,12 @@ impl DbManager {
             [],
         )?;
 
-        // [NEW] Run v4.3 Migration (Schema Upgrade)
-        // Make sure to commit existing transaction if any (none here, execute is auto-commit in bounded mode)
-        crate::migration::upgrade_db(&conn)?;
+        // [NEW] Run Schema Migrations before seeding
+        crate::migration::upgrade_db(&mut conn)?;
 
         // [NEW v4.4] Seed default rules if empty
         self.seed_default_rules(&conn)?;
         self.seed_offline_tags(&conn)?;
-        
-        // [NEW v4.4] Force rename legacy categories to Chinese (Cleanup)
-        // This ensures "Dev" becomes "开发" even for existing users.
-        let _ = conn.execute("UPDATE categories SET name = '开发' WHERE id = 'Dev' OR name = 'Dev'", []);
-        let _ = conn.execute("UPDATE categories SET name = '工作' WHERE id = 'Work' OR name = 'Work'", []);
-        let _ = conn.execute("UPDATE categories SET name = '娱乐' WHERE id = 'Entertainment' OR name = 'Entertainment'", []);
-        let _ = conn.execute("UPDATE categories SET name = '社交' WHERE id = 'Social' OR name = 'Social'", []);
-        let _ = conn.execute("UPDATE categories SET name = '其他' WHERE id = 'Other' OR name = 'Other'", []);
-        let _ = conn.execute("UPDATE categories SET name = '未分类' WHERE id = 'Unclassified' OR name = 'Unclassified'", []);
         
         Ok(())
     }
@@ -357,62 +367,62 @@ impl DbManager {
     }
     
     pub fn save_categories(&self, categories: Vec<serde_json::Value>) -> Result<()> {
-        let mut conn = self.connect()?;
-        let tx = conn.transaction()?;
+        let conn = self.connect()?;
         
-        // 1. Collect IDs that should exist
-        let mut new_ids = Vec::new();
+        // UPSERT existing/new categories without deleting others to avoid data loss
+        let mut stmt = conn.prepare(
+            "INSERT INTO categories (id, name, color, icon, icon_type, icon_value) 
+                VALUES (?1, ?2, ?3, ?4, ?5, ?6) 
+                ON CONFLICT(id) DO UPDATE SET 
+                name=excluded.name, 
+                color=excluded.color, 
+                icon=excluded.icon, 
+                icon_type=excluded.icon_type, 
+                icon_value=excluded.icon_value"
+        )?;
 
-        // 2. UPSERT existing/new categories
-        {
-            let mut stmt = tx.prepare(
-                "INSERT INTO categories (id, name, color, icon, icon_type, icon_value) 
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6) 
-                 ON CONFLICT(id) DO UPDATE SET 
-                    name=excluded.name, 
-                    color=excluded.color, 
-                    icon=excluded.icon, 
-                    icon_type=excluded.icon_type, 
-                    icon_value=excluded.icon_value"
-            )?;
-
-            for cat in &categories {
-                let id = cat.get("id").and_then(|v| v.as_str()).unwrap_or("");
-                let name = cat.get("name").and_then(|v| v.as_str()).unwrap_or("");
+        for cat in &categories {
+            let id = cat.get("id").and_then(|v| v.as_str()).unwrap_or("");
+            let name = cat.get("name").and_then(|v| v.as_str()).unwrap_or("");
+            
+            if !id.is_empty() && !name.is_empty() {
+                let color = cat.get("color").and_then(|v| v.as_str()).unwrap_or("#ffffff");
+                let icon = cat.get("icon").and_then(|v| v.as_str()).unwrap_or("");
+                let icon_type = cat.get("iconType").and_then(|v| v.as_str()).unwrap_or("emoji");
+                let icon_value = cat.get("iconValue").and_then(|v| v.as_str()).unwrap_or("📦");
                 
-                if !id.is_empty() && !name.is_empty() {
-                    new_ids.push(id.to_string());
-                    
-                    let color = cat.get("color").and_then(|v| v.as_str()).unwrap_or("#ffffff");
-                    let icon = cat.get("icon").and_then(|v| v.as_str()).unwrap_or("");
-                    let icon_type = cat.get("iconType").and_then(|v| v.as_str()).unwrap_or("emoji");
-                    let icon_value = cat.get("iconValue").and_then(|v| v.as_str()).unwrap_or("📦");
-                    
-                    stmt.execute(params![id, name, color, icon, icon_type, icon_value])?;
-                }
+                stmt.execute(params![id, name, color, icon, icon_type, icon_value])?;
             }
         }
+        Ok(())
+    }
 
-        // 3. Delete categories that are no longer in the list
-        // Safest approach: query all IDs, check if in new_ids, delete if not.
-        {
-            let mut id_stmt = tx.prepare("SELECT id FROM categories")?;
-            let existing_ids: Vec<String> = id_stmt.query_map([], |row| row.get(0))?
-                .filter_map(|r| r.ok())
-                .collect();
+    pub fn delete_category(&self, id: String) -> Result<()> {
+        let conn = self.connect()?;
+        conn.execute("DELETE FROM categories WHERE id = ?1", params![id])?;
+        // Cleanup orphaned rules
+        conn.execute("DELETE FROM category_rules WHERE category_id = ?1", params![id])?;
+        Ok(())
+    }
 
-            let mut delete_stmt = tx.prepare("DELETE FROM categories WHERE id = ?")?;
-            for existing_id in existing_ids {
-                if !new_ids.contains(&existing_id) {
-                    delete_stmt.execute(params![existing_id])?;
-                }
-            }
+    pub fn get_settings(&self, key: &str) -> Result<Option<String>> {
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare("SELECT value FROM settings WHERE key = ?1")?;
+        let mut rows = stmt.query(params![key])?;
+        if let Some(row) = rows.next()? {
+            Ok(Some(row.get(0)?))
+        } else {
+            Ok(None)
         }
+    }
 
-        // 4. Cleanup orphaned rules
-        tx.execute("DELETE FROM category_rules WHERE category_id NOT IN (SELECT id FROM categories)", [])?;
-        
-        tx.commit()?;
+    pub fn save_settings(&self, key: String, value: String) -> Result<()> {
+        let conn = self.connect()?;
+        conn.execute(
+            "INSERT INTO settings (key, value, updated_at) VALUES (?1, ?2, cast(strftime('%s','now') as int))
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+            params![key, value],
+        )?;
         Ok(())
     }
     
@@ -434,7 +444,7 @@ impl DbManager {
 
         {
             let mut stmt = tx.prepare(
-                "INSERT INTO events (source, start_ts, end_ts, app_or_domain, title, url, path, page_type, is_redacted)
+                "INSERT OR IGNORE INTO events (source, start_ts, end_ts, app_or_domain, title, url, path, page_type, is_redacted)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)"
             )?;
 

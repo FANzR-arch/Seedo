@@ -67,7 +67,14 @@ export default function AISummaryModal({
     setStatus("loading");
     setErrorMsg("");
     try {
-      const configStr = localStorage.getItem("seedo_ai_config");
+      // [MODIFIED] Fetch AI config via tauriAPI for persistence
+      let configStr = await tauriAPI.getSettings("ai_config");
+
+      // Fallback for transition
+      if (!configStr) {
+        configStr = localStorage.getItem("seedo_ai_config");
+      }
+
       if (!configStr)
         throw new Error(
           text.configAPI || "Please configure AI API Key in Settings first",
@@ -143,8 +150,8 @@ export default function AISummaryModal({
       setStatus("error");
       setErrorMsg(
         err.message ||
-          text.networkError ||
-          "Generation failed, check network/config",
+        text.networkError ||
+        "Generation failed, check network/config",
       );
     }
   };

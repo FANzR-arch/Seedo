@@ -16,6 +16,7 @@ mod migration;
 mod icon;
 mod http_server; // [NEW]
 mod export; // [NEW] v4.3
+mod import_export; // [NEW] v4.5
 
 use crate::db::DbManager;
 use crate::collector::start_collector;
@@ -379,6 +380,12 @@ fn get_monthly_review_stats(state: State<AppState>, year: i32, month: i32) -> Re
     }
 }
 
+#[tauri::command]
+fn set_collector_paused(paused: bool) -> Result<(), String> {
+    collector::set_paused(paused);
+    Ok(())
+}
+
 fn main() {
     tauri::Builder::default()
         .manage(AppState { db: Arc::new(Mutex::new(None)) })
@@ -410,12 +417,15 @@ fn main() {
 
             let db_manager = DbManager::new(app.handle());
             
-            // Check for legacy import
-            migration::check_and_migrate_legacy_data(&db_manager);
-
-            let state = app.state::<AppState>();
-            *state.db.lock().unwrap() = Some(db_manager);
-            
+        // [FIX] Pass app.handle() for robust path resolution
+        crate::migration::check_and_migrate_legacy_data(app.handle(), &db_manager);
+        
+        let state = app.state::<AppState>();
+        {
+            let mut db_lock = state.db.lock().map_err(|e| e.to_string())?;
+            *db_lock = Some(db_manager);
+        }
+    
             // [NEW] 1. Initialize Browser State
             let browser_state = Arc::new(Mutex::new(BrowserState::default()));
             
@@ -484,6 +494,13 @@ fn main() {
             export_data,
             icon::get_app_icon,
 
+            // [NEW] Settings & Control
+            import_export::get_settings,
+            import_export::save_settings,
+            import_export::delete_category,
+            import_export::create_backup,
+            import_export::import_data,
+
             // v4.4
             save_daily_plan,
             get_daily_plan,
@@ -510,6 +527,7 @@ fn main() {
             // History Review (v1.1.0)
             get_daily_review_composite,
             get_monthly_review_stats,
+            set_collector_paused,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

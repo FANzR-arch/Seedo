@@ -88,15 +88,23 @@ const Dashboard = ({
   }, []);
 
   // 加载显示限制设置
-  // 加载显示限制设置 (Backend setting sync temporarily disabled in v2)
-  const [settings] = useState({ general: { moreDisplayCount: 10 } });
+  const [displayCount, setDisplayCount] = useState(10);
 
-  // [Task 2.1] 详细活动列表模态框控制状态
-  const [showDetailedList, setShowDetailedList] = useState(false);
-  // [Task TimeCard] Toggle for Total Run Time vs Focus Time
-  const [showTotalTime, setShowTotalTime] = useState(false);
-
-  // API cleanup: removed dead settings loader
+  useEffect(() => {
+    const loadLimit = async () => {
+      const { tauriAPI } = await import("../tauriAPI");
+      const raw = await tauriAPI.getSettings("app_settings");
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed.general && parsed.general.moreDisplayCount) {
+            setDisplayCount(parsed.general.moreDisplayCount);
+          }
+        } catch (e) { }
+      }
+    };
+    loadLimit();
+  }, []);
 
   const dateStr = useMemo(() => {
     if (!selectedDate) return "";
@@ -948,9 +956,9 @@ const Dashboard = ({
                   return [
                     formatDuration(Math.floor(value / 60)),
                     cat?.name ||
-                      (name === "Unclassified"
-                        ? t.unclassified || "Unclassified"
-                        : name),
+                    (name === "Unclassified"
+                      ? t.unclassified || "Unclassified"
+                      : name),
                   ];
                 }}
               />

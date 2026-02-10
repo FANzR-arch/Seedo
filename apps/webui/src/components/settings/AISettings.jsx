@@ -8,47 +8,47 @@ import React, { useState, useEffect } from "react";
 import { Sparkles, Save, Check, Globe } from "lucide-react";
 import { UIcolor } from "../../UIcolor";
 
-const AISettings = ({ t }) => {
+const AISettings = ({ t, tauriAPI }) => {
   const [config, setConfig] = useState({
-    provider: "doubao", // Default to doubao
+    provider: "doubao",
     apiKey: "",
     baseURL: "https://ark.cn-beijing.volces.com/api/v3",
-    model: "", // For doubao this is Endpoint ID
+    model: "",
   });
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    const savedConfig = localStorage.getItem("seedo_ai_config");
-    if (savedConfig) {
-      try {
-        const parsed = JSON.parse(savedConfig);
-        // Migration: If no provider set, default to custom if base URL is not doubao, else doubao
-        if (!parsed.provider) {
-          const isDoubaoUrl =
-            parsed.baseURL && parsed.baseURL.includes("volces.com");
-          parsed.provider = isDoubaoUrl ? "doubao" : "custom";
+    const load = async () => {
+      // Try backend first
+      const savedConfig = await tauriAPI.getSettings("ai_config");
+      if (savedConfig) {
+        try {
+          const parsed = JSON.parse(savedConfig);
+          setConfig((prev) => ({ ...prev, ...parsed }));
+        } catch (e) {
+          console.error("Failed to parse backend AI config:", e);
         }
-        setConfig((prev) => ({ ...prev, ...parsed }));
-      } catch (e) {
-        console.error("Failed to parse AI config:", e);
+      } else {
+        // Fallback to local
+        const local = localStorage.getItem("seedo_ai_config");
+        if (local) {
+          try {
+            const parsed = JSON.parse(local);
+            setConfig((prev) => ({ ...prev, ...parsed }));
+          } catch (e) { }
+        }
       }
-    }
+    };
+    load();
   }, []);
 
   const handleChange = (field, value) => {
     setConfig((prev) => {
       const newConfig = { ...prev, [field]: value };
-
-      // Auto-set BaseURL when switching to Doubao
       if (field === "provider" && value === "doubao") {
         newConfig.baseURL = "https://ark.cn-beijing.volces.com/api/v3";
       }
-      // Reset BaseURL for custom if it was doubao's
-      if (
-        field === "provider" &&
-        value === "custom" &&
-        prev.baseURL.includes("volces.com")
-      ) {
+      if (field === "provider" && value === "custom" && prev.baseURL.includes("volces.com")) {
         newConfig.baseURL = "https://api.openai.com/v1";
       }
       return newConfig;
@@ -56,8 +56,8 @@ const AISettings = ({ t }) => {
     setSaved(false);
   };
 
-  const handleSave = () => {
-    localStorage.setItem("seedo_ai_config", JSON.stringify(config));
+  const handleSave = async () => {
+    await tauriAPI.saveSettings("ai_config", JSON.stringify(config));
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   };

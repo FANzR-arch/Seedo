@@ -9,12 +9,21 @@ use crate::db::{DbManager, Event};
 use crate::windows_api::{get_foreground_window_info, get_idle_time, get_cursor_position};
 use chrono::Local;
 use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering}; // [NEW]
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 use std::thread;
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use crate::http_server::BrowserState; // [NEW]
+use crate::http_server::BrowserState;
 use url::Url;
+
+// [NEW] Global pause flag
+static IS_PAUSED: AtomicBool = AtomicBool::new(false);
+
+pub fn set_paused(paused: bool) {
+    IS_PAUSED.store(paused, Ordering::SeqCst);
+    println!("[Collector] Tracking paused: {}", paused);
+}
 
 // AFK threshold in milliseconds (15 minutes)
 const AFK_THRESHOLD_MS: u64 = 15 * 60 * 1000;
@@ -192,6 +201,12 @@ pub fn start_collector(db: Arc<Mutex<Option<DbManager>>>, app_handle: AppHandle,
         let mut last_flush = Local::now().timestamp_millis();
 
         loop {
+            // [NEW] Check pause state
+            if IS_PAUSED.load(Ordering::SeqCst) {
+                thread::sleep(Duration::from_secs(5));
+                continue;
+            }
+
             thread::sleep(Duration::from_millis(1000));
 
             let now = Local::now().timestamp_millis();

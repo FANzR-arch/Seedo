@@ -251,12 +251,11 @@ function App() {
   };
 
   const handleExport = async (format = "xlsx") => {
-    if (!window.electronAPI) return;
     setExporting(true);
     try {
-      const result = await window.electronAPI.exportData(format);
-      if (result.success) alert(`${t.exportSuccess}!`);
-      else if (!result.canceled) alert(`${t.exportFailed}: ${result.error}`);
+      // Future: implement export in tauriAPI
+      const result = await tauriAPI.exportData(format);
+      if (result) alert(`${t.exportSuccess}!`);
     } catch (e) {
       alert(e.message);
     } finally {
@@ -267,7 +266,6 @@ function App() {
   const [showImportConfirm, setShowImportConfirm] = useState(false);
 
   const handleImportClick = () => {
-    if (!window.electronAPI) return;
     setShowImportConfirm(true);
   };
 
@@ -275,11 +273,12 @@ function App() {
     setShowImportConfirm(false);
     setImporting(true);
     try {
-      const result = await window.electronAPI.importData();
-      if (result.success) {
+      // This path is mocked for now in backend, but call the API correctly
+      const result = await tauriAPI.importData();
+      if (result !== null) {
         alert(`${t.importSuccess}!`);
         fetchData();
-      } else if (!result.canceled) alert(`${t.importFailed}: ${result.error}`);
+      }
     } catch (e) {
       alert(e.message);
     } finally {
@@ -288,9 +287,12 @@ function App() {
   };
 
   const handleBackup = async () => {
-    if (!window.electronAPI) return;
-    const result = await window.electronAPI.createBackup();
-    alert(result.success ? t.backupSuccess : t.backupFailed);
+    const result = await tauriAPI.createBackup();
+    if (result) {
+      alert(`${t.backupSuccess}: ${result}`);
+    } else {
+      alert(t.backupFailed);
+    }
   };
 
   // --- Render Helpers ---
@@ -459,21 +461,21 @@ function App() {
         }}
       >
         <button
-          onClick={() => window.electronAPI?.minimize()}
+          onClick={() => tauriAPI.minimize()}
           className="win-btn"
           data-tauri-drag-region="false"
         >
           <Minus size={16} strokeWidth={3} />
         </button>
         <button
-          onClick={() => window.electronAPI?.maximize()}
+          onClick={() => tauriAPI.maximize()}
           className="win-btn"
           data-tauri-drag-region="false"
         >
           <Square size={12} strokeWidth={3} />
         </button>
         <button
-          onClick={() => window.electronAPI?.close()}
+          onClick={() => tauriAPI.close()}
           className="win-btn close"
           data-tauri-drag-region="false"
         >

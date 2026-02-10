@@ -14,19 +14,13 @@ const DataSettings = ({ t }) => {
   const [importing, setImporting] = useState(false);
 
   const handleImport = async () => {
-    if (!window.electronAPI) return;
+    const { tauriAPI } = await import("../../tauriAPI");
     setImporting(true);
     try {
-      const result = await window.electronAPI.importData();
-      if (result.canceled) {
-        // User canceled
-      } else if (result.success) {
-        alert(
-          `${t.importSuccessMsg || "Import Success"}\nCount: ${result.imported}`,
-        );
+      const result = await tauriAPI.importData();
+      if (result) {
+        alert(`${t.importSuccessMsg || "Import Success"}`);
         window.location.reload();
-      } else {
-        alert(`${t.importFailedMsg}: ${result.error}`);
       }
     } catch (e) {
       alert(`${t.importError}: ` + e.message);
@@ -36,13 +30,13 @@ const DataSettings = ({ t }) => {
   };
 
   const handleBackup = async () => {
-    if (!window.electronAPI) return;
-    const result = await window.electronAPI.createBackup();
-    alert(
-      result.success
-        ? t.backupSuccess || "Backup Created!"
-        : t.backupFailed || "Backup Failed",
-    );
+    const { tauriAPI } = await import("../../tauriAPI");
+    const result = await tauriAPI.createBackup();
+    if (result) {
+      alert(t.backupSuccess || "Backup Created!");
+    } else {
+      alert(t.backupFailed || "Backup Failed");
+    }
   };
 
   return (

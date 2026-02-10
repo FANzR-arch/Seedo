@@ -87,6 +87,38 @@ export const tauriAPI = {
     }
   },
 
+  // [NEW] Settings Management
+  getSettings: async (key) => {
+    try {
+      const result = await invoke("get_settings", { key });
+      return result;
+    } catch (e) {
+      console.error("[tauriAPI] getSettings error:", e);
+      return null;
+    }
+  },
+
+  saveSettings: async (key, value) => {
+    try {
+      const result = await invoke("save_settings", { key, value: typeof value === 'string' ? value : JSON.stringify(value) });
+      return result;
+    } catch (e) {
+      console.error("[tauriAPI] saveSettings error:", e);
+      return null;
+    }
+  },
+
+  // [NEW] Collector Control
+  setPaused: async (paused) => {
+    try {
+      const result = await invoke("set_collector_paused", { paused });
+      return result;
+    } catch (e) {
+      console.error("[tauriAPI] setPaused error:", e);
+      return null;
+    }
+  },
+
   saveCategories: async (categories) => {
     try {
       const result = await invoke("save_categories", { categories });
@@ -372,28 +404,31 @@ export const tauriAPI = {
   // Window Controls
   debugInsertFakeData: async () => {
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      return await invoke("debug_insert_fake_data");
+      const result = await invoke("debug_insert_fake_data");
+      return result;
     } catch (e) {
       console.error(e);
+      return null;
     }
   },
 
   debugClearOfflineData: async () => {
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      return await invoke("debug_clear_offline_data");
+      const result = await invoke("debug_clear_offline_data");
+      return result;
     } catch (e) {
       console.error(e);
+      return null;
     }
   },
 
   deleteOfflineActivity: async (id) => {
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      return await invoke("delete_offline_activity", { id: Number(id) });
+      const result = await invoke("delete_offline_activity", { id: Number(id) });
+      return result;
     } catch (e) {
       console.error(e);
+      return null;
     }
   },
 

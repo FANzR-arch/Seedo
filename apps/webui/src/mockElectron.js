@@ -86,8 +86,26 @@ export const setupMockElectron = async () => {
 
       // Window Controls
       minimize: () => tauriAPI.minimize(),
-      maximize: () => tauriAPI.maximize(),
-      close: () => tauriAPI.close(),
+      minimizeWindow: async () => {
+        try {
+          const { getCurrentWindow } = await import("@tauri-apps/api/window");
+          const appWindow = getCurrentWindow();
+          await appWindow.minimize();
+        } catch (e) {
+          console.warn("[Tauri] minimizeWindow failed, falling back:", e);
+        }
+      },
+
+      closeWindow: async () => {
+        try {
+          // For Seedo, "Close" means Hide to Tray
+          const { getCurrentWindow } = await import("@tauri-apps/api/window");
+          const appWindow = getCurrentWindow();
+          await appWindow.hide();
+        } catch (e) {
+          console.warn("[Tauri] hideWindow failed:", e);
+        }
+      },
 
       // Events
       onDataUpdate: (cb) => {
@@ -187,9 +205,9 @@ export const setupMockElectron = async () => {
     setAutoStart: async () => true,
 
     // Window Controls
-    minimize: () => {},
-    maximize: () => {},
-    close: () => {},
+    minimize: () => { },
+    maximize: () => { },
+    close: () => { },
 
     // Events
     onDataUpdate: (cb) => {
@@ -197,7 +215,7 @@ export const setupMockElectron = async () => {
       setInterval(() => {
         cb({ ...MOCK_DATA, total: MOCK_DATA.total + 60 });
       }, 5000);
-      return () => {};
+      return () => { };
     },
     getAppIcon: async () => null, // Return null to trigger fallback
   };
