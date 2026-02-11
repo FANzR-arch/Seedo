@@ -62,7 +62,7 @@ const StatsCards = ({
                     size={100}
                     style={{
                         position: "absolute",
-                        right: "-10px",
+                        right: "40px",
                         bottom: "-20px",
                         opacity: 0.1,
                         strokeWidth: 1,
@@ -82,8 +82,8 @@ const StatsCards = ({
                         style={{
                             width: "48px",
                             height: "48px",
-                            background: "var(--icon-box-bg)",
-                            border: "2px solid var(--icon-box-bg)",
+                            background: "#000000",
+                            border: "2px solid #000000",
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -91,7 +91,7 @@ const StatsCards = ({
                             marginRight: "20px",
                         }}
                     >
-                        {showTotalTime ? <Hourglass size={24} color="var(--icon-box-fg)" /> : <Clock size={24} color="var(--icon-box-fg)" />}
+                        {showTotalTime ? <Hourglass size={24} color="#FFFFFF" /> : <Clock size={24} color="#FFFFFF" />}
                     </div>
 
                     <div style={{ display: "flex", flexDirection: "column", alignSelf: "flex-end", paddingBottom: "4px" }}>
@@ -111,7 +111,7 @@ const StatsCards = ({
                         </div>
                     </div>
 
-                    <div style={{ marginLeft: "auto" }}>
+                    <div style={{ marginLeft: "auto", display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "6px" }}>
                         {(() => {
                             const totalRun = stats.total_run_time || stats.total || 1;
                             const focus = stats.total || 0;
@@ -123,6 +123,20 @@ const StatsCards = ({
                                 </div>
                             );
                         })()}
+
+                        {!showTotalTime && (
+                            <div style={{ display: "flex", alignItems: "center", gap: "4px", opacity: 0.6, marginTop: "2px" }}>
+                                <Hourglass size={12} strokeWidth={2} />
+                                <span style={{ fontSize: "0.75rem", fontWeight: 700, fontFamily: "var(--font-heading)" }}>
+                                    {(() => {
+                                        const val = stats.total_run_time || stats.total || 0;
+                                        const h = Math.floor(val / 3600);
+                                        const m = Math.floor((val % 3600) / 60);
+                                        return `${h}h ${m}m`;
+                                    })()}
+                                </span>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
@@ -143,7 +157,7 @@ const StatsCards = ({
                     size={100}
                     style={{
                         position: "absolute",
-                        right: "-10px",
+                        right: "40px",
                         bottom: "-20px",
                         opacity: 0.1,
                         strokeWidth: 1,
@@ -151,8 +165,8 @@ const StatsCards = ({
                 />
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", position: "relative", zIndex: 1 }}>
                     <div style={{ display: "flex", gap: "16px", alignItems: "center" }}>
-                        <div style={{ width: "48px", height: "48px", background: "var(--icon-box-bg)", border: "2px solid var(--icon-box-bg)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                            <LayoutGrid size={24} color="var(--icon-box-fg)" />
+                        <div style={{ width: "48px", height: "48px", background: "#000000", border: "2px solid #000000", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                            <LayoutGrid size={24} color="#FFFFFF" />
                         </div>
                         <div style={{ display: "flex", flexDirection: "column" }}>
                             <div style={{ fontSize: "0.75rem", fontWeight: 800, marginBottom: "4px", opacity: 0.7 }}>{t.processStats}</div>
@@ -190,7 +204,7 @@ const StatsCards = ({
                         const percentage = stats.total > 0 ? Math.round((topApp.total_duration / stats.total) * 100) : 0;
                         return (
                             <>
-                                <Hourglass size={100} style={{ position: "absolute", right: "-10px", bottom: "-20px", opacity: 0.1, strokeWidth: 1 }} />
+                                <Hourglass size={100} style={{ position: "absolute", right: "40px", bottom: "-20px", opacity: 0.1, strokeWidth: 1 }} />
                                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%", position: "relative", zIndex: 1 }}>
                                     <div style={{ display: "flex", gap: "16px", alignItems: "center", maxWidth: "65%" }}>
                                         <AppIcon processName={topApp.process_name} path={topApp.path} category={topApp.category} colors={COLORS} categories={categories} size={48} />

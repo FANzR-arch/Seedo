@@ -551,6 +551,7 @@ function App() {
                         fontSize: "1.8rem",
                         fontWeight: 700,
                         lineHeight: 1,
+                        fontFamily: "var(--font-title)",
                       }}
                     >
                       {activeTab === "statistics" && t.statistics}
