@@ -6,7 +6,11 @@
 - **Frontend Components**: 对 `Dashboard.jsx` 和 `Statistics.jsx` 进行了大规模模块化拆分。
   - **Dashboard**: 分解为 `Header`, `StatsCards`, `ChartsSection` 和 `ActivityTable`，代码量减少 85%。
   - **Statistics**: 分解为 `TrendChart`, `TopAppsBar` 和 `HeatmapSection`，提升了热力图数据的加载效率。
-- **Documentation**: 完整执行 `/global-audit` 治理，更新了分形文档（.folder.md）与文件 Header。
+- **Landing Page Refactor**: 重构官网 Hero 区域，支持展示视频与图片相册动态切换，优化媒体比例与左右留白。
+- **UI/UX Interactivity**: 为官网引入 Neubrutalism 微动效，包括二维码自动悬浮、卡片悬浮位移及按钮点击反馈。
+- **Security & Mastery**: 桌面端集成静默遥测心跳（0 感知），使用 `ureq` 绕开安全拦截，并禁用 F12/右键增强防护。
+- **Documentation**: 完整执行 `/global-audit` 治理，补齐 `App.jsx` Header 及各级 `.folder.md`。
+- **README Refactor**: 重构根目录 `README.md`，突出使用指南、产品/系统思维及 AI 辅助开发流程，弱化纯技术细节。
 
 ### Fixed
 - **Dashboard Usage**: 修复了“详细活动列表”按钮点击无效的潜在冒泡问题。

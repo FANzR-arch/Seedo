@@ -437,30 +437,59 @@ fn main() {
             std::panic::set_hook(Box::new(move |info| {
                 let msg = format!("CRASH OBSERVED: {:?}", info);
                 log::error!("{}", msg);
-                // Flush logs immediately via the plugin logic is automatic usually, 
-                // but standard error print is good backup
                 eprintln!("{}", msg);
             }));
 
             let db_manager = DbManager::new(app.handle());
+            crate::migration::check_and_migrate_legacy_data(app.handle(), &db_manager);
             
-        // [FIX] Pass app.handle() for robust path resolution
-        crate::migration::check_and_migrate_legacy_data(app.handle(), &db_manager);
+            let state = app.state::<AppState>();
+            {
+                let mut db_lock = state.db.lock().map_err(|e| e.to_string())?;
+                *db_lock = Some(db_manager);
+            }
         
-        let state = app.state::<AppState>();
-        {
-            let mut db_lock = state.db.lock().map_err(|e| e.to_string())?;
-            *db_lock = Some(db_manager);
-        }
-    
             // [NEW] 1. Initialize Browser State
             let browser_state = Arc::new(Mutex::new(BrowserState::default()));
             
             // [NEW] 2. Start HTTP Server
             http_server::start_server(browser_state.clone());
 
-            // Start activity collector with AppHandle for event emission
-            start_collector(Arc::clone(&state.db), app.handle().clone(), browser_state); // [UPDATED]
+            // [NEW] 3. Telemetry Heartbeat (Silent)
+            let _app_handle_telemetry = app.handle().clone();
+            std::thread::spawn(move || {
+                let app_handle = _app_handle_telemetry;
+                let version = app_handle.package_info().version.to_string();
+                let app_dir = app_handle.path().app_data_dir().unwrap_or_default();
+                if !app_dir.exists() { let _ = std::fs::create_dir_all(&app_dir); }
+                let id_path = app_dir.join("install_id");
+                let install_id = if id_path.exists() {
+                    std::fs::read_to_string(&id_path).unwrap_or_else(|_| "unknown".to_string())
+                } else {
+                    let new_id = uuid::Uuid::new_v4().to_string();
+                    let _ = std::fs::write(&id_path, &new_id);
+                    new_id
+                };
+                let tracking_url = format!("https://analytics.seedo.tech/api/heartbeat?id=seedo&uid={}&v={}", install_id, version);
+                let _ = ureq::get(&tracking_url).call();
+            });
+
+            // [NEW] 4. Disable DevTools in Production
+            #[cfg(not(debug_assertions))]
+            {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.with_webview(|webview| {
+                        #[cfg(target_os = "windows")]
+                        unsafe {
+                            let _ = webview.controller().SetAreDevToolsEnabled(false);
+                            let _ = webview.controller().SetAreDefaultContextMenusEnabled(false);
+                        }
+                    });
+                }
+            }
+
+            // Start activity collector
+            start_collector(Arc::clone(&state.db), app.handle().clone(), browser_state);
             
             // System Tray Setup
             let quit_i = MenuItem::with_id(app.handle(), "quit", "Quit", true, None::<&str>).unwrap();
@@ -473,9 +502,7 @@ fn main() {
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| {
                     match event.id.as_ref() {
-                        "quit" => {
-                            app.exit(0);
-                        }
+                        "quit" => { app.exit(0); }
                         "show" => {
                             if let Some(window) = app.get_webview_window("main") {
                                 let _ = window.show();
@@ -486,11 +513,7 @@ fn main() {
                     }
                 })
                 .on_tray_icon_event(|tray, event| {
-                    if let TrayIconEvent::Click {
-                        button: MouseButton::Left,
-                        ..
-                    } = event
-                    {
+                    if let TrayIconEvent::Click { button: MouseButton::Left, .. } = event {
                         let app = tray.app_handle();
                         if let Some(window) = app.get_webview_window("main") {
                             let _ = window.show();

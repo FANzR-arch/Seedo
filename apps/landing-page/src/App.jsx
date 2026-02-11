@@ -1,3 +1,9 @@
+/*
+[INPUT]  ：React, Lucide-SVG Icons, local assets/media
+[OUTPUT] ：Seedo Official Landing Page (Responsive Web UI)
+[POS]    ：apps/landing-page/src/App.jsx (Main Application Component)
+[DECISION]：Integrate Neubrutalism style with inline SVG icons for robustness in monorepo; used React.useMemo for global CSS injection to enable high-performance micro-animations without external dependencies.
+*/
 import React from 'react';
 
 // Inline SVG Icons for 100% stability in Monorepo
@@ -31,25 +37,69 @@ const Icons = {
     )
 };
 
-// 动态导入 assets/slides 文件夹下的所有图片
-// 添加新图片只需放入 src/assets/slides/ 文件夹即可自动加载
-const slideImages = import.meta.glob('./assets/slides/*.{png,jpg,jpeg,svg}', { eager: true });
-const slides = Object.values(slideImages).map(mod => mod.default);
+// 轮播图片数组 - 对应 public/gallery/ 文件夹下的新图
+const slides = [
+    '/gallery/01.jpg',
+    '/gallery/02.jpg',
+    '/gallery/03.jpg',
+    '/gallery/04.jpg',
+    '/gallery/05.jpg',
+    '/gallery/06.jpg',
+];
 
 const App = () => {
     // 轮播状态
     const [currentSlide, setCurrentSlide] = React.useState(0);
+    // 视图模式：'gallery' (图片轮播) 或 'video' (演示视频)
+    const [viewMode, setViewMode] = React.useState('gallery');
 
-    // 自动轮播逻辑
+    // 注入全局动效 CSS
+    const styleSheet = React.useMemo(() => (
+        <style>{`
+            @keyframes seedo-float {
+                0% { transform: rotate(-1.5deg) translateY(0px); }
+                50% { transform: rotate(-0.5deg) translateY(-10px); }
+                100% { transform: rotate(-1.5deg) translateY(0px); }
+            }
+            @keyframes seedo-reveal {
+                from { opacity: 0; transform: translateY(20px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            .neubrut-btn { transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important; }
+            .neubrut-btn:hover {
+                transform: translate(-3px, -3px) !important;
+                box-shadow: 8px 8px 0 0 #111 !important;
+            }
+            .neubrut-btn:active {
+                transform: translate(1px, 1px) !important;
+                box-shadow: 2px 2px 0 0 #111 !important;
+            }
+            .neubrut-card { transition: all 0.3s ease !important; }
+            .neubrut-card:hover {
+                transform: translate(-2px, -2px) !important;
+                box-shadow: 12px 12px 0 0 #111 !important;
+            }
+            .float-qr {
+                animation: seedo-float 4s ease-in-out infinite;
+                transition: transform 0.3s ease;
+            }
+            .float-qr:hover {
+                animation-play-state: paused;
+                transform: scale(1.02) rotate(0deg) !important;
+            }
+        `}</style>
+    ), []);
+
+    // 自动轮播逻辑 (仅在 gallery 模式下运行)
     React.useEffect(() => {
-        if (slides.length <= 1) return; // 如果只有一张或没有图片，不轮播
+        if (slides.length <= 1 || viewMode !== 'gallery') return;
 
         const interval = setInterval(() => {
             setCurrentSlide((prev) => (prev + 1) % slides.length);
-        }, 6000); // 6秒切换一次
+        }, 6000);
 
         return () => clearInterval(interval);
-    }, []);
+    }, [viewMode]);
 
     return (
         <div className="landing-page" style={{
@@ -59,6 +109,7 @@ const App = () => {
             minHeight: '100vh',
             color: '#111'
         }}>
+            {styleSheet}
             {/* Navigation */}
             <nav style={{ padding: '24px 0', borderBottom: '2px solid #111', background: 'white', position: 'sticky', top: 0, zIndex: 100 }}>
                 <div className="container" style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -101,7 +152,7 @@ const App = () => {
                             textTransform: 'uppercase',
                             marginBottom: '24px'
                         }}>
-                            v4.3.2 现在可用
+                            Seedo v4.3.2
                         </div>
                         <h1 style={{
                             fontSize: 'clamp(2.5rem, 8vw, 5rem)',
@@ -111,22 +162,23 @@ const App = () => {
                             letterSpacing: '-0.04em'
                         }}>
                             种下时间，用意图养护<br />
-                            <span style={{ color: '#1ba776ff' }}>收获更好的自己</span>
+                            <span style={{ color: '#1ba776ff' }}>收获成长</span>
                         </h1>
                         <p style={{
-                            fontSize: '1.25rem',
+                            fontSize: '1.1rem',
                             maxWidth: '800px',
                             margin: '0 auto 40px',
                             color: '#4B4B4B',
-                            fontWeight: 500,
+                            fontWeight: 600,
                             lineHeight: 1.6
                         }}>
-                            一款面向个人成长的工具：用时间做复利，把成长当作项目。<br />
-                            每天播种一小步，持续记录与复盘，让成长可视化. 真正改变你的，从来不是某一天的冲刺，而是日复一日的坚持与生长。
+                            一款面向个人成长的工具：以时间为复利，把成长当作项目。<br />
+                            每天播种一小步，持续记录与复盘，让成长可视化。<br />
+                            真正改变你的，从来不是某一天的冲刺，而是日复一日的坚持。
                         </p>
 
-                        <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', flexWrap: 'wrap', marginBottom: '80px' }}>
-                            <a href="#download" style={{
+                        <div style={{ display: 'flex', justifyContent: 'center', gap: '20px', flexWrap: 'wrap', marginBottom: '60px' }}>
+                            <a href="#download" className="neubrut-btn" style={{
                                 display: 'inline-flex',
                                 alignItems: 'center',
                                 gap: '12px',
@@ -138,116 +190,129 @@ const App = () => {
                                 fontSize: '1.1rem',
                                 textDecoration: 'none',
                                 boxShadow: '4px 4px 0 0 #111',
-                                cursor: 'pointer'
+                                cursor: 'pointer',
+                                transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
                             }}>
                                 <Icons.Download />
-                                免费下载 Seedo
+                                获取 Seedo
                             </a>
-                            <a href="https://xhslink.com/m/9prwPCA7jsG" target="_blank" style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                gap: '12px',
-                                background: 'white',
-                                color: '#111',
-                                border: '2px solid #111',
-                                padding: '16px 32px',
-                                fontWeight: 800,
-                                fontSize: '1.1rem',
-                                textDecoration: 'none',
-                                boxShadow: '4px 4px 0 0 #111',
-                                cursor: 'pointer'
-                            }}>
-                                <Icons.ExternalLink />
-                                查看演示视频
-                            </a>
+                            <button
+                                onClick={() => setViewMode(viewMode === 'gallery' ? 'video' : 'gallery')}
+                                className="neubrut-btn"
+                                style={{
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: '12px',
+                                    background: 'white',
+                                    color: '#111',
+                                    border: '2px solid #111',
+                                    padding: '16px 32px',
+                                    fontWeight: 800,
+                                    fontSize: '1.1rem',
+                                    boxShadow: '4px 4px 0 0 #111',
+                                    cursor: 'pointer',
+                                    fontFamily: 'inherit',
+                                    transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+                                }}
+                            >
+                                <Icons.Monitor />
+                                {viewMode === 'gallery' ? '展示视频' : '返回相册'}
+                            </button>
                         </div>
 
-                        {/* 自动轮播画廊 - 横向滑动 */}
-                        <div style={{
+                        {/* Media Container: Toggle between Video and Gallery */}
+                        <div className="neubrut-card" style={{
                             position: 'relative',
-                            maxWidth: '1200px', // 更宽以展示更多细节
-                            margin: '0 auto',
-                            border: '3px solid #111', // 外层黑框
-                            borderRadius: '16px', // 加大圆角
-                            boxShadow: '10px 10px 0 0 #111', // 稍微柔和一点的阴影
+                            maxWidth: '1200px',
+                            margin: '0 auto 80px',
+                            border: '3px solid #111',
+                            borderRadius: '16px',
+                            boxShadow: '12px 12px 0 0 #111',
                             overflow: 'hidden',
-                            background: '#fff', // 背景改为纯白，作为内框颜色
-                            padding: '16px', // 这里的 Padding 就是那个“白色的边框”
-                            aspectRatio: '16/10' // 调整比例
+                            background: '#fff',
+                            aspectRatio: '16/10',
+                            transition: 'all 0.5s cubic-bezier(0.25, 1, 0.5, 1)'
                         }}>
-                            {/* 屏幕区域 - 与白色边框形成对比 */}
-                            <div style={{
-                                width: '100%',
-                                height: '100%',
-                                background: '#f1f3f5', // 屏幕背景色（淡灰）
-                                borderRadius: '4px', // 屏幕微圆角
-                                border: '1px solid #e9ecef',
-                                overflow: 'hidden',
-                                position: 'relative'
-                            }}>
+                            {viewMode === 'video' ? (
+                                <div style={{ width: '100%', height: '100%', background: '#000', borderRadius: '4px', overflow: 'hidden' }}>
+                                    <video
+                                        src="/simpledemo.mp4"
+                                        controls
+                                        autoPlay
+                                        muted
+                                        loop
+                                        style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+                                    />
+                                </div>
+                            ) : (
                                 <div style={{
-                                    display: 'flex',
                                     width: '100%',
                                     height: '100%',
-                                    transition: 'transform 0.6s cubic-bezier(0.25, 1, 0.5, 1)',
-                                    transform: `translateX(-${currentSlide * 100}%)`
+                                    background: '#fff', // 背景改为纯白，与图片更融合
+                                    borderRadius: '4px',
+                                    overflow: 'hidden',
+                                    position: 'relative'
                                 }}>
-                                    {slides.map((src, index) => (
-                                        <div key={src} style={{
-                                            minWidth: '100%',
-                                            height: '100%',
-                                            position: 'relative',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            padding: '20px'
-                                        }}>
-                                            <img
-                                                src={src}
-                                                alt={`Seedo App Interface ${index + 1}`}
+                                    <div style={{
+                                        display: 'flex',
+                                        width: '100%',
+                                        height: '100%',
+                                        transition: 'transform 0.6s cubic-bezier(0.25, 1, 0.5, 1)',
+                                        transform: `translateX(-${currentSlide * 100}%)`
+                                    }}>
+                                        {slides.map((src, index) => (
+                                            <div key={index} style={{
+                                                minWidth: '100%',
+                                                height: '100%',
+                                                position: 'relative',
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                padding: '0 40px' // 添加左右留白边框
+                                            }}>
+                                                <img
+                                                    src={src}
+                                                    alt={`Seedo App Interface ${index + 1}`}
+                                                    style={{
+                                                        width: '100%', // 强制宽度占满
+                                                        height: '100%', // 强制高度占满
+                                                        objectFit: 'contain', // 仍然保持比例，不拉伸，不裁剪
+                                                        display: 'block'
+                                                    }}
+                                                />
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* 指示器圆点 */}
+                                    <div style={{
+                                        position: 'absolute',
+                                        bottom: '16px',
+                                        left: '50%',
+                                        transform: 'translateX(-50%)',
+                                        display: 'flex',
+                                        gap: '10px',
+                                        zIndex: 10
+                                    }}>
+                                        {slides.map((_, index) => (
+                                            <div
+                                                key={index}
+                                                onClick={() => setCurrentSlide(index)}
                                                 style={{
-                                                    maxWidth: '100%',
-                                                    maxHeight: '100%',
-                                                    width: 'auto',
-                                                    height: 'auto',
-                                                    objectFit: 'contain',
-                                                    display: 'block',
-                                                    filter: 'drop-shadow(0 4px 8px rgba(0,0,0,0.08))'
+                                                    width: '8px',
+                                                    height: '8px',
+                                                    borderRadius: '50%',
+                                                    background: index === currentSlide ? '#1ba776ff' : '#ced4da',
+                                                    cursor: 'pointer',
+                                                    transition: 'all 0.3s',
+                                                    transform: index === currentSlide ? 'scale(1.2)' : 'scale(1)'
                                                 }}
                                             />
-                                        </div>
-                                    ))}
+                                        ))}
+                                    </div>
                                 </div>
-
-                                {/* 指示器圆点 - 位于屏幕内 */}
-                                <div style={{
-                                    position: 'absolute',
-                                    bottom: '16px',
-                                    left: '50%',
-                                    transform: 'translateX(-50%)',
-                                    display: 'flex',
-                                    gap: '10px',
-                                    zIndex: 10
-                                }}>
-                                    {slides.map((_, index) => (
-                                        <div
-                                            key={index}
-                                            onClick={() => setCurrentSlide(index)}
-                                            style={{
-                                                width: '8px',
-                                                height: '8px',
-                                                borderRadius: '50%',
-                                                background: index === currentSlide ? '#1ba776ff' : '#ced4da',
-                                                cursor: 'pointer',
-                                                transition: 'all 0.3s',
-                                                transform: index === currentSlide ? 'scale(1.2)' : 'scale(1)'
-                                            }}
-                                        />
-                                    ))}
-                                </div>
-                            </div>
+                            )}
                         </div>
-
                     </div>
                 </div>
             </section>
@@ -301,7 +366,7 @@ const App = () => {
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '32px' }}>
                         {/* AI Card */}
-                        <div style={{ background: '#D9C68815', padding: '40px', border: '2px solid #111', boxShadow: '6px 6px 0 0 #111' }}>
+                        <div className="neubrut-card" style={{ background: '#D9C68815', padding: '40px', border: '2px solid #111', boxShadow: '6px 6px 0 0 #111' }}>
                             <div style={{
                                 width: '60px', height: '60px', background: '#D9C688', border: '2px solid black',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', boxShadow: '4px 4px 0 0 black'
@@ -313,7 +378,7 @@ const App = () => {
                         </div>
 
                         {/* Performance Card - Replaced Design Card */}
-                        <div style={{ background: '#1ba776ff15', padding: '40px', border: '2px solid #111', boxShadow: '6px 6px 0 0 #111' }}>
+                        <div className="neubrut-card" style={{ background: '#1ba776ff15', padding: '40px', border: '2px solid #111', boxShadow: '6px 6px 0 0 #111' }}>
                             <div style={{
                                 width: '60px', height: '60px', background: '#1ba776ff', border: '2px solid black',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', boxShadow: '4px 4px 0 0 black'
@@ -325,7 +390,7 @@ const App = () => {
                         </div>
 
                         {/* Privacy Card */}
-                        <div style={{ background: '#CC7A7315', padding: '40px', border: '2px solid #111', boxShadow: '6px 6px 0 0 #111' }}>
+                        <div className="neubrut-card" style={{ background: '#CC7A7315', padding: '40px', border: '2px solid #111', boxShadow: '6px 6px 0 0 #111' }}>
                             <div style={{
                                 width: '60px', height: '60px', background: '#CC7A73', border: '2px solid black',
                                 display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '24px', boxShadow: '4px 4px 0 0 black'
@@ -339,48 +404,113 @@ const App = () => {
                 </div>
             </section>
 
-            {/* Download Section */}
+            {/* Community Access Section */}
             <section id="download" style={{ padding: '100px 0', textAlign: 'center' }}>
                 <div className="container" style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 24px' }}>
-                    <div style={{ padding: '80px 40px', background: '#EFE9DD', border: '2px solid #111', boxShadow: '6px 6px 0 0 #111' }}>
-                        <h2 style={{ fontSize: 'clamp(2rem, 5vw, 3.5rem)', fontWeight: 900, marginBottom: '24px' }}>开始记录自己的成长吧~</h2>
-                        <p style={{ fontSize: '1.2rem', marginBottom: '48px', color: '#4B4B4B' }}>
-                            支持 Windows 10/11，轻量纯净，无广告无捆绑。
-                        </p>
-
-                        <div style={{ display: 'flex', justifyContent: 'center', gap: '24px', flexWrap: 'wrap' }}>
-                            <div style={{ textAlign: 'center' }}>
-                                <a href="#" style={{
-                                    display: 'inline-flex', alignItems: 'center', gap: '12px', background: '#111', color: 'white', border: '2px solid #111', padding: '16px 32px', fontWeight: 800, fontSize: '1.1rem', textDecoration: 'none', boxShadow: '4px 4px 0 0 #111', cursor: 'pointer'
-                                }}>
-                                    <Icons.Zap />
-                                    下载 .EXE 安装包 (通用)
-                                </a>
-                                <p style={{ marginTop: '12px', fontSize: '0.8rem', fontWeight: 700 }}>Seedo_4.3.2_x64.exe</p>
-                            </div>
-                            <div style={{ textAlign: 'center' }}>
-                                <a href="#" style={{
-                                    display: 'inline-flex', alignItems: 'center', gap: '12px', background: 'white', color: '#111', border: '2px solid #111', padding: '16px 32px', fontWeight: 800, fontSize: '1.1rem', textDecoration: 'none', boxShadow: '4px 4px 0 0 #111', cursor: 'pointer'
-                                }}>
-                                    <Icons.Monitor />
-                                    下载 .MSI 企业包 (定制)
-                                </a>
-                                <p style={{ marginTop: '12px', fontSize: '0.8rem', fontWeight: 700 }}>Seedo_4.3.2_x64.msi</p>
-                            </div>
+                    <div style={{
+                        padding: '80px 40px',
+                        background: '#1ba776ff',
+                        border: '2px solid #111',
+                        boxShadow: '10px 10px 0 0 #111',
+                        borderRadius: '24px'
+                    }}>
+                        <h2 style={{ fontSize: 'clamp(2.5rem, 6vw, 4rem)', fontWeight: 900, marginBottom: '32px', color: '#111', letterSpacing: '-0.02em' }}>
+                            “交个朋友”
+                        </h2>
+                        <div style={{
+                            fontSize: '1.1rem',
+                            color: '#111',
+                            maxWidth: '800px',
+                            margin: '0 auto 64px',
+                            fontWeight: 500,
+                            lineHeight: 1.8,
+                            textAlign: 'center', // 改为居中对齐，视觉更平稳
+                            letterSpacing: '0.01em',
+                            whiteSpace: 'pre-wrap'
+                        }}>
+                            Seedo 是我在转型 AI 方向过程中的一个阶段性实践。它是一款纯粹的 vibe coding 作品————以真实需求为锚点，由我与 AI 深度协作而成，其中沉淀了我对产品+系统性思维的思考。{"\n\n"}
+                            感谢您看到这里，我希望能借此契机，认识更多对 AI 领域充满热忱的朋友。欢迎随时找我唠嗑、交流，让我们一起分享，一起探索，一起见证 AI 带来的改变。
                         </div>
 
-                        <div style={{ marginTop: '60px', display: 'flex', justifyContent: 'center', gap: '40px', flexWrap: 'wrap' }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700 }}>
-                                <span style={{ color: '#1ba776ff' }}><Icons.CheckCircle /></span>
-                                开源核心
+                        <div style={{
+                            display: 'flex',
+                            justifyContent: 'center',
+                            gap: '60px',
+                            flexWrap: 'wrap',
+                            alignItems: 'flex-start', // 对齐到顶部
+                            textAlign: 'left'
+                        }}>
+                            {/* QR Code Container */}
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' }}>
+                                <div className="float-qr" style={{
+                                    background: 'white',
+                                    border: '3px solid #111',
+                                    padding: '24px',
+                                    boxShadow: '8px 8px 0 0 #111',
+                                    transform: 'rotate(-1.5deg)',
+                                    transition: 'transform 0.3s ease'
+                                }}>
+                                    <div style={{
+                                        width: '200px',
+                                        height: '200px',
+                                        background: '#fff',
+                                        border: '1px solid #eee',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        overflow: 'hidden'
+                                    }}>
+                                        <img
+                                            src="/gzh.jpg"
+                                            alt="公众号二维码"
+                                            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                        />
+                                    </div>
+                                    <p style={{ marginTop: '16px', fontSize: '1rem', fontWeight: 900, letterSpacing: '0.05em' }}>回复关键词：Seedo</p>
+                                </div>
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700 }}>
-                                <span style={{ color: '#1ba776ff' }}><Icons.CheckCircle /></span>
-                                本地加密
-                            </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700 }}>
-                                <span style={{ color: '#1ba776ff' }}><Icons.CheckCircle /></span>
-                                秒速开启
+
+                            {/* CTA List & Buttons */}
+                            <div style={{ maxWidth: '420px', paddingTop: '10px' }}>
+                                <div style={{ marginBottom: '32px' }}>
+                                    <h4 style={{ fontWeight: 900, fontSize: '1.35rem', marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                        <span style={{ color: '#111' }}>扫码关注公众号获取：</span>
+                                    </h4>
+                                    <ul style={{ paddingLeft: '0', listStyle: 'none', fontWeight: 600, lineHeight: 2.2, fontSize: '1.1rem' }}>
+                                        <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                            <div style={{ width: '6px', height: '6px', background: '#111', borderRadius: '50%' }} />
+                                            获取 Seedo v4.3.2 最新下载链接
+                                        </li>
+                                        <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                            <div style={{ width: '6px', height: '6px', background: '#111', borderRadius: '50%' }} />
+                                            留言反馈您的宝贵建议或吐槽
+                                        </li>
+                                        <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                            <div style={{ width: '6px', height: '6px', background: '#111', borderRadius: '50%' }} />
+                                            分享您的使用经验与成长故事
+                                        </li>
+                                        <li style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                                            <div style={{ width: '6px', height: '6px', background: '#111', borderRadius: '50%' }} />
+                                            与我直接交流、唠嗑、开启 AI 之旅
+                                        </li>
+                                    </ul>
+                                </div>
+                                <div style={{ display: 'flex', gap: '20px' }}>
+                                    <a href="https://xhslink.com/m/9prwPCA7jsG" target="_blank" className="neubrut-btn" style={{
+                                        display: 'inline-flex', alignItems: 'center', gap: '10px', background: '#111', color: 'white', border: '3px solid #111', padding: '14px 28px', fontWeight: 800, fontSize: '1rem', textDecoration: 'none', boxShadow: '6px 6px 0 0 rgba(0,0,0,0.2)', cursor: 'pointer', borderRadius: '4px',
+                                        transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+                                    }}>
+                                        <Icons.ExternalLink />
+                                        小红书
+                                    </a>
+                                    <a href="https://x.com/Formulasearch" target="_blank" className="neubrut-btn" style={{
+                                        display: 'inline-flex', alignItems: 'center', gap: '10px', background: 'white', color: '#111', border: '3px solid #111', padding: '14px 28px', fontWeight: 800, fontSize: '1rem', textDecoration: 'none', boxShadow: '6px 6px 0 0 #111', cursor: 'pointer', borderRadius: '4px',
+                                        transition: 'all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
+                                    }}>
+                                        <Icons.Monitor />
+                                        X (Twitter)
+                                    </a>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -392,18 +522,11 @@ const App = () => {
                 <div className="container" style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 24px' }}>
                     <div style={{ fontWeight: 900, fontSize: '1.5rem', marginBottom: '24px' }}>SEEDO</div>
                     <div style={{ display: 'flex', justifyContent: 'center', gap: '32px', marginBottom: '32px' }}>
-                        <a href="https://xhslink.com/m/9prwPCA7jsG" target="_blank" style={{ color: '#111', textDecoration: 'none', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            小红书 @Seedo
-                        </a>
-                        <a href="https://vanphoil.com" target="_blank" style={{ color: '#111', textDecoration: 'none', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <Icons.ExternalLink /> 个人主页
-                        </a>
-                        <a href="https://github.com/vanphoil" target="_blank" style={{ color: '#111', textDecoration: 'none', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                            <Icons.Github /> GitHub
-                        </a>
+                        <a href="https://xhslink.com/m/9prwPCA7jsG" target="_blank" style={{ color: '#111', textDecoration: 'none', fontWeight: 800 }}>小红书</a>
+                        <a href="https://x.com/Formulasearch" target="_blank" style={{ color: '#111', textDecoration: 'none', fontWeight: 800 }}>X (Twitter)</a>
                     </div>
                     <p style={{ color: '#4B4B4B', fontSize: '0.9rem', fontWeight: 500 }}>
-                        © 2026 Seedo Studio. Designed with Love and Neubrutalism.
+                        Designed by Philip Van.
                     </p>
                 </div>
             </footer>
