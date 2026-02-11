@@ -1,0 +1,90 @@
+:root {
+  /* Neubrutalism Palette (Matched with Seedo App) */
+  --bg-primary: #f3f0ec;
+  --bg-secondary: #FFFFFF;
+  --bg-tertiary: #EFE9DD;
+  --text-main: #111111;
+  --text-dim: #4B4B4B;
+  --border-color: #111111;
+  --accent-primary: #4ECDC4; /* Mint */
+  --red-main: #CC7A73;
+  --yellow-main: #D9C688;
+  --blue-main: #8E9CB0;
+  
+  --shadow-hard: 6px 6px 0 0 var(--border-color);
+  --shadow-hover: 10px 10px 0 0 var(--border-color);
+  --radius-main: 0px;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+  background: var(--bg-primary);
+  background-image: 
+    linear-gradient(#e5e5e5 0.5px, transparent 0.5px),
+    linear-gradient(90deg, #e5e5e5 0.5px, transparent 0.5px);
+  background-size: 30px 30px;
+  color: var(--text-main);
+  line-height: 1.6;
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* Common Brutalist Styles */
+.brutalist-card {
+  background: var(--bg-secondary);
+  border: 2px solid var(--border-color);
+  box-shadow: var(--shadow-hard);
+  transition: all 0.2s ease;
+}
+
+.brutalist-card:hover {
+  transform: translate(-4px, -4px);
+  box-shadow: var(--shadow-hover);
+}
+
+.brutalist-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--accent-primary);
+  color: var(--text-main);
+  border: 2px solid var(--border-color);
+  padding: 16px 32px;
+  font-weight: 800;
+  font-size: 1.1rem;
+  text-decoration: none;
+  box-shadow: 4px 4px 0 0 var(--border-color);
+  transition: all 0.1s;
+  cursor: pointer;
+}
+
+.brutalist-btn:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 0 var(--border-color);
+}
+
+.brutalist-btn:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 0 var(--border-color);
+}
+
+.brutalist-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border: 1px solid var(--border-color);
+  font-weight: 800;
+  font-size: 0.8rem;
+  background: white;
+  box-shadow: 2px 2px 0 0 var(--border-color);
+  text-transform: uppercase;
+}

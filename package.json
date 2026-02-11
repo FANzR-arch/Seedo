@@ -9,6 +9,7 @@
     "dev": "npm run dev:desktop",
     "tauri": "npm run tauri --workspace=seedo-desktop",
     "dev:web": "npm run dev --workspace=seedo-webui",
+    "dev:landing": "npm run dev --workspace=seedo-landing-page",
     "dev:desktop": "npm run tauri dev --workspace=seedo-desktop",
     "build": "npm run build --workspaces",
     "format": "prettier --write \"**/*.{js,jsx,ts,tsx,json,md}\""
