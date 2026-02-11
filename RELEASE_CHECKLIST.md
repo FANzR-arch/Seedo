@@ -1,4 +1,11 @@
-# Seedo v4.3.1 发布检查清单
+<!--
+[INPUT]  ：v4.3 特性, 打包构建状态
+[OUTPUT] ：发布验收清单
+[POS]    ：docs/RELEASE_CHECKLIST.md
+[DECISION]：强制要求每次发布前必须手动勾选本清单，以确保发布质量
+-->
+
+# Seedo v4.3.2 发布检查清单
 
 ## 📦 打包输出位置
 
@@ -29,6 +36,8 @@ apps/desktop/src-tauri/target/release/bundle/
 - [ ] AI 复盘功能正常（需配置 API Key）
 - [ ] 数据导出功能正常（CSV/JSON/Excel）
 - [ ] 离线补录弹窗正常触发
+- [ ] 界面字体加载正常（思源宋体）
+- [ ] 窗口最小尺寸限制正常（1200x1080）
 
 ### 3️⃣ **数据完整性测试**
 
@@ -51,6 +60,7 @@ apps/desktop/src-tauri/target/release/bundle/
 3. **系统要求**
    - Windows 10/11 (x64)
    - WebView2 运行时（通常已内置）
+   - 屏幕分辨率推荐 >= 1080P （最小窗口 1200x1080）
 
 ---
 
@@ -78,14 +88,14 @@ apps/desktop/src-tauri/target/release/bundle/
 ## 📝 分发说明文档模板
 
 ```markdown
-# Seedo v4.3 - 时间种子
+# Seedo v4.3.2 - 时间种子
 
 > 极简的电脑使用时长追踪工具，让每一分时间都有迹可循。
 
 ## 🎯 快速开始
 
 1. **下载安装**
-   - 双击 `Seedo-4.3.0-setup.exe`
+   - 双击 `Seedo_4.3.2_x64-setup.exe`
    - 按提示完成安装
    - 首次启动会自动创建数据库
 
@@ -109,6 +119,7 @@ apps/desktop/src-tauri/target/release/bundle/
 - ✅ 智能分类归因（右键即可调整）
 - ✅ AI 每日复盘（需 API Key）
 - ✅ 多格式数据导出（CSV/JSON/Excel）
+- ✅ 全新 UI 设计（新野性主义 + 思源宋体）
 
 ## 📞 反馈与支持
 
@@ -141,4 +152,4 @@ apps/desktop/src-tauri/target/release/bundle/
 ---
 
 **最后更新**：2026-02-11  
-**构建版本**：v4.3.1
+**构建版本**：v4.3.2
