@@ -288,6 +288,20 @@ export const tauriAPI = {
     }
   },
 
+  getActivitiesByRange: async (startTs, endTs) => {
+    try {
+      const result = await invoke("get_activities_by_range", { startTs, endTs });
+      console.log(
+        "[Tauri] get_activities_by_range result count:",
+        result?.length || 0,
+      );
+      return result || [];
+    } catch (err) {
+      console.error("[Tauri] get_activities_by_range error:", err);
+      return [];
+    }
+  },
+
   // [Task 3.1] AI Data Source Aggregation
   getActivitiesForAI: async (date) => {
     try {

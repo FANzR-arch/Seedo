@@ -214,4 +214,36 @@ impl DbManager {
 
         Ok(serde_json::Value::Array(result))
     }
+
+    /// 获取指定时间范围内的所有原始活动数据
+    pub fn get_activities_by_range(&self, start_ts: i64, end_ts: i64) -> Result<Vec<Event>> {
+        let conn = self.connect()?;
+        let mut stmt = conn.prepare(
+            "SELECT id, source, start_ts, end_ts, app_or_domain, title, url, path, page_type, is_redacted
+             FROM events
+             WHERE start_ts >= ?1 AND start_ts <= ?2
+             ORDER BY start_ts DESC"
+        )?;
+
+        let rows = stmt.query_map([start_ts, end_ts], |row| {
+            Ok(Event {
+                id: Some(row.get(0)?),
+                source: row.get(1)?,
+                start_ts: row.get(2)?,
+                end_ts: row.get(3)?,
+                app_or_domain: row.get(4)?,
+                title: row.get(5)?,
+                url: row.get(6)?,
+                path: row.get(7)?,
+                page_type: row.get(8)?,
+                is_redacted: row.get::<_, i32>(9)? != 0,
+            })
+        })?;
+
+        let mut events = Vec::new();
+        for r in rows {
+            events.push(r?);
+        }
+        Ok(events)
+    }
 }

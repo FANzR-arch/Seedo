@@ -42,7 +42,7 @@ const FILTER_GROUPS = {
   web: { zh: "网页", en: "Web", icon: Globe },
 };
 
-const DetailedActivityList = ({ date, onClose, t, lang }) => {
+const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang }) => {
   const [rawActivities, setRawActivities] = useState([]);
   const [statsSegments, setStatsSegments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -70,8 +70,37 @@ const DetailedActivityList = ({ date, onClose, t, lang }) => {
           } catch (e) { }
         }
 
-        // 3. Fetch Activities
-        const data = await tauriAPI.getActivitiesByDate(date);
+        // 3. Fetch Activities based on timeRange
+        let data = [];
+        const anchor = selectedDate instanceof Date ? selectedDate : new Date();
+
+        if (timeRange === "day" || !timeRange) {
+          data = await tauriAPI.getActivitiesByDate(date);
+        } else {
+          // Calculate start/end of range
+          let start, end;
+          if (timeRange === "week") {
+            const day = anchor.getDay() || 7; // 1=Mon...7=Sun
+            const s = new Date(anchor);
+            s.setHours(0, 0, 0, 0);
+            s.setDate(anchor.getDate() - day + 1);
+            const e = new Date(s);
+            e.setDate(s.getDate() + 7);
+            start = s.getTime();
+            end = e.getTime();
+          } else if (timeRange === "month") {
+            const s = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
+            const e = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0, 23, 59, 59, 999);
+            start = s.getTime();
+            end = e.getTime();
+          } else if (timeRange === "year") {
+            const s = new Date(anchor.getFullYear(), 0, 1);
+            const e = new Date(anchor.getFullYear(), 11, 31, 23, 59, 59, 999);
+            start = s.getTime();
+            end = e.getTime();
+          }
+          data = await tauriAPI.getActivitiesByRange(start, end);
+        }
 
         // Process Timeline Stream
         const timelineMap = new Map();
@@ -120,7 +149,7 @@ const DetailedActivityList = ({ date, onClose, t, lang }) => {
       setLoading(false);
     };
     fetchInitData();
-  }, [date]);
+  }, [date, timeRange]);
 
   // Enhanced Filtering
   const filteredList = useMemo(() => {

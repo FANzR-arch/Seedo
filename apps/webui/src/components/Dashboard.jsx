@@ -1283,6 +1283,8 @@ const Dashboard = ({
       {showDetailedList && (
         <DetailedActivityList
           date={dateStr}
+          timeRange={timeRange}
+          selectedDate={selectedDate || new Date()}
           onClose={() => setShowDetailedList(false)}
           t={t}
           lang={lang}

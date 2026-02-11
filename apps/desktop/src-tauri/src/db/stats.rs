@@ -302,10 +302,10 @@ impl DbManager {
             },
             "month" => {
                 let start_month = anchor.date_naive().with_day(1).unwrap();
-                let next_month = if anchor.month() == 12 {
-                    anchor.date_naive().with_year(anchor.year() + 1).unwrap().with_month(1).unwrap()
+                let next_month = if start_month.month() == 12 {
+                    start_month.with_year(start_month.year() + 1).unwrap().with_month(1).unwrap()
                 } else {
-                    anchor.date_naive().with_month(anchor.month() + 1).unwrap()
+                    start_month.with_month(start_month.month() + 1).unwrap()
                 };
                 let days = next_month.signed_duration_since(start_month).num_days();
                 for i in 1..=days {
