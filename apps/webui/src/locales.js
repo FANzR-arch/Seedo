@@ -151,7 +151,7 @@ export const translations = {
     // About Settings
     appSlogan: "Time Seed · Every drop counts, nurturing your growth",
     version: "Version",
-    openSource: "Open Source · GitHub",
+    openSource: "Contact Me",
 
     // Export Center
     exportCenter: "Export Center",
@@ -260,18 +260,20 @@ export const translations = {
 
     // AI Settings
     aiSettingsTitle: "AI Intelligence",
-    aiSettingsDesc: "Configure your AI provider to enable daily summaries.",
-    aiProviderLabel: "AI Provider",
-    aiProviderDoubao: "Doubao (Web Search)",
+    aiSettingsDesc: "Configure AI for daily summaries.",
+    aiProviderLabel: "Provider",
+    aiProviderDoubao: "Doubao",
     aiProviderCustom: "Custom / OpenAI",
-    aiProviderDoubaoName: "Doubao (Volcengine)",
-    aiProviderDoubaoDesc: "supports real-time web search. Uses",
-    aiProviderDoubaoDesc2: "tool to accurately identify apps.",
-    aiEndpointLabel: "API Endpoint (Base URL)",
-    aiKeyDoubao: "API Key (Volcengine Ark)",
-    aiKeyCustom: "API Key",
-    aiModelDoubao: "Model Endpoint ID",
-    aiModelCustom: "Model Name",
+    aiEndpointLabel: "API Endpoint",
+    aiModelDoubao: "Model ID",
+    aiModelCustom: "Model Name / ID",
+    aiTipsTitle: "Tips & Recommendations",
+    tipProvider: "Doubao (Recommended)",
+    tipDoubao: "Fast & stable in China. Supports real-time search.",
+    tipDeepseek: "DeepSeek",
+    tipDeepseekDesc: "High performance-price ratio, excellent code/logic analysis.",
+    tipCustom: "Other",
+    tipCustomDesc: "Compatible with OpenAI format endpoints (Claude, GPT, etc.)",
 
     // History Review
     history: "History",
@@ -428,7 +430,7 @@ export const translations = {
     // About Settings
     appSlogan: "时间种子 · 点滴记录，皆为成长的养分",
     version: "版本号",
-    openSource: "开源 · GitHub",
+    openSource: "欢迎与我联系~",
 
     // Export Center
     exportCenter: "导出中心",
@@ -540,18 +542,20 @@ export const translations = {
 
     // AI Settings
     aiSettingsTitle: "AI 智能",
-    aiSettingsDesc: "配置 AI 提供商以启用每日摘要。",
-    aiProviderLabel: "AI 提供商",
-    aiProviderDoubao: "豆包 (联网搜索)",
+    aiSettingsDesc: "配置 AI 启用每日复盘摘要。",
+    aiProviderLabel: "服务商",
+    aiProviderDoubao: "豆包",
     aiProviderCustom: "自定义 / OpenAI",
-    aiProviderDoubaoName: "豆包 (火山引擎)",
-    aiProviderDoubaoDesc: "支持实时联网搜索。使用",
-    aiProviderDoubaoDesc2: "工具准确识别应用。",
     aiEndpointLabel: "API 端点 (Base URL)",
-    aiKeyDoubao: "API 密钥 (火山引擎 Ark)",
-    aiKeyCustom: "API 密钥",
-    aiModelDoubao: "模型端点 ID",
-    aiModelCustom: "模型名称",
+    aiModelDoubao: "模型 ID",
+    aiModelCustom: "模型名称 / ID",
+    aiTipsTitle: "使用建议",
+    tipProvider: "豆包",
+    tipDoubao: "国内访问稳定、快速，支持实时联网搜索，确保复盘准确。",
+    tipDeepseek: "DeepSeek",
+    tipDeepseekDesc: "性价比高，适合快速生成复盘文案。",
+    tipCustom: "其他",
+    tipCustomDesc: "支持所有兼容 OpenAI 格式的端点。",
 
     // History Review
     history: "历 史",
