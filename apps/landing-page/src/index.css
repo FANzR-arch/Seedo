@@ -6,11 +6,12 @@
   --text-main: #111111;
   --text-dim: #4B4B4B;
   --border-color: #111111;
-  --accent-primary: #4ECDC4; /* Mint */
+  --accent-primary: #4ECDC4;
+  /* Mint */
   --red-main: #CC7A73;
   --yellow-main: #D9C688;
   --blue-main: #8E9CB0;
-  
+
   --shadow-hard: 6px 6px 0 0 var(--border-color);
   --shadow-hover: 10px 10px 0 0 var(--border-color);
   --radius-main: 0px;
@@ -25,7 +26,7 @@
 
 body {
   background: var(--bg-primary);
-  background-image: 
+  background-image:
     linear-gradient(#e5e5e5 0.5px, transparent 0.5px),
     linear-gradient(90deg, #e5e5e5 0.5px, transparent 0.5px);
   background-size: 30px 30px;
