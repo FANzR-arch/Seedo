@@ -1,9 +1,8 @@
 /*
-[INPUT]  ：date (String, YYYY-MM-DD), onClose (Function)
-[OUTPUT] ：Detailed Activity List Modal/Overlay (Refined Seedo Style)
-[POS]    ：Dashboard Sub-component
-[DECISION]：Visual weight reduction (1px borders, no item shadows), Compact layout, Smart Grouping Filters.
-            Integrated aggregation.js and AIService for intelligent categorization suggestions.
+[INPUT]  ：date (YYYY-MM-DD), timeRange (day/week/month/year), selectedDate (Date), onClose, t, lang
+[OUTPUT] ：详细活动列表模态框
+[POS]    ：Dashboard 子组件
+[DECISION]：支持多时间范围的数据抓取，集成 AI 归信推荐。
 */
 import React, { useState, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";

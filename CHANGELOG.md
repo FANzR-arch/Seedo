@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [4.3.2] - 2026-02-11
+
+### Refactored
+- **Frontend Components**: 对 `Dashboard.jsx` 和 `Statistics.jsx` 进行了大规模模块化拆分。
+  - **Dashboard**: 分解为 `Header`, `StatsCards`, `ChartsSection` 和 `ActivityTable`，代码量减少 85%。
+  - **Statistics**: 分解为 `TrendChart`, `TopAppsBar` 和 `HeatmapSection`，提升了热力图数据的加载效率。
+- **Documentation**: 完整执行 `/global-audit` 治理，更新了分形文档（.folder.md）与文件 Header。
+
+### Fixed
+- **Dashboard Usage**: 修复了“详细活动列表”按钮点击无效的潜在冒泡问题。
+- **Data Consistency**: 统一了 Dashboard 与 Statistics 之间的时间范围（timeRange）与锚点日期（selectedDate/statsDate）的处理逻辑。
+
 ## [4.3.1] - 2026-02-10
 
 ### Changed

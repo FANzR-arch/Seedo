@@ -13,9 +13,11 @@
 
 ## 🚀 当前阶段 (Current Stage)
 
-- **版本 (Version)**: v4.3 (Evidence Tracking & Export)
-- **聚焦 (Focus)**: 行为证据链、导出中心与数据可解释性
+- **版本 (Version)**: v4.3.1 (Refactor & Governance)
+- **聚焦 (Focus)**: 模块化重构、分形文档治理与多维统计增强
 - **状态 (Status)**:
+  - [x] **Core**: 瘦身后的组件化 Dashboard 与 Statistics
+  - [x] **Architecture**: 解析为 Header/Cards/Charts/Table 的分形结构
   - [x] **Core**: Tauri 2 + React Monorepo 架构
   - [x] **Backend**: Rust 采集器 + SQLite 存储
   - [x] **P0 行为证据链**: 应用/窗口/URL 完整追踪 (Auto-Media 增强)
