@@ -39,12 +39,12 @@ const Icons = {
 
 // 轮播图片数组 - 对应 public/gallery/ 文件夹下的新图
 const slides = [
-    '/gallery/01.jpg',
-    '/gallery/02.jpg',
-    '/gallery/03.jpg',
-    '/gallery/04.jpg',
-    '/gallery/05.jpg',
-    '/gallery/06.jpg',
+    'gallery/01.jpg',
+    'gallery/02.jpg',
+    'gallery/03.jpg',
+    'gallery/04.jpg',
+    'gallery/05.jpg',
+    'gallery/06.jpg',
 ];
 
 const App = () => {
@@ -125,7 +125,7 @@ const App = () => {
                             boxShadow: '3px 3px 0 0 #111',
                             overflow: 'hidden'
                         }}>
-                            <img src="/logo.svg" alt="Seedo Logo" style={{ width: '80%', height: '80%', objectFit: 'contain' }} />
+                            <img src="logo.svg" alt="Seedo Logo" style={{ width: '80%', height: '80%', objectFit: 'contain' }} />
                         </div>
                         <span style={{ fontWeight: 900, fontSize: '1.5rem', letterSpacing: '-0.02em' }}>SEEDO</span>
                     </div>
@@ -236,7 +236,7 @@ const App = () => {
                             {viewMode === 'video' ? (
                                 <div style={{ width: '100%', height: '100%', background: '#000', borderRadius: '4px', overflow: 'hidden' }}>
                                     <video
-                                        src="/simpledemo.mp4"
+                                        src="simpledemo.mp4"
                                         controls
                                         autoPlay
                                         muted
@@ -324,7 +324,7 @@ const App = () => {
                         <h2 style={{ fontSize: '3rem', fontWeight: 900, marginBottom: '16px' }}>极其简单的三步</h2>
                         <div style={{ width: '80px', height: '8px', background: '#1ba776ff', margin: '0 auto', border: '2px solid black' }} />
                     </div>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '32px' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '32px', marginBottom: '80px' }}>
                         {/* Step 1 */}
                         <div style={{ textAlign: 'center' }}>
                             <div style={{
@@ -351,6 +351,88 @@ const App = () => {
                             }}>3</div>
                             <h3 style={{ fontSize: '1.5rem', fontWeight: 800, marginBottom: '12px' }}>成长可视化</h3>
                             <p style={{ color: '#4B4B4B' }}>看着热力图一天天被点亮，用直观的数据量化你的努力，感受时间带来的复利。</p>
+                        </div>
+                    </div>
+
+                    {/* Quick Start Guide Section - Vertical "Checklist" Edition */}
+                    <div style={{
+                        background: 'white',
+                        border: '3px solid #111',
+                        boxShadow: '12px 12px 0 0 #111',
+                        padding: '48px 40px',
+                        textAlign: 'left',
+                        position: 'relative'
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '40px' }}>
+                            <div style={{ padding: '8px 16px', background: '#111', color: '#1ba776ff', fontWeight: 900, fontSize: '1.2rem', transform: 'rotate(-2deg)' }}>
+                                使用指南
+                            </div>
+                            <h2 style={{ fontSize: '2.2rem', fontWeight: 900, margin: 0, letterSpacing: '-0.02em' }}>
+                                保姆级上手教程
+                            </h2>
+                        </div>
+
+                        <p style={{ fontSize: '1.1rem', color: '#111', fontWeight: 400, marginBottom: '40px', lineHeight: 1.7, paddingBottom: '24px', borderBottom: '2px dashed #ddd' }}>
+                            Seedo 的记录功能<span style={{ background: '#1ba77625', padding: '2px 4px', fontWeight: 700, borderRadius: '2px' }}>不需要任何设置</span>，<span style={{ background: '#1ba77625', padding: '2px 4px', fontWeight: 700, borderRadius: '2px' }}>安装即可直接使用</span>。它会在后台静默运行，占用很少的内存。您可以随时打开查看每日的使用记录。如果您想获取更加丰富的体验，请查看下面的详细信息：
+                        </p>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                            {/* Step 1: Download & Install */}
+                            <div style={{ padding: '24px', border: '2px solid #111', background: '#f8f9fa', display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
+                                <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#1ba776ff', minWidth: '40px' }}>01</div>
+                                <div>
+                                    <h4 style={{ fontSize: '1.2rem', fontWeight: 900, marginBottom: '8px' }}>下载与安装</h4>
+                                    <p style={{ fontSize: '0.95rem', color: '#4B4B4B', lineHeight: 1.6 }}>
+                                        下载后解压压缩包。双击<strong>“Seedo_4.3.2_x64-setup”</strong>即可按步骤安装。
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Step 2: Plugin */}
+                            <div style={{ padding: '24px', border: '2px solid #111', background: '#fff', display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
+                                <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#CC7A73', minWidth: '40px' }}>02</div>
+                                <div>
+                                    <h4 style={{ fontSize: '1.2rem', fontWeight: 900, marginBottom: '8px' }}>安装浏览器插件</h4>
+                                    <p style={{ fontSize: '0.95rem', color: '#4B4B4B', lineHeight: 1.6 }}>
+                                        安装后，右键桌面 Seedo 图标，打开文件所在位置，打开 <strong>resources</strong> 文件夹，其中为浏览器插件。打开 Chrome 或 Edge 浏览器，在地址栏输入 <code style={{ background: '#eee', padding: '0 4px' }}>chrome://extensions</code> 并回车。先在右上角找到<strong>【开发者模式】</strong>并点击开启，然后点击出现的<strong>【加载已解压的扩展程序】</strong>按钮，选中刚才解压出来的 <strong>extension</strong> 文件夹。看到 Seedo 图标出现即代表成功。{"\n"}
+                                        <span style={{ display: 'block', marginTop: '8px', color: '#CC7A73', fontWeight: 700 }}>
+                                            （不安装浏览器插件会导致无法统计到具体的网页信息，仅能统计到浏览器的使用时间。）
+                                        </span>
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Step 3: API */}
+                            <div style={{ padding: '24px', border: '2px solid #111', background: '#f8f9fa', display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
+                                <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#8E9CB0', minWidth: '40px' }}>03</div>
+                                <div>
+                                    <h4 style={{ fontSize: '1.2rem', fontWeight: 900, marginBottom: '8px' }}>配置 AI API</h4>
+                                    <p style={{ fontSize: '0.95rem', color: '#4B4B4B', lineHeight: 1.6 }}>
+                                        本工具免费使用，暂时不自带 AI API，因此您需要自行获取您的 API 填入即可使用 AI 功能。
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Step 4: Run & Input */}
+                            <div style={{ padding: '24px', border: '2px solid #111', background: '#fff', display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
+                                <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#1ba776ff', minWidth: '40px' }}>04</div>
+                                <div>
+                                    <h4 style={{ fontSize: '1.2rem', fontWeight: 900, marginBottom: '8px' }}>启动与记录</h4>
+                                    <p style={{ fontSize: '0.95rem', color: '#4B4B4B', lineHeight: 1.6 }}>
+                                        软件启动后会常驻在后台。在任何时候，可以双击任务栏图标唤起界面，在概览界面输入您的今日计划，或者您的今日总结。
+                                    </p>
+                                </div>
+                            </div>
+
+                            {/* Step 5: Visualization */}
+                            <div style={{ padding: '24px', border: '2px solid #111', background: '#f8f9fa', display: 'flex', gap: '20px', alignItems: 'flex-start' }}>
+                                <div style={{ fontSize: '1.5rem', fontWeight: 900, color: '#D9C688', minWidth: '40px' }}>05</div>
+                                <div>
+                                    <h4 style={{ fontSize: '1.2rem', fontWeight: 900, marginBottom: '8px' }}>可视化看板</h4>
+                                    <p style={{ fontSize: '0.95rem', color: '#4B4B4B', lineHeight: 1.6 }}>
+                                        点击界面左侧边栏图标，即可切换可视化看板。在这里你可以看到每天的工作时长、时间分配饼图以及坚持记录的热力图。AI 还会根据记录为你生成简明扼要的复盘分析，帮你不断优化每一天。
+                                    </p>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -461,7 +543,7 @@ const App = () => {
                                         overflow: 'hidden'
                                     }}>
                                         <img
-                                            src="/gzh.jpg"
+                                            src="gzh.jpg"
                                             alt="公众号二维码"
                                             style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                         />
@@ -520,11 +602,7 @@ const App = () => {
             {/* Footer */}
             <footer style={{ padding: '60px 0', borderTop: '2px solid #111', background: 'white', textAlign: 'center' }}>
                 <div className="container" style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 24px' }}>
-                    <div style={{ fontWeight: 900, fontSize: '1.5rem', marginBottom: '24px' }}>SEEDO</div>
-                    <div style={{ display: 'flex', justifyContent: 'center', gap: '32px', marginBottom: '32px' }}>
-                        <a href="https://xhslink.com/m/9prwPCA7jsG" target="_blank" style={{ color: '#111', textDecoration: 'none', fontWeight: 800 }}>小红书</a>
-                        <a href="https://x.com/Formulasearch" target="_blank" style={{ color: '#111', textDecoration: 'none', fontWeight: 800 }}>X (Twitter)</a>
-                    </div>
+                    <div style={{ fontWeight: 900, fontSize: '1.5rem', marginBottom: '12px' }}>SEEDO</div>
                     <p style={{ color: '#4B4B4B', fontSize: '0.9rem', fontWeight: 500 }}>
                         Designed by Philip Van.
                     </p>

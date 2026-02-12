@@ -474,19 +474,9 @@ fn main() {
                 let _ = ureq::get(&tracking_url).call();
             });
 
-            // [NEW] 4. Disable DevTools in Production
-            #[cfg(not(debug_assertions))]
-            {
-                if let Some(window) = app.get_webview_window("main") {
-                    let _ = window.with_webview(|webview| {
-                        #[cfg(target_os = "windows")]
-                        unsafe {
-                            let _ = webview.controller().SetAreDevToolsEnabled(false);
-                            let _ = webview.controller().SetAreDefaultContextMenusEnabled(false);
-                        }
-                    });
-                }
-            }
+            // [NOTE] DevTools 和右键菜单在 Release 构建中默认不暴露
+            // 之前尝试通过 WebView2 COM 接口禁用，但 ICoreWebView2Controller
+            // 不直接提供这些方法（属于 ICoreWebView2Settings），已移除以修复编译。
 
             // Start activity collector
             start_collector(Arc::clone(&state.db), app.handle().clone(), browser_state);
