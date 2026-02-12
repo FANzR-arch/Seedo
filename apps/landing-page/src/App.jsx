@@ -235,13 +235,14 @@ const App = () => {
                         }}>
                             {viewMode === 'video' ? (
                                 <div style={{ width: '100%', height: '100%', background: '#000', borderRadius: '4px', overflow: 'hidden' }}>
-                                    <video
-                                        src="simpledemo.mp4"
-                                        controls
-                                        autoPlay
-                                        muted
-                                        loop
-                                        style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+                                    <iframe
+                                        src="//player.bilibili.com/player.html?bvid=BV16RcYzmEQf&page=1&high_quality=1&danmaku=0"
+                                        scrolling="no"
+                                        border="0"
+                                        frameBorder="no"
+                                        framespacing="0"
+                                        allowFullScreen={true}
+                                        style={{ width: '100%', height: '100%' }}
                                     />
                                 </div>
                             ) : (
