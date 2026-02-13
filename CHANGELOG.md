@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [4.3.3] - 2026-02-14
+
+### Added
+- **AI Reliability**: 新增 AI 请求自动重试机制 (Auto-retry)，减少因网络波动导致的失败。
+- **AI Safe Mode**: 全面升级“安全模式”兜底体验，提供多风格随机文案（正念/数据/极简）及错误日志显示，确保复盘流程不中断。
+- **Gemini Search**: 为 Gemini Native API 开启 Google Search Grounding 能力，提升实体识别准确率。
+
+### Fixed
+- **Settings UX**: 修复切换 AI 服务商时旧配置（如 Model/Key）未清除导致的潜在混淆。
+- **Doubao Parsing**: 增强对豆包 API 返回的不规范 JSON（如未转义路径）的容错解析能力。
+
 ## [4.3.2] - 2026-02-11
 
 ### Refactored
@@ -15,6 +26,8 @@
 ### Fixed
 - **Dashboard Usage**: 修复了“详细活动列表”按钮点击无效的潜在冒泡问题。
 - **Data Consistency**: 统一了 Dashboard 与 Statistics 之间的时间范围（timeRange）与锚点日期（selectedDate/statsDate）的处理逻辑。
+- **AI Settings**: 新增 AI 服务商下拉菜单，支持 DeepSeek、豆包等。
+- **Gemini Native Support**: 鉴于 Compatibility Layer 的不稳定性，将 **Google Gemini** 切换为官方原生 API (`:generateContent`)，彻底解决 404 及路径配置问题。
 
 ## [4.3.1] - 2026-02-10
 

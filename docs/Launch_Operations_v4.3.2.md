@@ -141,58 +141,88 @@
     - **关键词**：`Seedo`
     - **回复内容**：
       ```text
-      🌱 这里的每一颗种子，都在记录你的成长。
+      👋 嗨！很高兴在这里遇见你。
       
-      感谢关注 Seedo，这是针对 v4.3.2 的最新下载链接：
+      在这个大家都赶着冲刺的时代，想送你一颗“慢下来”的种子——Seedo v4.3.2。
+      
+      这不仅是一个工具，更是我对抗数字焦虑的小尝试。希望能陪你一起，保护好珍贵的注意力，把时间花在真正值得的事情上。🌱
+      
+      🎁 你的专属礼物已打包：
       🔗 百度网盘：[在此填入你的网盘链接]
       🔑 提取码：[在此填入密码]
       
-      ✨ 本次更新：
-      - 新增 AI 深度复盘，懂你的每一刻。
-      - 全新“新野性主义”动效，丝滑过 Apple。
-      - 本地隐私堡垒，数据不离手。
+      ✨ 为你准备的：
+      - 🛡️ 100% 本地存储，你的数据完全属于你。
+      - 🧠 AI 深度复盘，像老朋友一样陪你回顾每一天。
+      - 🎨 极简高颜值 UI，看着就心情好。
       
-      有问题随时留言，愿你在这里收获更好的自己！❤️
+      使用愉快！有问题随时后台留言，我会看到的~ ❤️
       ```
 
 ### 2. 小红书 (XHS) - 动态展示
 - [ ] **封面图/视频编辑**：建议使用录屏制作 5-10 秒的视频（展示官网的 floating 动效和 App 内的 AI 复盘切换）。
-- [ ] **标题建议**：`被问爆了！这款极简 UI 的 AI 复盘神器，真的太治愈了 🌱`
+- [ ] **标题建议**：`🔥终于！为了对抗内耗，我给自己写了个“慢生产力”神器！`
 - [ ] **正文内容**：
   ```text
-  最近沉迷于这款名为 Seedo 的时间记录工具，真的是独立开发的宝藏软件！✨
+  家人们，我也曾陷入严重的“效率焦虑”，觉得 AI 来了就要拼命跑。😭
+  后来发现，跑得快不如走得稳。真正的护城河，其实是我们的“深度注意力”。
   
-  这不仅仅是记录，更是你的“成长养分”。
+  于是我开发了 Seedo——不卷速度，只求深度。🌱
   
-  💡 为什么安利它？
-  1️⃣ 颜值天花板：独树一帜的“新野性主义”设计，满屏的高级感。
-  2️⃣ AI 嘴替：深度复盘功能，让琐碎记录瞬间变成有温度的日报。
-  3️⃣ 丝滑动效：UI 的每一处点击都有物理反馈，交互感拉满。
+  ✨ 真的巨好用，安利给所有想通过“慢下来”变强的朋友：
   
-  🌱 把时间种下去，静待花开。
+  1️⃣ **拒绝虚假忙碌**：它能帮你区分“瞎忙”和“深度工作”，每一分钟都算数。
+  2️⃣ **AI 嘴替复盘**：不知道今天干了啥？AI 帮你总结，夸你、怼你、鼓励你，超真实！
+  3️⃣ **颜值即正义**：新野性主义设计，每一次点击都超解压，看着就很治愈~
   
-  ⚠️ 获取方式：看我主页置顶，或者私信我“Seedo”带走它！
+  💪 给自己一年时间，我们一起做长期主义者。
   
-  #Seedo #时间记录 #复盘 #独立开发 #生产力工具 #AI软件推荐 #视觉设计 #UI动效
+  👉 获取方式：看我主页置顶，或者直接私信“Seedo”发你链接！
+  
+  #慢生产力 #深度工作 #独立开发 #反内卷 #神仙软件 #AI复盘 #时间管理
   ```
 
 ### 3. X (Twitter) - 硬核传播
-- [ ] **配图**：一张高清晰度的 Dashboard 截图。
-- [ ] **推文内容**：
+
+#### 🇬🇧 English Version (Friendly & Indie Vibe)
+- **Image**: High-res Dark/Gold Dashboard Screenshot
+- **Text**:
   ```text
-  🌱 Seedo v4.3.2 is officially out! 🚀
+  Hey friends! 👋 Seedo v4.3.2 is finally LIVE! 🚀
   
-  A "Vibe Coding" experiment that prioritizes soul over syntax.
+  I built this because I was tired of "sprinting" everywhere. 
+  In the AI era, I believe **Attention > Speed**.
   
-  ✨ Highlights:
-  - Neubrutalism UI with smooth physics animations.
-  - Deep AI Analysis (DeepSeek/GPT inside).
-  - 100% Local SQLite. Privacy is a human right.
+  Seedo helps you protect your focus and cultivate deep work habits. 🌱
   
-  Stop sprinting, start seeding.
+  ✨ Why you'll love it:
+  - 🛡️ 100% Local (Your data is YOURS)
+  - 🧠 Smart AI Review (Like a personal coach)
+  - 🎨 Super satisfying physics UI
   
-  🔗 Download via link in Bio (Keywords: Seedo)
-  #BuildInPublic #AI #Productivity #Minimalism #Rust #Tauri
+  Give it a try and let me know what you think! 👇
+  
+  👉 Download: [Link]
+  #BuildInPublic #IndieHacker #SlowProductivity #DeepWork #Rust
+  ```
+
+#### 🇨🇳 中文版本 (真诚 & 热情)
+- **配图**：黑色+金色 UI 大图
+- **文案**：
+  ```text
+  大家好！👋 Seedo v4.3.2 终于跟大家见面啦！🎉
+  
+  在这个万物加速的时代，我想做个“反骨”的产品——陪大家慢下来。
+  
+  这不是一个监视你的工具，而是一座保护你“注意力”的堡垒。
+  我们坚持 100% 本地存储，坚持用 AI 辅助深度思考，而不是替代思考。
+  
+  👇 如果你也受够了内卷和焦虑，试着种下一颗种子吧：
+  
+  下载体验：[Link]
+  
+  做个长期主义者，一起加油！💪
+  #独立开发 #慢生产力 #深度工作 #AI #反内卷
   ```
 
 ---

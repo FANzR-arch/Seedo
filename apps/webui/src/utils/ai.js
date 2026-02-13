@@ -171,13 +171,69 @@ ${dataContext}
    - "content": "Markdown 格式的复盘文案"
 `;
 
-    const result = await AIService.executeRequest(systemPrompt, userPrompt, config, true);
-    // Ensure we return the authoritative local score/keywords
-    return {
-      ...result,
-      score: localScore,
-      keywords: localKeywords,
-    };
+    try {
+      // [Reliability] 1. Try AI Generation with Retry
+      const result = await AIService.executeRequest(systemPrompt, userPrompt, config, true, 1); // 1 Retry
+      return {
+        ...result,
+        score: localScore, // Always enforce local score
+        keywords: localKeywords, // Always enforce local keywords
+      };
+    } catch (e) {
+      console.error("[AI Service] Generation Failed, using Safe Mode Fallback", e);
+
+      // [Reliability] 2. Safe Mode Fallback (Local Generation)
+      // If AI fails, we generate a template-based summary so user tokens aren't wasted and flow isn't broken.
+
+      const templates = [
+        {
+          title: "🧘‍♀️ 正念回顾 (Mindful Review)",
+          intro: "虽然 AI 暂时失联，但您的每一份专注都已被记录。让我们回归数据本身，感受时间的纹理。",
+          suggestion: "有些日子是用来冲刺的，有些日子是用来调整的。接纳当下的状态，就是最好的休息。"
+        },
+        {
+          title: "🛡️ 数据守护 (Data Guardian)",
+          intro: "AI 服务似乎遇到了网络波动，但别担心，您的本地数据安然无恙。以下是基于算法生成的客观简报。",
+          suggestion: "技术偶尔会犯错，但您的努力不会白费。建议稍后手动补充一些定性感受。"
+        },
+        {
+          title: "⚡ 极简战报 (Quick Brief)",
+          intro: "由于云端服务响应超时，我们在本地为您快速生成了核心数据摘要，确保复盘流程不中断。",
+          suggestion: "高效的复盘不一定需要华丽的辞藻，核心数据的回顾往往更能直击本质。"
+        }
+      ];
+
+      const tpl = templates[Math.floor(Math.random() * templates.length)];
+      const focusLevel = localScore >= 80 ? "🔥 高度专注" : localScore >= 60 ? "⚖️ 保持平稳" : "🍃 需要调整";
+
+      const safeContent = `
+### ${tpl.title}
+> _${tpl.intro}_
+
+#### 🌟 核心指标
+- **专注评分**: **${localScore}** (${focusLevel})
+- **年度关键词**: **${localKeywords}**
+
+#### 📊 数据透视
+- **总投入**: ${totalHours} 小时
+- **主要阵地**: ${dataContext.split("\n").slice(0, 3).map(l => l.replace("- ", "")).join(", ")} ...
+- **时间分布**: _(请参考左侧统计图表)_
+
+💡 **小建议**: ${tpl.suggestion}
+
+---
+\`\`\`text
+[System Log]
+Error: ${e.message || "Unknown Network/Parse Error"}
+Wait 30s and try again if you need AI analysis.
+\`\`\`
+`;
+      return {
+        score: localScore,
+        keywords: localKeywords,
+        content: safeContent.trim()
+      };
+    }
   },
 
   /**
@@ -234,7 +290,7 @@ ${dataContext}
   /**
    * Internal Helper to Execute LLM Request (Reusable)
    */
-  executeRequest: async (systemPrompt, userPrompt, config, jsonMode = true) => {
+  executeRequest: async (systemPrompt, userPrompt, config, jsonMode = true, retryCount = 0) => {
     const {
       apiKey,
       baseURL = "https://api.openai.com/v1",
@@ -244,97 +300,178 @@ ${dataContext}
 
     console.log(`[AI Service] Executing request model: ${model} (${provider})`);
 
-    const isDoubao = provider === "doubao";
-    const endpointSuffix = isDoubao ? "/responses" : "/chat/completions";
-    const targetUrl = `${baseURL.replace(/\/+$/, "")}${endpointSuffix}`;
+    try {
+      const isDoubao = provider === "doubao";
+      const isGemini = provider === "gemini";
 
-    let payload = {
-      model: model,
-      temperature: 0.5, // Lower temperature for classification
-      stream: false,
-    };
+      // Construct Target URL
+      // Special handling for Gemini: Use its native Base URL logic
+      let targetUrl = `${baseURL.replace(/\/+$/, "")}`;
 
-    if (isDoubao) {
-      payload.input = [
-        {
-          role: "system",
-          content: [{ type: "input_text", text: systemPrompt }],
-        },
-        { role: "user", content: [{ type: "input_text", text: userPrompt }] },
-      ];
-      payload.tools = [{ type: "web_search" }];
-      if (jsonMode) {
-        payload.text = { format: { type: "json_object" } };
+      if (isDoubao) {
+        targetUrl += "/responses";
+      } else if (isGemini) {
+        // Native Gemini API: Override targetUrl to standard Google AI Studio endpoint
+        // We rely on 'model' and 'apiKey' from config
+        targetUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
+      } else {
+        // Default OpenAI compatible suffix
+        targetUrl += "/chat/completions";
       }
-    } else {
-      payload.messages = [
-        { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
-      ];
-      if (jsonMode) {
-        payload.response_format = { type: "json_object" };
-      }
-    }
 
-    const response = await fetch(targetUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify(payload),
-    });
+      let payload = {
+        model: model,
+        temperature: 0.5, // Lower temperature for classification
+        stream: false,
+      };
 
-    const rawResponseText = await response.text();
-    if (!response.ok) {
-      let errorMsg = `API Error: ${response.status} ${response.statusText}`;
-      try {
-        const errorJson = JSON.parse(rawResponseText);
-        errorMsg = errorJson.error?.message || errorJson.message || errorMsg;
-      } catch (e) { }
-      throw new Error(errorMsg);
-    }
-
-    const data = JSON.parse(rawResponseText);
-    let resultContent = "";
-
-    if (isDoubao) {
-      if (Array.isArray(data.output)) {
-        const messageBlock = data.output.find(
-          (block) => block.type === "message" && block.role === "assistant",
-        );
-        if (messageBlock?.content) {
-          resultContent = messageBlock.content
-            .map((item) => item.text || item.content || "")
-            .join("\n");
+      /* Payload Construction */
+      if (isDoubao) {
+        payload.input = [
+          {
+            role: "system",
+            content: [{ type: "input_text", text: systemPrompt }],
+          },
+          { role: "user", content: [{ type: "input_text", text: userPrompt }] },
+        ];
+        payload.tools = [{ type: "web_search" }];
+        if (jsonMode) {
+          payload.text = { format: { type: "json_object" } };
+        }
+      } else if (isGemini) {
+        // Native Gemini Payload Structure
+        // Docs: https://ai.google.dev/api/rest/v1beta/models/generateContent
+        payload = {
+          contents: [{
+            role: "user",
+            parts: [{ text: userPrompt }] // Gemini doesn't strictly separate system prompt in contents list like OpenAI, but supports system_instruction
+          }],
+          // Enable Google Search Grounding
+          tools: [{ google_search_retrieval: {} }],
+          system_instruction: {
+            parts: [{ text: systemPrompt }]
+          },
+          generationConfig: {
+            temperature: 0.5,
+            response_mime_type: jsonMode ? "application/json" : "text/plain"
+          }
+        };
+      } else {
+        payload.messages = [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ];
+        if (jsonMode) {
+          payload.response_format = { type: "json_object" };
         }
       }
-      if (!resultContent) {
-        const message =
-          data.output?.choices?.[0]?.message || data.choices?.[0]?.message;
-        resultContent = message?.content || "";
-      }
-    } else {
-      resultContent = data.choices?.[0]?.message?.content || "";
-    }
 
-    if (jsonMode && typeof resultContent === "string") {
-      // [Fail-Safe] Clean Markdown fencing and potential prefixes
-      resultContent = resultContent
-        .replace(/^[\s\S]*?```json\n?/, "") // Remove anything before ```json
-        .replace(/\n?```[\s\S]*$/, "") // Remove anything after ```
-        .trim();
+      const fetchOptions = {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      };
 
-      try {
-        return JSON.parse(resultContent);
-      } catch (e) {
-        console.error("JSON Parse Error", resultContent);
-        throw new Error(
-          "Invalid JSON from AI. Raw content: " +
-          resultContent.substring(0, 50) +
-          "...",
-        );
+      // Add Bearer Token only if NOT Gemini (Gemini uses query param ?key=...)
+      if (!isGemini) {
+        fetchOptions.headers["Authorization"] = `Bearer ${apiKey}`;
       }
+
+      const response = await fetch(targetUrl, fetchOptions);
+
+      const rawResponseText = await response.text();
+      if (!response.ok) {
+        let errorMsg = `API Error: ${response.status} ${response.statusText}`;
+        try {
+          const errorJson = JSON.parse(rawResponseText);
+          errorMsg = errorJson.error?.message || errorJson.message || errorMsg;
+        } catch (e) { }
+        // Enhance error with URL for debugging
+        throw new Error(`${errorMsg} (Target: ${targetUrl})`);
+      }
+
+      const data = JSON.parse(rawResponseText);
+      let resultContent = "";
+
+      if (isDoubao) {
+        if (Array.isArray(data.output)) {
+          const messageBlock = data.output.find(
+            (block) => block.type === "message" && block.role === "assistant",
+          );
+          if (messageBlock?.content) {
+            resultContent = messageBlock.content
+              .map((item) => item.text || item.content || "")
+              .join("\n");
+          }
+        }
+        if (!resultContent) {
+          const message =
+            data.output?.choices?.[0]?.message || data.choices?.[0]?.message;
+          resultContent = message?.content || "";
+        }
+      } else if (isGemini) {
+        // Native Gemini Response Parsing
+        try {
+          resultContent = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        } catch (e) {
+          console.error("Gemini Parse Error", data);
+        }
+      } else {
+        resultContent = data.choices?.[0]?.message?.content || "";
+      }
+
+      if (jsonMode && typeof resultContent === "string") {
+        // [Fail-Safe] Clean Markdown fencing and find strict JSON boundaries
+        let cleanedContent = resultContent
+          .replace(/^[\s\S]*?```json\n?/, "")
+          .replace(/\n?```[\s\S]*$/, "")
+          .trim();
+
+        const firstBrace = cleanedContent.indexOf("{");
+        const lastBrace = cleanedContent.lastIndexOf("}");
+
+        if (firstBrace !== -1 && lastBrace !== -1) {
+          // Only modify if reasonable bound found
+          const potential = cleanedContent.substring(firstBrace, lastBrace + 1);
+          if (potential.length > 2) cleanedContent = potential;
+        }
+
+        const parseOrSanitize = (text) => {
+          try {
+            return JSON.parse(text);
+          } catch (e) {
+            // [Retry] Attempt to sanitize frequent JSON errors (e.g. unescaped Windows paths)
+            // Regex logic: Find a backslash that is NOT followed by valid escape chars [" \ / b f n r t u]
+            // Replace \C with \\C
+            try {
+              const sanitized = text.replace(/\\(?!["\\/bfnrtu])/g, "\\\\");
+              return JSON.parse(sanitized);
+            } catch (e2) {
+              throw e; // Rethrow original or new error
+            }
+          }
+        };
+
+        try {
+          return parseOrSanitize(cleanedContent);
+        } catch (e) {
+          console.error("JSON Parse Error (Primary & Retry)", cleanedContent);
+          throw new Error(
+            "Invalid JSON from AI. Raw content: " +
+            cleanedContent.substring(0, 50) +
+            "..."
+          );
+        }
+      }
+
+    } catch (e) {
+      if (retryCount > 0) {
+        console.warn(`[AI Service] Error encountered, retrying... (${retryCount} left)`, e);
+        return AIService.executeRequest(systemPrompt, userPrompt, config, jsonMode, retryCount - 1);
+      }
+      throw e;
     }
 
     return resultContent;

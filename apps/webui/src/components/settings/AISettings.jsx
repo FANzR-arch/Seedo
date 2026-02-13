@@ -8,6 +8,44 @@ import React, { useState, useEffect } from "react";
 import { Sparkles, Save, Check } from "lucide-react";
 import { UIcolor } from "../../UIcolor";
 
+const PROVIDERS = {
+  doubao: {
+    name: "豆包 (Doubao)",
+    baseURL: "https://ark.cn-beijing.volces.com/api/v3",
+    defaultModel: "",
+    placeholder: "ep-2024...",
+    desc: "推荐国内用户。速度快，支持联网搜索。"
+  },
+  openai: {
+    name: "OpenAI (官方)",
+    baseURL: "https://api.openai.com/v1",
+    defaultModel: "gpt-4o",
+    placeholder: "gpt-4o",
+    desc: "标准 API 格式。需要科学上网。"
+  },
+  gemini: {
+    name: "Google Gemini (Native)",
+    baseURL: "https://generativelanguage.googleapis.com",
+    defaultModel: "gemini-2.0-flash",
+    placeholder: "gemini-2.0-flash",
+    desc: "Google 原生 API 模式 (无需配置 Base URL，只需 Key)"
+  },
+  deepseek: {
+    name: "DeepSeek (深度求索)",
+    baseURL: "https://api.deepseek.com",
+    defaultModel: "deepseek-chat",
+    placeholder: "deepseek-chat",
+    desc: "国产之光。性价比极高，推理能力强。"
+  },
+  custom: {
+    name: "Custom (自定义)",
+    baseURL: "",
+    defaultModel: "",
+    placeholder: "model-id",
+    desc: "兼容所有 OpenAI 格式的 API (如 OneAPI, Claude 等)。"
+  }
+};
+
 const AISettings = ({ t, tauriAPI }) => {
   const [config, setConfig] = useState({
     provider: "doubao",
@@ -44,12 +82,20 @@ const AISettings = ({ t, tauriAPI }) => {
 
   const handleChange = (field, value) => {
     setConfig((prev) => {
-      const newConfig = { ...prev, [field]: value };
-      if (field === "provider" && value === "doubao") {
-        newConfig.baseURL = "https://ark.cn-beijing.volces.com/api/v3";
-      }
-      if (field === "provider" && value === "custom" && prev.baseURL.includes("volces.com")) {
-        newConfig.baseURL = "https://api.openai.com/v1";
+      // Create new config object
+      let newConfig = { ...prev, [field]: value };
+
+      // Auto-configure when provider changes
+      if (field === "provider") {
+        const providerKey = value;
+        const providerConf = PROVIDERS[providerKey];
+        if (providerConf) {
+          newConfig.baseURL = providerConf.baseURL || "";
+          // Always reset model: use default if available, otherwise clear it to avoid confusion
+          newConfig.model = providerConf.defaultModel || "";
+          // Always clear API Key as it is provider-specific
+          newConfig.apiKey = "";
+        }
       }
       return newConfig;
     });
@@ -71,6 +117,41 @@ const AISettings = ({ t, tauriAPI }) => {
         </h2>
 
         <div className="settings-section" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+
+          {/* Provider Selector */}
+          <div className="form-group">
+            <label style={{ display: "block", marginBottom: "8px", fontSize: "0.85rem", fontWeight: 800, color: "var(--text-main)" }}>
+              {t?.aiProvider || "AI Service Provider"}
+            </label>
+            <div style={{ position: "relative" }}>
+              <select
+                value={config.provider || "custom"}
+                onChange={(e) => handleChange("provider", e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "12px",
+                  border: "2px solid var(--border-color)",
+                  backgroundColor: "var(--bg-secondary)",
+                  color: "var(--text-main)",
+                  fontSize: "1rem",
+                  fontWeight: 600,
+                  appearance: "none",
+                  cursor: "pointer",
+                  borderRadius: "0",
+                }}
+              >
+                {Object.entries(PROVIDERS).map(([key, p]) => (
+                  <option key={key} value={key}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p style={{ marginTop: "6px", fontSize: "0.8rem", color: "var(--text-dim)" }}>
+              {PROVIDERS[config.provider || "custom"]?.desc}
+            </p>
+          </div>
+
           {/* API Endpoint */}
           <div className="form-group">
             <label style={{ display: "block", marginBottom: "8px", fontSize: "0.85rem", fontWeight: 800, color: "var(--text-main)" }}>
@@ -124,7 +205,7 @@ const AISettings = ({ t, tauriAPI }) => {
               type="text"
               value={config.model}
               onChange={(e) => handleChange("model", e.target.value)}
-              placeholder="doubao-pro-128k / gpt-4o / deepseek-chat"
+              placeholder={PROVIDERS[config.provider || "custom"]?.placeholder || "model-id"}
               style={{
                 width: "100%",
                 padding: "12px",
@@ -172,9 +253,10 @@ const AISettings = ({ t, tauriAPI }) => {
           }}>
             <p style={{ margin: "0 0 10px 0", fontWeight: 800, color: "var(--text-main)" }}>💡 {t?.aiTipsTitle || "Tips & Recommendations"}:</p>
             <ul style={{ margin: 0, paddingLeft: "18px" }}>
-              <li><strong>{t?.tipProvider || "Doubao (Recommended)"}</strong>: {t?.tipDoubao || "Fast & stable in China. Supports real-time search."}</li>
-              <li><strong>{t?.tipDeepseek || "DeepSeek"}</strong>: {t?.tipDeepseekDesc || "High performance-price ratio, excellent code/logic analysis."}</li>
-              <li><strong>{t?.tipCustom || "Other"}</strong>: {t?.tipCustomDesc || "Compatible with OpenAI format endpoints (Claude, GPT, etc.)"}</li>
+              <li><strong>Google Gemini</strong>: 切换为 Google 原生 API 模式，更稳定。</li>
+              <li><strong>DeepSeek / OpenAI</strong>: 标准兼容模式。</li>
+              <li><strong>Doubao</strong>: 豆包专用模式 (支持搜索)。</li>
+              <li><strong>Custom</strong>: 可配置任意兼容 OpenAI 格式的接口 (如 OneAPI)。</li>
             </ul>
           </div>
         </div>
