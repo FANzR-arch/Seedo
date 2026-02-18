@@ -513,6 +513,14 @@ fn main() {
                 })
                 .build(app)?;
 
+            // [FIX] 开机自启时主动显示窗口
+            // 原因：Tauri 在 Windows 注册表自启场景下，窗口有时会被创建但不显示（已知问题）
+            // 解法：setup 完成后主动调用 show() + set_focus() 确保窗口可见
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
