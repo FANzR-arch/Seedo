@@ -1,6 +1,6 @@
 {
   "name": "seedo-desktop",
-  "version": "4.3.2",
+  "version": "4.3.3",
   "private": true,
   "scripts": {
     "tauri": "tauri",

@@ -6,6 +6,7 @@
             趋势分析在 Rust 中使用 BTreeMap 进行日期排序。
 */
 use super::*;
+use sysinfo::System;
 use std::collections::{BTreeMap, HashMap};
 
 impl DbManager {
@@ -86,21 +87,9 @@ impl DbManager {
         let total: i64 = stats.iter().filter_map(|s| s.get("total_duration").and_then(|v| v.as_i64())).sum();
         
         // 4. 计算总时长（跨度）
-        let mut stmt_run_time = conn.prepare(
-            "SELECT MIN(e.start_ts), MAX(e.end_ts) 
-             FROM events e 
-             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline', 'web')"
-        )?;
-        
-        let total_run_time = stmt_run_time.query_row([today_start], |row| {
-             let min_ts: Option<i64> = row.get(0)?;
-             let max_ts: Option<i64> = row.get(1)?;
-             if let (Some(min), Some(max)) = (min_ts, max_ts) {
-                 Ok((max - min) / 1000)
-             } else {
-                 Ok(0)
-             }
-        }).unwrap_or(0);
+        // 4. 计算总时长（系统运行时间）
+        // [MODIFIED] Use system uptime static method (sysinfo 0.30+)
+        let total_run_time = System::uptime(); // Returns u64 in seconds
 
         Ok(serde_json::json!({
             "stats": stats,

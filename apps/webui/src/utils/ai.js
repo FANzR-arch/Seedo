@@ -193,7 +193,7 @@ ${dataContext}
         },
         {
           title: "🛡️ 数据守护 (Data Guardian)",
-          intro: "AI 服务似乎遇到了网络波动，但别担心，您的本地数据安然无恙。以下是基于算法生成的客观简报。",
+          intro: "AI 服务似乎遇到了网络波动，但别担心，您的数据安然无恙。以下是基于算法生成的客观简报。",
           suggestion: "技术偶尔会犯错，但您的努力不会白费。建议稍后手动补充一些定性感受。"
         },
         {
@@ -304,9 +304,16 @@ Wait 30s and try again if you need AI analysis.
       const isDoubao = provider === "doubao";
       const isGemini = provider === "gemini";
 
+      // [Robustness] Normalize Base URL
+      // Remove trailing slashes
+      let normalizedBaseURL = baseURL.replace(/\/+$/, "");
+      // Ensure protocol is present
+      if (!normalizedBaseURL.startsWith("http")) {
+        normalizedBaseURL = `https://${normalizedBaseURL}`;
+      }
+
       // Construct Target URL
-      // Special handling for Gemini: Use its native Base URL logic
-      let targetUrl = `${baseURL.replace(/\/+$/, "")}`;
+      let targetUrl = normalizedBaseURL;
 
       if (isDoubao) {
         targetUrl += "/responses";
@@ -378,6 +385,9 @@ Wait 30s and try again if you need AI analysis.
       if (!isGemini) {
         fetchOptions.headers["Authorization"] = `Bearer ${apiKey}`;
       }
+
+      // [Debug]
+      // console.log("Fetching:", targetUrl);
 
       const response = await fetch(targetUrl, fetchOptions);
 
@@ -466,14 +476,21 @@ Wait 30s and try again if you need AI analysis.
         }
       }
 
+      return resultContent;
+
     } catch (e) {
       if (retryCount > 0) {
         console.warn(`[AI Service] Error encountered, retrying... (${retryCount} left)`, e);
         return AIService.executeRequest(systemPrompt, userPrompt, config, jsonMode, retryCount - 1);
       }
+
+      // [Enhanced Error Reporting for 'Failed to fetch']
+      if (e.message && e.message.includes("Failed to fetch")) {
+        // Re-throw with more user-friendly context
+        throw new Error(`Network Connection Failed. Please check: 1. Internet connection. 2. Proxy settings. 3. Valid API Endpoint URL. (Target: ${config.baseURL})`);
+      }
+
       throw e;
     }
-
-    return resultContent;
   },
 };
