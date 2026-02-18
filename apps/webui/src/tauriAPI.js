@@ -53,9 +53,10 @@ export const tauriAPI = {
     }
   },
 
-  getStatsByRange: async (range) => {
+  getStatsByRange: async (range, anchorDate) => {
     try {
-      const result = await invoke("get_stats_by_range", { range });
+      // [FIX #1] 传递 anchorDate 给后端，支持历史周/月/年查询
+      const result = await invoke("get_stats_by_range", { range, anchorDate: anchorDate || null });
       console.log("[Tauri] get_stats_by_range result:", result);
       return result;
     } catch (err) {
@@ -426,15 +427,7 @@ export const tauriAPI = {
   },
 
   // Window Controls
-  debugInsertFakeData: async () => {
-    try {
-      const result = await invoke("debug_insert_fake_data");
-      return result;
-    } catch (e) {
-      console.error(e);
-      return null;
-    }
-  },
+  // [FIX #8] 已删除重复的 debugInsertFakeData 定义（原在 L24 已定义）
 
   debugClearOfflineData: async () => {
     try {

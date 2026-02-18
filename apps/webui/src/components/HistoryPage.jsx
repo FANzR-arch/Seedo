@@ -168,7 +168,12 @@ function HistoryPage({ t, lang, categories }) {
                   </span>
                 </div>
               </div>
-              <button className="brutalist-btn share-action-btn">
+              {/* [FIX #4] Share 按钮暂时显示"功能开发中"，避免点击无反应 */}
+              <button
+                className="brutalist-btn share-action-btn"
+                onClick={() => alert(t.featureComingSoon || "功能开发中，敬请期待 🌱")}
+                title={t.shareImage}
+              >
                 <Share2 size={16} /> <span>{t.shareImage}</span>
               </button>
             </header>

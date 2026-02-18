@@ -41,9 +41,10 @@ const Statistics = ({
     if (Array.isArray(safeCats)) {
       safeCats.forEach((c) => (map[c.id] = c.color));
     }
-    map["Dev"] = map["dev"] || THEME_COLORS.Dev;
-    map["Work"] = map["work"] || THEME_COLORS.Work;
-    map["Entertainment"] = map["entertainment"] || THEME_COLORS.Entertainment;
+    // [FIX #3] 用大写 key 查找，与分类 ID 保持一致（分类 ID 为 "Dev"，不是 "dev"）
+    map["Dev"] = map["Dev"] || THEME_COLORS.Dev;
+    map["Work"] = map["Work"] || THEME_COLORS.Work;
+    map["Entertainment"] = map["Entertainment"] || THEME_COLORS.Entertainment;
     return map;
   }, [safeCats]);
 

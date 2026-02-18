@@ -223,8 +223,8 @@ const AISettings = ({ t, tauriAPI }) => {
               onClick={handleSave}
               style={{
                 padding: "12px 60px",
-                background: saved ? "var(--green-main)" : UIcolor.基础色.纯黑,
-                color: saved ? "var(--text-main)" : "white",
+                background: saved ? UIcolor.基础色.绿.主 : UIcolor.基础色.绿.主,
+                color: UIcolor.基础色.纯黑,
                 border: `2px solid ${UIcolor.基础色.纯黑}`,
                 boxShadow: saved ? "none" : "4px 4px 0 var(--border-color)",
                 fontWeight: 900,
@@ -234,6 +234,7 @@ const AISettings = ({ t, tauriAPI }) => {
                 alignItems: "center",
                 gap: "10px",
                 transition: "all 0.2s",
+                opacity: saved ? 0.85 : 1,
               }}
             >
               {saved ? <Check size={20} /> : <Save size={20} />}

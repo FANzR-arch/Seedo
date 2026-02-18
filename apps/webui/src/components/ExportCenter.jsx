@@ -16,12 +16,14 @@ import {
   Calendar,
   Database,
   FileCode,
+  Upload,
+  Package,
 } from "lucide-react";
 import { PROMPTS } from "../prompts";
 import { motion, AnimatePresence } from "framer-motion";
 
 const ExportCenter = ({ t }) => {
-  const [mode, setMode] = useState("report"); // 'report' | 'raw'
+  const [mode, setMode] = useState("report"); // 'report' | 'raw' | 'template'
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
@@ -36,6 +38,9 @@ const ExportCenter = ({ t }) => {
 
   // Report Mode Config
   const [promptKey, setPromptKey] = useState("daily_report");
+
+  // Template Mode
+  const [templateLoading, setTemplateLoading] = useState(false);
 
   // Prompt Key Mapping for i18n
   const PROMPT_I18N_MAP = {
@@ -128,6 +133,49 @@ const ExportCenter = ({ t }) => {
     }
   };
 
+  // ─── 模板导出 ───────────────────────────────────────────────────────────────
+  const handleExportTemplate = async () => {
+    setTemplateLoading(true);
+    setError(null);
+    setResult(null);
+    try {
+      const jsonStr = await invoke("export_template");
+      // 触发文件下载
+      const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `seedo_template_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setResult("✅ 模板已导出！");
+    } catch (err) {
+      setError("导出失败：" + err.toString());
+    } finally {
+      setTemplateLoading(false);
+    }
+  };
+
+  // ─── 模板导入 ───────────────────────────────────────────────────────────────
+  const handleImportTemplate = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setTemplateLoading(true);
+    setError(null);
+    setResult(null);
+    try {
+      const jsonStr = await file.text();
+      const count = await invoke("import_template", { jsonStr });
+      setResult(`✅ 导入成功！共导入 ${count} 个分类，请刷新页面查看。`);
+    } catch (err) {
+      setError("导入失败：" + err.toString());
+    } finally {
+      setTemplateLoading(false);
+      // 重置 input，允许重复选同一文件
+      e.target.value = "";
+    }
+  };
+
   return (
     <div className="export-center">
       {/* 1. Header & Toggles */}
@@ -164,6 +212,12 @@ const ExportCenter = ({ t }) => {
               onClick={() => setMode("raw")}
             >
               <Database size={16} /> {t.rawMode}
+            </button>
+            <button
+              className={`tab-btn ${mode === "template" ? "active" : ""}`}
+              onClick={() => setMode("template")}
+            >
+              <Package size={16} /> 分类模板
             </button>
           </div>
         </div>
@@ -268,7 +322,7 @@ const ExportCenter = ({ t }) => {
               </button>
             </div>
           </motion.div>
-        ) : (
+        ) : mode === "raw" ? (
           <motion.div
             key="raw"
             initial={{ opacity: 0, y: 10 }}
@@ -338,7 +392,77 @@ const ExportCenter = ({ t }) => {
               </button>
             </div>
           </motion.div>
-        )}
+        ) : mode === "template" ? (
+          <motion.div
+            key="template"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            className="brutalist-card"
+            style={{ padding: "24px" }}
+          >
+            <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "8px" }}>
+              📦 分类模板
+            </h3>
+            <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "24px", lineHeight: 1.6 }}>
+              将当前的分类、分类规则、离线标签导出为 JSON 文件，可在重装后或分享给他人时导入恢复。
+            </p>
+
+            {/* 导出区域 */}
+            <div style={{ marginBottom: "24px", padding: "16px", border: "2px solid var(--border-color)", background: "var(--bg-main)" }}>
+              <div style={{ fontWeight: 700, marginBottom: "8px", display: "flex", alignItems: "center", gap: "6px" }}>
+                <Download size={16} /> 导出模板
+              </div>
+              <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", marginBottom: "12px" }}>
+                导出当前所有分类配置（不含历史记录数据）
+              </p>
+              <button
+                className="brutalist-btn main-action green"
+                onClick={handleExportTemplate}
+                disabled={templateLoading}
+                style={{ width: "100%", justifyContent: "center" }}
+              >
+                {templateLoading ? "处理中..." : <><Download size={18} /> 导出 seedo_template.json</>}
+              </button>
+            </div>
+
+            {/* 导入区域 */}
+            <div style={{ padding: "16px", border: "2px solid var(--border-color)", background: "var(--bg-main)" }}>
+              <div style={{ fontWeight: 700, marginBottom: "8px", display: "flex", alignItems: "center", gap: "6px" }}>
+                <Upload size={16} /> 导入模板
+              </div>
+              <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", marginBottom: "12px" }}>
+                选择 <code>.json</code> 模板文件，同名分类将被覆盖，系统分类（未分类/离座）不受影响
+              </p>
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "8px",
+                  padding: "12px",
+                  border: "2px dashed var(--border-color)",
+                  cursor: templateLoading ? "not-allowed" : "pointer",
+                  fontWeight: 700,
+                  fontSize: "0.9rem",
+                  background: "var(--bg-secondary)",
+                  opacity: templateLoading ? 0.6 : 1,
+                  transition: "all 0.15s",
+                }}
+              >
+                <Upload size={18} />
+                {templateLoading ? "导入中..." : "点击选择 JSON 文件"}
+                <input
+                  type="file"
+                  accept=".json"
+                  style={{ display: "none" }}
+                  disabled={templateLoading}
+                  onChange={handleImportTemplate}
+                />
+              </label>
+            </div>
+          </motion.div>
+        ) : null}
       </AnimatePresence>
 
       {/* 3. Feedback */}

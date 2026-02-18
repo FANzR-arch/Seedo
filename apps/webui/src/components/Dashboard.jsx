@@ -15,8 +15,12 @@ import ActivityTable from "./dashboard/ActivityTable";
 
 import { UIcolor } from "../UIcolor";
 
-// --- Helpers ---
+// [FIX #11] 优先使用 source 字段判断（后端已正确设置 source='web'）
+// 备用启发式判断：如果 source 不存在，则回退到字符串匹配
 const isWeb = (item) => {
+  if (item.source === 'web') return true;  // 最可靠：直接用 source
+  if (item.source === 'desktop' || item.source === 'offline') return false;
+  // 备用判断（历史导入数据可能没有 source）
   const name = item.process_name || "";
   if (item.path) return false;
   return name.includes(".") && !name.includes(" ") && !name.endsWith(".exe");
@@ -37,7 +41,7 @@ const Dashboard = ({
 }) => {
   // 1. 系统状态管理
   const [isResizing, setIsResizing] = useState(false);
-  const [displayCount, setDisplayCount] = useState(10);
+  const [displayCount, setDisplayCount] = useState(20);
   const [showTotalTime, setShowTotalTime] = useState(false);
   const [showDetailedList, setShowDetailedList] = useState(false);
 
@@ -211,7 +215,8 @@ const Dashboard = ({
             position: "fixed",
             top: contextMenu.y,
             left: contextMenu.x,
-            background: "rgba(255, 255, 255, 0.95)",
+            background: "var(--bg-primary)",
+            color: "var(--text-main)",
             backdropFilter: "blur(10px)",
             border: `2px solid ${UIcolor.基础色.纯黑}`,
             borderRadius: "12px",
@@ -226,7 +231,7 @@ const Dashboard = ({
           <button
             onClick={() => onSetCategory(contextMenu.processName, "Unclassified")}
             className="context-menu-item"
-            style={{ width: "100%", textAlign: "left", padding: "10px 12px", border: "none", background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}
+            style={{ width: "100%", textAlign: "left", padding: "10px 12px", border: "none", background: "transparent", color: "inherit", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}
           >
             <div style={{ width: 12, height: 12, borderRadius: "50%", background: "var(--gray-4)", border: `2px solid ${UIcolor.基础色.纯黑}` }} />
             {t.unclassified}
@@ -236,7 +241,7 @@ const Dashboard = ({
               key={cat.id}
               onClick={() => onSetCategory(contextMenu.processName, cat.id)}
               className="context-menu-item"
-              style={{ width: "100%", textAlign: "left", padding: "10px 12px", border: "none", background: "transparent", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}
+              style={{ width: "100%", textAlign: "left", padding: "10px 12px", border: "none", background: "transparent", color: "inherit", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}
             >
               <div style={{ width: 12, height: 12, borderRadius: "50%", background: cat.color, border: `2px solid ${UIcolor.基础色.纯黑}` }} />
               {cat.name}

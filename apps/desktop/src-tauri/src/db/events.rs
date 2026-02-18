@@ -97,7 +97,8 @@ impl DbManager {
              FROM events 
              WHERE start_ts >= ?1 AND start_ts < ?2
              ORDER BY start_ts DESC 
-             LIMIT 1000"
+             -- [FIX #7] 提高上限至 5000，避免大数据量（导入历史数据）被截断
+             LIMIT 5000"
         )?;
 
         let event_iter = stmt.query_map([start_ts, next_day], |row| {

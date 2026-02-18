@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [4.3.3] - 2026-02-14
+## [4.3.3] - 2026-02-18
 
 ### Added
 - **AI Reliability**: 新增 AI 请求自动重试机制 (Auto-retry)，减少因网络波动导致的失败。
@@ -10,6 +10,13 @@
 ### Fixed
 - **Settings UX**: 修复切换 AI 服务商时旧配置（如 Model/Key）未清除导致的潜在混淆。
 - **Doubao Parsing**: 增强对豆包 API 返回的不规范 JSON（如未转义路径）的容错解析能力。
+- **AFK Popup Position**: 修复离座回归弹窗显示不完整的问题。改用 Tauri `available_monitors()` 获取真实屏幕尺寸（移除硬编码 1920×1080），弹窗定位在鼠标右下方并做四向边界检测，确保在任意分辨率和高 DPI 屏幕上完整显示。
+
+### Governance
+- **Doc Fractal Cleanup**: 完成全工程分形文档审计与补全。
+  - 同步根目录 `.folder.md` 至 v4.3.3，整合 `CHECKLIST.md` 与 `.agent/` 说明。
+  - 合并 `BehaviorSettings.jsx` 逻辑至 `GeneralSettings.jsx` 并删除废弃组件。
+  - 清理根目录残留调试脚本 (`inspect_xlsx.py` 等) 及无用素材。
 
 ## [4.3.2] - 2026-02-11
 

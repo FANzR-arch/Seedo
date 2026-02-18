@@ -176,7 +176,7 @@ const OfflineActivityTab = ({ t, selectedDate, lang }) => {
             className="brutalist-btn"
             onClick={() => setShowColorPicker(true)}
             style={{
-              background: "#fff",
+              background: "var(--bg-secondary)",
               padding: "6px 12px",
               fontSize: "0.85rem",
               display: "flex",
@@ -200,7 +200,7 @@ const OfflineActivityTab = ({ t, selectedDate, lang }) => {
             className="brutalist-btn"
             onClick={() => setShowTagManager(true)}
             style={{
-              background: "#fff",
+              background: "var(--bg-secondary)",
               padding: "6px 12px",
               fontSize: "0.85rem",
             }}
@@ -220,7 +220,7 @@ const OfflineActivityTab = ({ t, selectedDate, lang }) => {
               textAlign: "center",
               color: "var(--text-dim)",
               fontSize: "0.9rem",
-              background: "#fff",
+              background: "var(--bg-secondary)",
               border: "1px solid var(--gray-3)",
             }}
           >
@@ -237,7 +237,7 @@ const OfflineActivityTab = ({ t, selectedDate, lang }) => {
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                background: "#fff",
+                background: "var(--bg-secondary)",
               }}
             >
               {/* Left: Info */}

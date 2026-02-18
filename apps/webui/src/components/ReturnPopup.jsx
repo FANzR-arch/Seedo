@@ -46,6 +46,22 @@ const ReturnPopup = ({ isOpen, onClose, idleData, t, onTagSelect, isStandalone =
     return () => clearInterval(timer);
   }, [isOpen, onClose, isStandalone]);
 
+  // [FIX] Prevent white flash: Show window only after content is ready
+  useEffect(() => {
+    if (isStandalone) {
+      // Use double RAF to ensure paint is done
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          import('@tauri-apps/api/window').then(({ getCurrentWindow }) => {
+            const win = getCurrentWindow();
+            win.show();
+            win.setFocus();
+          });
+        });
+      });
+    }
+  }, [isStandalone]);
+
   const handleClick = (tag) => {
     onTagSelect?.(tag, idleData);
     if (isStandalone) import('@tauri-apps/api/window').then(({ getCurrentWindow }) => getCurrentWindow().close());
@@ -92,9 +108,9 @@ const ReturnPopup = ({ isOpen, onClose, idleData, t, onTagSelect, isStandalone =
           </div>
         </div>
 
-        {/* 进度条 - 去掉边框 */}
         <div style={{ height: '4px', background: '#ddd' }}>
-          <div style={{ height: '100%', background: '#999', width: `${Math.min(100, (countdown / 9999) * 100)}%` }} />
+          {/* [FIX #2] 除以初始倒计时值 15，而非 9999 */}
+          <div style={{ height: '100%', background: '#999', width: `${Math.min(100, (countdown / 15) * 100)}%`, transition: 'width 1s linear' }} />
         </div>
 
         {/* 标签网格 */}

@@ -1,8 +1,8 @@
 /*
 [INPUT]  ：settings, saveSettings, handleAutoStartToggle, t (翻译字典)
-[OUTPUT] ：General configuration UI
+[OUTPUT] ：General configuration UI（含原行为设置）
 [POS]    ：Settings component sub-module
-[DECISION]：使用 t 翻译字典实现中英文切换
+[DECISION]：将行为设置合并至常规，减少导航层级
 */
 import React from "react";
 
@@ -58,7 +58,7 @@ const GeneralSettings = ({
           <input
             type="number"
             min="5"
-            max="20"
+            max="50"
             value={settings.general.moreDisplayCount}
             onChange={(e) =>
               saveSettings({
@@ -73,8 +73,38 @@ const GeneralSettings = ({
           />
         </div>
       </div>
+
+      {/* 睡眠监测（原行为选项卡内容，合并至常规） */}
+      <div className="brutalist-card" style={{ padding: "24px" }}>
+        <h3 style={{ marginBottom: "16px", fontWeight: 800 }}>
+          {t.preferenceSection}
+        </h3>
+        <div className="settings-group">
+          <div>
+            <div className="settings-label">{t.sleepMonitor}</div>
+            <div className="settings-desc">{t.sleepMonitorDesc}</div>
+          </div>
+          <label className="toggle-switch">
+            <input
+              type="checkbox"
+              checked={settings.behavior?.sleepMonitor ?? false}
+              onChange={(e) =>
+                saveSettings({
+                  ...settings,
+                  behavior: {
+                    ...settings.behavior,
+                    sleepMonitor: e.target.checked,
+                  },
+                })
+              }
+            />
+            <span className="slider"></span>
+          </label>
+        </div>
+      </div>
     </>
   );
 };
 
 export default GeneralSettings;
+

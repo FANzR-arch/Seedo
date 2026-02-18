@@ -7,7 +7,6 @@
 import React, { useState, useEffect } from "react";
 import SettingsNav from "./settings/SettingsNav";
 import GeneralSettings from "./settings/GeneralSettings";
-import BehaviorSettings from "./settings/BehaviorSettings";
 import DataSettings from "./settings/DataSettings";
 import AboutSettings from "./settings/AboutSettings";
 import AISettings from "./settings/AISettings";
@@ -28,7 +27,7 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
       // 1. Load basic settings from backend
       const raw = await tauriAPI.getSettings("app_settings");
       let data = raw ? JSON.parse(raw) : {
-        general: { autoStart: false, startPage: "dashboard", moreDisplayCount: 10 },
+        general: { autoStart: false, startPage: "dashboard", moreDisplayCount: 20 },
         behavior: { sleepMonitor: false },
         data: {},
       };
@@ -96,10 +95,7 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns:
-            activeTab === "general"
-              ? "repeat(auto-fit, minmax(400px, 1fr))"
-              : "1fr",
+          gridTemplateColumns: "1fr",
           gap: "24px",
           alignContent: "start",
         }}
@@ -109,14 +105,6 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
             settings={settings}
             saveSettings={saveSettings}
             handleAutoStartToggle={handleAutoStartToggle}
-            t={t}
-          />
-        )}
-
-        {activeTab === "behavior" && (
-          <BehaviorSettings
-            settings={settings}
-            saveSettings={saveSettings}
             t={t}
           />
         )}

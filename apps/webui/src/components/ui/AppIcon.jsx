@@ -9,6 +9,14 @@ import iconMap from "../../assets/icon_map.json";
 import { UIcolor } from "../../UIcolor";
 
 const iconCache = new Map(); // Global cache for base64 icons
+// [FIX #10] 缓存最大容量，超出时清除最旧的一半
+const ICON_CACHE_MAX = 200;
+const pruneIconCache = () => {
+  if (iconCache.size >= ICON_CACHE_MAX) {
+    const keysToDelete = [...iconCache.keys()].slice(0, Math.floor(ICON_CACHE_MAX / 2));
+    keysToDelete.forEach(k => iconCache.delete(k));
+  }
+};
 
 const AppIcon = memo(
   ({ processName, path, category, colors, categories, size = 24 }) => {
@@ -52,6 +60,7 @@ const AppIcon = memo(
             if (api && api.getAppIcon) {
               const base64Icon = await api.getAppIcon(path);
               if (base64Icon) {
+                pruneIconCache(); // 超出容量时修剪
                 iconCache.set(path, base64Icon); // Cache it
                 setIconSrc(base64Icon);
                 setUseNetworkIcon(false);

@@ -133,62 +133,123 @@ impl AfkState {
     }
 }
 
-/// 触发从 AFK 返回的事件 (不再创建独立窗口，而是唤起主窗口并利用前端内建 Modal)
+/// 触发从 AFK 返回的事件：在鼠标附近创建弹窗，自动适配真实屏幕尺寸
 fn show_return_popup(app_handle: &AppHandle, afk_start: i64, afk_end: i64) {
     let duration_secs = (afk_end - afk_start) / 1000;
-    
-    // Get cursor position
+
+    // 获取鼠标当前位置（物理像素坐标）
     let cursor_pos = get_cursor_position().unwrap_or(crate::windows_api::CursorPosition { x: 0, y: 0 });
+    println!("[Collector] AFK return popup, cursor at ({}, {})", cursor_pos.x, cursor_pos.y);
 
-    println!("[Collector] Spawning popup window for AFK return at ({}, {})", cursor_pos.x, cursor_pos.y);
+    // 弹窗尺寸（逻辑像素）
+    let popup_w = 380.0_f64;
+    let popup_h = 540.0_f64;
 
-    // Create a new window for the popup
-    // Width 360 + Padding(0) = 360? 
-    // ReturnPopup has hardcoded 360px logic, so let's match it.
-    // Height: Header(40) + Bar(20) + Box(60) + Grid(~200) + Button(50) + Padding(48) -> ~450
-    // Increased to 520 for safety
-    // [设置] 弹窗宽度 (像素) - 收窄宽度
-    let width = 380.0;
-    // [设置] 弹窗高度 (像素) - 紧凑布局
-    let height = 540.0; 
+    // 弹窗距离鼠标的偏移量（鼠标右下方）
+    let offset = 16.0_f64;
 
-    // 固定到屏幕右下角
-    // 假设常见分辨率，窗口会自动适配实际屏幕边界
-    let assumed_screen_width = 1920.0;
-    let assumed_screen_height = 1080.0;
-    
-    // 右下角定位：右边距20px，下边距60px（留空给任务栏）
-    let pos_x = assumed_screen_width - width - 20.0;
-    let pos_y = assumed_screen_height - height - 60.0;
+    // 通过 Tauri 获取所有显示器信息，找到鼠标所在的显示器
+    // 若获取失败则回退到以鼠标为中心的定位
+    let (screen_x, screen_y, screen_w, screen_h, scale) = app_handle
+        .available_monitors()
+        .ok()
+        .and_then(|monitors| {
+            // 找到包含鼠标坐标的显示器（使用物理像素比较）
+            monitors.into_iter().find(|m| {
+                let pos = m.position();
+                let size = m.size();
+                let sf = m.scale_factor();
+                // 显示器的物理像素范围
+                let mx = pos.x as f64;
+                let my = pos.y as f64;
+                let mw = size.width as f64;
+                let mh = size.height as f64;
+                (cursor_pos.x as f64) >= mx
+                    && (cursor_pos.x as f64) < mx + mw
+                    && (cursor_pos.y as f64) >= my
+                    && (cursor_pos.y as f64) < my + mh
+            })
+        })
+        .map(|m| {
+            let pos = m.position();
+            let size = m.size();
+            let sf = m.scale_factor();
+            // 返回显示器的逻辑坐标原点、逻辑尺寸、缩放比例
+            (
+                pos.x as f64 / sf,
+                pos.y as f64 / sf,
+                size.width as f64 / sf,
+                size.height as f64 / sf,
+                sf,
+            )
+        })
+        .unwrap_or_else(|| {
+            // 回退：以鼠标为参考，假设 1080p 屏幕
+            println!("[Collector] Could not detect monitor, using fallback positioning");
+            (0.0, 0.0, 1920.0, 1080.0, 1.0)
+        });
+
+    // 将鼠标物理坐标转换为逻辑坐标（Tauri position 使用逻辑像素）
+    let cursor_lx = cursor_pos.x as f64 / scale;
+    let cursor_ly = cursor_pos.y as f64 / scale;
+
+    // 初始位置：鼠标右下方偏移
+    let mut pos_x = cursor_lx + offset;
+    let mut pos_y = cursor_ly + offset;
+
+    // 边界检测：确保弹窗完整显示在屏幕内，留 8px 安全边距
+    let margin = 8.0_f64;
+    let right_limit  = screen_x + screen_w - popup_w - margin;
+    let bottom_limit = screen_y + screen_h - popup_h - margin;
+
+    // 如果右侧放不下，改为鼠标左侧
+    if pos_x > right_limit {
+        pos_x = cursor_lx - popup_w - offset;
+    }
+    // 如果左侧也放不下（极端情况），贴左边界
+    if pos_x < screen_x + margin {
+        pos_x = screen_x + margin;
+    }
+
+    // 如果下方放不下，改为鼠标上方
+    if pos_y > bottom_limit {
+        pos_y = cursor_ly - popup_h - offset;
+    }
+    // 如果上方也放不下（极端情况），贴上边界
+    if pos_y < screen_y + margin {
+        pos_y = screen_y + margin;
+    }
+
+    println!("[Collector] Popup position (logical): ({:.0}, {:.0})", pos_x, pos_y);
 
     let url_str = format!("/index.html?mode=popup&start={}&end={}&duration={}", afk_start, afk_end, duration_secs);
     let url = WebviewUrl::App(url_str.into());
 
-    // Check if window exists
+    // 如果弹窗已存在，更新位置并重新聚焦
     if let Some(win) = app_handle.get_webview_window("afk_popup") {
-        let _ = win.set_position(tauri::Position::Physical(tauri::PhysicalPosition { x: pos_x as i32, y: pos_y as i32 }));
+        let _ = win.set_position(tauri::Position::Logical(tauri::LogicalPosition { x: pos_x, y: pos_y }));
         let _ = win.set_focus();
         let _ = win.show();
-        // Emit event just in case it was already open and needs data update (though URL won't update without reload)
         let _ = win.emit("return-from-idle", serde_json::json!({
             "start_ts": afk_start,
             "end_ts": afk_end,
             "duration_secs": duration_secs
         }));
     } else {
+        // 创建新弹窗，使用逻辑像素定位
         let win_builder = WebviewWindowBuilder::new(app_handle, "afk_popup", url)
             .title("Seedo - AFK Return")
-            .inner_size(width, height)
-            .position(pos_x, pos_y) // Centered on cursor
+            .inner_size(popup_w, popup_h)
+            .position(pos_x, pos_y)
             .decorations(false)
             .transparent(true)
             .always_on_top(true)
             .skip_taskbar(true)
             .resizable(false)
-            .focused(true); // Focus so user can click
+            .visible(false); // [FIX] Start hidden to prevent flash, frontend will show it
 
         match win_builder.build() {
-            Ok(_) => println!("[Collector] Popup window created"),
+            Ok(_) => println!("[Collector] Popup window created at ({:.0}, {:.0})", pos_x, pos_y),
             Err(e) => println!("[Collector] Failed to create popup window: {}", e),
         }
     }
@@ -249,8 +310,15 @@ pub fn start_collector(db: Arc<Mutex<Option<DbManager>>>, app_handle: AppHandle,
                     }
 
                     // Override app_name with domain for websites
-                    let mut final_app_name = app_name; 
+                    let mut final_app_name = app_name;
                     let mut final_path = path;
+                    
+                    // [FIX #3] 去除 .exe 后缀，防止产生 "App" vs "App.exe" 重复数据
+                    if final_app_name.to_lowercase().ends_with(".exe") {
+                        let len = final_app_name.len();
+                        final_app_name = final_app_name[..len - 4].to_string();
+                    }
+                    
                     if let Some(ref u) = url {
                          if let Ok(parsed) = Url::parse(u) {
                              if let Some(domain) = parsed.host_str() {

@@ -111,8 +111,9 @@ impl DbManager {
         let conn = self.connect()?;
         
         let mut stmt = conn.prepare(
+            // [FIX #6] 统一离线活动名称为 'Offline Activity'，与 get_today_stats 保持一致
             "SELECT 
-                CASE WHEN e.source='offline' THEN '离座活动' ELSE e.app_or_domain END as app_name,
+                CASE WHEN e.source='offline' THEN 'Offline Activity' ELSE e.app_or_domain END as app_name,
                 SUM(e.end_ts - e.start_ts) / 1000 as total_duration, 
                 CASE WHEN e.source='offline' THEN 'Offline' ELSE COALESCE(r.category_id, 'Unclassified') END as category, 
                 MAX(e.path) as path

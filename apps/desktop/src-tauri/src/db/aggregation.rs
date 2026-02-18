@@ -17,7 +17,8 @@ impl DbManager {
             "SELECT id, start_ts, end_ts, app_or_domain, title, url 
              FROM events 
              WHERE start_ts >= ?1 AND start_ts < ?2 
-             AND source IN ('desktop', 'web')
+             -- [FIX #5] 加入 offline，AI 总结可以看到离座活动
+             AND source IN ('desktop', 'web', 'offline')
              ORDER BY start_ts ASC"
         )?;
         

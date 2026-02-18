@@ -414,6 +414,14 @@ async fn open_logs_dir(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 fn main() {
+    // [FIX] 强制修正工作目录 (CWD)
+    // 原因：Windows 开机自启时，CWD 默认为 C:\Windows\system32，导致相对路径资源加载失败并引发 Panic
+    if let Ok(exe_path) = std::env::current_exe() {
+        if let Some(exe_dir) = exe_path.parent() {
+            let _ = std::env::set_current_dir(exe_dir);
+        }
+    }
+
     tauri::Builder::default()
         .manage(AppState { db: Arc::new(Mutex::new(None)) })
         .plugin(
@@ -474,10 +482,6 @@ fn main() {
                 let _ = ureq::get(&tracking_url).call();
             });
 
-            // [NOTE] DevTools 和右键菜单在 Release 构建中默认不暴露
-            // 之前尝试通过 WebView2 COM 接口禁用，但 ICoreWebView2Controller
-            // 不直接提供这些方法（属于 ICoreWebView2Settings），已移除以修复编译。
-
             // Start activity collector
             start_collector(Arc::clone(&state.db), app.handle().clone(), browser_state);
             
@@ -515,10 +519,10 @@ fn main() {
 
             // [FIX] 开机自启时主动显示窗口
             // 原因：Tauri 在 Windows 注册表自启场景下，窗口有时会被创建但不显示（已知问题）
-            // 解法：setup 完成后主动调用 show() + set_focus() 确保窗口可见
+            // 解法：setup 完成后主动调用 show() 确保窗口可见
+            // [FIX] 移除 set_focus() 以避免启动时抢占焦点导致的潜在 Panic
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.show();
-                let _ = window.set_focus();
             }
 
             Ok(())
@@ -549,6 +553,8 @@ fn main() {
             import_export::delete_category,
             import_export::create_backup,
             import_export::import_data,
+            import_export::export_template,
+            import_export::import_template,
 
             // v4.4
             save_daily_plan,

@@ -92,8 +92,8 @@ fn get_process_info(process_id: u32) -> Option<(String, Option<String>)> {
 }
 
 #[cfg(not(windows))]
-pub fn get_foreground_window_info() -> Option<(String, String)> {
-    // Placeholder for non-Windows systems
+pub fn get_foreground_window_info() -> Option<(String, String, Option<String>)> {
+    // [FIX #9] 签名与 Windows 版本对齐（3 元组：app_name, title, path）
     None
 }
 

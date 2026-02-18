@@ -360,7 +360,7 @@ const CategoryManager = ({ t, onUpdate }) => {
             justifyContent: "center",
             gap: "12px",
             cursor: "pointer",
-            background: "rgba(0,0,0,0.02)",
+            background: "var(--bg-secondary)",
             border: `2px dashed ${UIcolor.基础色.纯黑}`,
             boxShadow: "none",
             minHeight: "80px",
@@ -529,7 +529,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                         fontSize: "0.85rem",
                         cursor: "pointer",
                         fontWeight: 800,
-                        background: "#f8fafc",
+                        background: "var(--bg-secondary)",
                       }}
                     >
                       <Upload size={14} /> {t.uploadCustom || "上传自定义图片"}
@@ -594,7 +594,7 @@ const CategoryManager = ({ t, onUpdate }) => {
           {/* Keywords Section */}
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <div
-              style={{ fontWeight: 800, fontSize: "0.9rem", color: "#1f2937" }}
+              style={{ fontWeight: 800, fontSize: "0.9rem", color: "var(--text-main)" }}
             >
               匹配关键词 (进程名)
             </div>

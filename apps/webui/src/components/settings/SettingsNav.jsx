@@ -7,7 +7,6 @@
 import React from "react";
 import {
   Settings as SettingsIcon,
-  Activity,
   Database,
   Info,
   Sparkles,
@@ -16,7 +15,6 @@ import {
 const SettingsNav = ({ activeTab, setActiveTab, t }) => {
   const tabs = [
     { id: "general", labelKey: "tabGeneral", icon: SettingsIcon },
-    { id: "behavior", labelKey: "tabBehavior", icon: Activity },
     { id: "data", labelKey: "tabData", icon: Database },
     { id: "ai", labelKey: "tabAI", icon: Sparkles },
     { id: "about", labelKey: "tabAbout", icon: Info },

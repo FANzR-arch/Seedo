@@ -198,9 +198,12 @@ function App() {
     const startPolling = () => {
       if (document.hidden) return null;
 
-      const isToday =
-        selectedDate.toISOString().split("T")[0] ===
-        new Date().toISOString().split("T")[0];
+      // [FIX #2] 使用本地时间比较，避免 UTC+8 时区下凌晨 0~8 点误判
+      const toLocalDateStr = (d) => {
+        const offset = d.getTimezoneOffset() * 60000;
+        return new Date(d.getTime() - offset).toISOString().split("T")[0];
+      };
+      const isToday = toLocalDateStr(selectedDate) === toLocalDateStr(new Date());
       if (isToday && timeRange === "day") {
         return setInterval(fetchData, 10000); // 每10秒更新一次
       }
@@ -434,7 +437,7 @@ function App() {
             try {
               await window.tauriAPI.submitOfflineActivity(
                 Number(data.start_ts),
-                Number(data.duration_secs),
+                Number(data.end_ts),  // [FIX #1] 应传 end_ts（时间戳），而非 duration_secs（秒数）
                 tag.id
               );
             } catch (e) { console.error(e); }
