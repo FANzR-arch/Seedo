@@ -435,9 +435,11 @@ function App() {
           console.log("[Popup] Tag selected:", tag, data);
           if (window.tauriAPI && data) {
             try {
+              // [BUG FIX] 必须传 duration_secs（秒数），而非 end_ts（毫秒时间戳）
+              // end_ts 约等于 1.7万亿（ms），传入后会被当成秒数，导致显示几亿小时
               await window.tauriAPI.submitOfflineActivity(
                 Number(data.start_ts),
-                Number(data.end_ts),  // [FIX #1] 应传 end_ts（时间戳），而非 duration_secs（秒数）
+                Number(data.duration_secs),
                 tag.id
               );
             } catch (e) { console.error(e); }

@@ -53,6 +53,9 @@ const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang 
   const [aiSuggestions, setAiSuggestions] = useState({}); // Map<segmentId, { category: string, loading: bool }>
   const [config, setConfig] = useState({}); // AI Config
 
+  // 离线标签映射：tag id -> { label, emoji, color }
+  const [offlineTagsMap, setOfflineTagsMap] = useState({});
+
   useEffect(() => {
     const fetchInitData = async () => {
       setLoading(true);
@@ -61,7 +64,15 @@ const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang 
         const cats = await tauriAPI.getCategories();
         setAllCategories(cats || []);
 
-        // 2. Fetch AI Config from Backend
+        // 2. 获取离线标签 -> 建立 id 到 {label, emoji, color} 的映射
+        const offlineTags = await tauriAPI.getOfflineTags();
+        const tagsMap = {};
+        (offlineTags || []).forEach(tag => {
+          tagsMap[tag.id] = { label: tag.label, emoji: tag.emoji, color: tag.color };
+        });
+        setOfflineTagsMap(tagsMap);
+
+        // 3. Fetch AI Config from Backend
         const raw = await tauriAPI.getSettings("ai_config");
         if (raw) {
           try {
@@ -472,11 +483,16 @@ const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang 
                     ? item.titles[0]
                     : ""
                   : item.title || item.app_or_domain;
-                const sourceName = isStats ? item.name : item.app_or_domain;
+                const rawSourceName = isStats ? item.name : item.app_or_domain;
                 const path = isStats ? item.paths : item.path;
                 const category = item.category;
                 const segmentId = item.id;
                 const suggestion = isStats ? aiSuggestions[segmentId] : null;
+
+                // 离线活动：用 offlineTagsMap 替换 sourceName 和 emoji
+                const isOffline = !isStats && item.source === 'offline';
+                const offlineTag = isOffline ? offlineTagsMap[rawSourceName] : null;
+                const sourceName = offlineTag ? offlineTag.label : rawSourceName;
 
                 const isLast = idx === filteredList.length - 1;
 
@@ -539,14 +555,17 @@ const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang 
                         opacity: isWeb ? 1 : 0.7,
                       }}
                     >
-                      {isWeb ? (
+                      {isOffline && offlineTag ? (
+                        // 离线活动：直接渲染对应的 emoji
+                        <span style={{ fontSize: "18px", lineHeight: 1 }}>{offlineTag.emoji}</span>
+                      ) : isWeb ? (
                         <Favicon
-                          url={isStats ? `http://${sourceName}` : item.url}
+                          url={isStats ? `http://${rawSourceName}` : item.url}
                           size={16}
                         />
                       ) : path ? (
                         <AppIcon
-                          processName={sourceName}
+                          processName={rawSourceName}
                           path={path}
                           size={20}
                           onlyIcon={true}
