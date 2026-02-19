@@ -1,9 +1,10 @@
 /*
-[INPUT]  ：DbManager, serde_json
+[INPUT]  ：DbManager, serde_json, tauri::AppHandle (用于访问 autolaunch 插件)
 [OUTPUT] ：Tauri Commands for Settings, Backup, Template Import/Export
 [POS]    ：Rust Backend - Data Service Layer
 [DECISION]：分类模板使用 JSON 格式，包含 categories/category_rules/offline_tags 三张表。
             导入时使用 INSERT OR REPLACE 覆盖同名分类，但保留系统保留分类（Unclassified/Offline）。
+            save_settings 在 key=="launch_at_startup" 时同步写入 Windows 注册表（tauri_plugin_autostart.enable/disable）。
 */
 use tauri::Manager;
 use serde::{Deserialize, Serialize};
@@ -63,13 +64,37 @@ pub async fn get_settings(db: tauri::State<'_, crate::AppState>, key: String) ->
 }
 
 #[tauri::command]
-pub async fn save_settings(db: tauri::State<'_, crate::AppState>, key: String, value: String) -> Result<(), String> {
+pub async fn save_settings(
+    app: tauri::AppHandle,
+    db: tauri::State<'_, crate::AppState>,
+    key: String,
+    value: String,
+) -> Result<(), String> {
+    // 1. 原有逻辑：将设置值持久化到 SQLite
     let db_lock = db.db.lock().map_err(|e| e.to_string())?;
     if let Some(manager) = db_lock.as_ref() {
-        manager.save_settings(key, value).map_err(|e| e.to_string())
+        manager.save_settings(key.clone(), value.clone()).map_err(|e| e.to_string())?;
     } else {
-        Err("DB not initialized".to_string())
+        return Err("DB not initialized".to_string());
     }
+    drop(db_lock);
+
+    // 2. [FIX] 如果是开机自启设置，同步写入 Windows 注册表
+    // 原因：tauri_plugin_autostart 才是真正控制注册表的 API，
+    //       单纯存数据库不会让系统在开机时启动应用
+    if key == "launch_at_startup" {
+        use tauri_plugin_autostart::ManagerExt;
+        let autolaunch = app.autolaunch();
+        if value == "true" {
+            autolaunch.enable().map_err(|e| format!("写入注册表失败（开启自启）：{}", e))?;
+            log::info!("[Autostart] 已启用开机自启（注册表已写入）");
+        } else {
+            autolaunch.disable().map_err(|e| format!("写入注册表失败（关闭自启）：{}", e))?;
+            log::info!("[Autostart] 已关闭开机自启（注册表条目已删除）");
+        }
+    }
+
+    Ok(())
 }
 
 #[tauri::command]
