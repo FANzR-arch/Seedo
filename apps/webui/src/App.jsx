@@ -432,7 +432,7 @@ function App() {
         tags={offlineTags} // Might be empty initially, fetch offlineTags effect still runs
         isStandalone={true}
         onTagSelect={async (tag, data) => {
-          console.log("[Popup] Tag selected:", tag, data);
+
           if (window.tauriAPI && data) {
             try {
               // [BUG FIX] 必须传 duration_secs（秒数），而非 end_ts（毫秒时间戳）

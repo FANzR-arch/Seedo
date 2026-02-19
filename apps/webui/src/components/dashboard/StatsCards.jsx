@@ -200,7 +200,8 @@ const StatsCards = ({
             >
                 {sortedStats && sortedStats.length > 0 ? (
                     (() => {
-                        const topApp = sortedStats[0];
+                        // [FIX] 忽略离线活动（如休息），寻找第一个非 Offline 的活动作为最长专注
+                        const topApp = sortedStats.find(s => s.category !== 'Offline') || sortedStats[0];
                         const percentage = stats.total > 0 ? Math.round((topApp.total_duration / stats.total) * 100) : 0;
                         return (
                             <>

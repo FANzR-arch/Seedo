@@ -221,6 +221,8 @@ const CategoryManager = ({ t, onUpdate }) => {
     }
   };
 
+  /* Removed getUnified function as we revert to native rendering */
+
   const renderIcon = (cat, size = "1.2rem") => {
     if (cat.iconType === "image" && cat.iconImage) {
       return (
@@ -231,7 +233,8 @@ const CategoryManager = ({ t, onUpdate }) => {
         />
       );
     }
-    return <span style={{ fontSize: size }}>{cat.iconValue || "📦"}</span>;
+
+    return <span style={{ fontSize: size, lineHeight: 1 }}>{cat.iconValue || "📦"}</span>;
   };
 
   return (
@@ -288,7 +291,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                   alignItems: "center",
                   justifyContent: "center",
                   background: "var(--bg-tertiary)",
-                  border: `2px solid ${UIcolor.基础色.纯黑}`,
+                  border: `1px solid ${UIcolor.基础色.纯黑}`,
                   flexShrink: 0,
                 }}
               >
@@ -333,7 +336,7 @@ const CategoryManager = ({ t, onUpdate }) => {
                       alignItems: "center",
                       justifyContent: "center",
                       background: "var(--bg-secondary)",
-                      border: `2px solid ${UIcolor.基础色.纯黑}`,
+                      border: `1px solid ${UIcolor.基础色.纯黑}`,
                       cursor: "pointer",
                       color: "#E64A2E",
                       flexShrink: 0,
