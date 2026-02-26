@@ -499,6 +499,7 @@ const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang 
                 return (
                   <div
                     key={idx}
+                    className="detailed-activity-row"
                     style={{
                       display: "flex",
                       alignItems: "center",
@@ -506,14 +507,9 @@ const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang 
                       padding: "10px 20px",
                       borderBottom: isLast ? "none" : "1px solid #eee",
                       cursor: "default",
-                      transition: "background 0.1s",
+                      backgroundColor: "#fff",
+                      transition: "background-color 0.1s ease",
                     }}
-                    onMouseEnter={(e) =>
-                      (e.currentTarget.style.backgroundColor = "#f9fafb")
-                    }
-                    onMouseLeave={(e) =>
-                      (e.currentTarget.style.backgroundColor = "#fff")
-                    }
                   >
                     <span
                       style={{
@@ -699,6 +695,11 @@ const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang 
             </div>
           )}
         </div>
+        <style>{`
+          .detailed-activity-row:hover {
+            background-color: #f9fafb !important;
+          }
+        `}</style>
         <div
           style={{
             padding: "10px",

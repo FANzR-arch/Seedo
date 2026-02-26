@@ -1,0 +1,12 @@
+﻿feat(ui): 优化图表出场动画与重构日期选择器样式
+
+主要更新:
+- 彻底解决 ChartsSection 在切换时间维度时的卡顿与闪烁问题，重新引入并重构了纯净的升起与切换平滑过渡动画
+- 优化 App 及 Dashboard 的 Fetch 数据请求机制，增加基于时区校准与 useRef 的状态防抖，修复轮询请求时的陈旧闭包与跳屏漏洞
+- DatePicker 视觉降噪：全面移除日、月、年选项卡片的深黑粗重阴影，降低边框透明度，风格更现代清爽
+- DatePicker 交互升级：底部动作栏拆分增加“今日”快捷键，支持一键定位并返回当天视图
+- 清理移除 docs/ 目录下若干过期的策略与旧版功能设计文档
+
+技术细节:
+- 引入 CHART_ANIMATION_DURATION 和 CHART_ANIMATION_EASING 统一调度动效
+- 引入 displaysData 与 requestAnimationFrame 机制保护图标坐标轴渲染

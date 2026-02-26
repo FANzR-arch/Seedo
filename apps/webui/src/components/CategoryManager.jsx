@@ -453,6 +453,7 @@ const CategoryManager = ({ t, onUpdate }) => {
             {/* Left: Icon Selector */}
             <div style={{ position: "relative", flexShrink: 0 }}>
               <div
+                className="category-icon-selector"
                 onClick={() => setShowEmojiPicker(!showEmojiPicker)}
                 style={{
                   width: 80,
@@ -465,15 +466,10 @@ const CategoryManager = ({ t, onUpdate }) => {
                   cursor: "pointer",
                   fontSize: "2.5rem",
                   boxShadow: "4px 4px 0 rgba(0,0,0,0.1)",
-                  transition: "all 0.1s ease",
+                  transition:
+                    "transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease, border-color 0.1s ease",
                   position: "relative",
                 }}
-                onMouseEnter={(e) =>
-                  (e.currentTarget.style.transform = "translate(-2px, -2px)")
-                }
-                onMouseLeave={(e) =>
-                  (e.currentTarget.style.transform = "translate(0, 0)")
-                }
               >
                 {renderIcon(newCategory, "2.5rem")}
               </div>
@@ -561,6 +557,7 @@ const CategoryManager = ({ t, onUpdate }) => {
               {COLORS.map((c) => (
                 <div
                   key={c}
+                  className={`category-color-swatch ${newCategory.color === c ? "selected" : ""}`}
                   onClick={() => setNewCategory({ ...newCategory, color: c })}
                   style={{
                     width: 32,
@@ -577,17 +574,9 @@ const CategoryManager = ({ t, onUpdate }) => {
                         : "inset 0 0 5px rgba(0,0,0,0.1)",
                     cursor: "pointer",
                     transition:
-                      "all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)",
+                      "transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), border-color 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275)",
                     transform:
                       newCategory.color === c ? "scale(1.25)" : "scale(1)",
-                  }}
-                  onMouseEnter={(e) => {
-                    if (newCategory.color !== c)
-                      e.currentTarget.style.transform = "scale(1.15)";
-                  }}
-                  onMouseLeave={(e) => {
-                    if (newCategory.color !== c)
-                      e.currentTarget.style.transform = "scale(1)";
                   }}
                 />
               ))}
@@ -657,6 +646,14 @@ const CategoryManager = ({ t, onUpdate }) => {
           </div>
         </div>
       </Modal>
+      <style>{`
+        .category-icon-selector:hover {
+          transform: translate(-2px, -2px);
+        }
+        .category-color-swatch:hover:not(.selected) {
+          transform: scale(1.15);
+        }
+      `}</style>
     </div>
   );
 };

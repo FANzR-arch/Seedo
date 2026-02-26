@@ -13,8 +13,19 @@ import {
   PolarRadiusAxis,
   ResponsiveContainer,
 } from "recharts";
+import {
+  CHART_ANIMATION_DURATION,
+  CHART_ANIMATION_EASING,
+} from "../../styles/motion";
 
-const CategoryRadarChart = ({ stats, categories, t, isResizing = false }) => {
+const CategoryRadarChart = ({
+  stats,
+  categories,
+  t,
+  isResizing = false,
+  isAnimationActive = true,
+  animationDuration = CHART_ANIMATION_DURATION,
+}) => {
   const radarData = useMemo(() => {
     const catsMap = stats?.categories || {};
     const baseCategories =
@@ -115,9 +126,9 @@ const CategoryRadarChart = ({ stats, categories, t, isResizing = false }) => {
           stroke="none"
           fill="var(--color-mint)"
           fillOpacity={0.65}
-          isAnimationActive={!isResizing}
-          animationDuration={300}
-          animationEasing="ease-out"
+          isAnimationActive={isAnimationActive && !isResizing}
+          animationDuration={animationDuration}
+          animationEasing={CHART_ANIMATION_EASING}
         />
       </RadarChart>
     </ResponsiveContainer>

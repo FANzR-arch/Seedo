@@ -122,9 +122,10 @@ const DayPickerGrid = ({ date, setDate, renderDay }) => {
               key={idx}
               onClick={() => setDate(dayItem.dateObj)}
               style={{
-                aspectRation: "1",
+                aspectRatio: "1",
                 padding: "8px 0",
-                border: `2px solid ${UIcolor.基础色.纯黑}`,
+                boxShadow: "none",
+                border: "1px solid rgba(150, 150, 150, 0.3)",
                 background: isSelected
                   ? "var(--accent-primary)"
                   : "var(--bg-tertiary)",

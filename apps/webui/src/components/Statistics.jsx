@@ -9,6 +9,7 @@ import { UIcolor } from "../UIcolor";
 import TrendChart from "./stats/TrendChart";
 import TopAppsBar from "./stats/TopAppsBar";
 import HeatmapSection from "./stats/HeatmapSection";
+import { CHART_ANIMATION_DURATION } from "../styles/motion";
 
 const THEME_COLORS = {
   Dev: UIcolor.基础色.绿.主,
@@ -95,6 +96,8 @@ const Statistics = ({
         COLORS={COLORS}
         t={t}
         UIcolor={UIcolor}
+        isAnimationActive={false}
+        animationDuration={CHART_ANIMATION_DURATION}
       />
 
       {/* 中间行：Top Apps（左）和 Heatmap（右） */}
@@ -112,6 +115,8 @@ const Statistics = ({
           COLORS={COLORS}
           t={t}
           UIcolor={UIcolor}
+          isAnimationActive={false}
+          animationDuration={CHART_ANIMATION_DURATION}
         />
 
         <div

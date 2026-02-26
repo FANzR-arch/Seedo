@@ -23,6 +23,7 @@ import {
   PieChart,
   PauseCircle,
   History,
+  MessageCircleHeart,
 } from "lucide-react";
 import { translations } from "./locales";
 import Dashboard from "./components/Dashboard";
@@ -33,6 +34,7 @@ import Settings from "./components/Settings";
 import OfflineTagManager from "./components/OfflineTagManager";
 import OfflineActivityTab from "./components/OfflineActivityTab";
 import ReturnPopup from "./components/ReturnPopup";
+import CommunityModal from "./components/CommunityModal";
 
 import DatePicker from "./components/ui/DatePicker";
 import Modal from "./components/ui/Modal";
@@ -63,6 +65,7 @@ function App() {
     trend: [],
     categories: {},
   });
+  const [isStatsLoading, setIsStatsLoading] = useState(false);
   const [customCategories, setCustomCategories] = useState([]);
   const [contextMenu, setContextMenu] = useState(null);
   const [offlineTags, setOfflineTags] = useState([]);
@@ -81,7 +84,25 @@ function App() {
   const [showReturnPopup, setShowReturnPopup] = useState(false);
   const [idleData, setIdleData] = useState(null);
 
+  // Community Modal State
+  const [showCommunityModal, setShowCommunityModal] = useState(false);
+
+  // Keep latest query parameters to avoid stale closure updates
+  const activeTabRef = useRef(activeTab);
+  const timeRangeRef = useRef(timeRange);
+  const selectedDateRef = useRef(selectedDate);
+  const statsDateRef = useRef(statsDate);
+  const latestFetchIdRef = useRef(0);
+  const lastAppliedQueryKeyRef = useRef("");
+
   // --- Effects ---
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+    timeRangeRef.current = timeRange;
+    selectedDateRef.current = selectedDate;
+    statsDateRef.current = statsDate;
+  }, [activeTab, timeRange, selectedDate, statsDate]);
+
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("seedo-theme", theme);
@@ -126,7 +147,6 @@ function App() {
   useEffect(() => {
     fetchCategories();
     fetchOfflineTags();
-    fetchData(); // Trigger data refresh when switching tabs
   }, [activeTab]); // Reload when switching tabs
 
   const fetchCategories = async () => {
@@ -140,19 +160,29 @@ function App() {
   };
 
   const fetchData = useCallback(async () => {
+    const requestId = ++latestFetchIdRef.current;
+    const queryTab = activeTabRef.current;
+    const queryRange = timeRangeRef.current;
     try {
       let data;
       // Determine which date to use as anchor
       const anchorDateObj =
-        activeTab === "statistics" ? statsDate : selectedDate;
+        queryTab === "statistics"
+          ? statsDateRef.current
+          : selectedDateRef.current;
       // Fix: Use local date string instead of UTC to avoid timezone issues
       const toLocalDateStr = (d) => {
         const offset = d.getTimezoneOffset() * 60000;
         return new Date(d.getTime() - offset).toISOString().split("T")[0];
       };
       const anchorDateStr = toLocalDateStr(anchorDateObj);
+      const queryAnchorDateStr = anchorDateStr;
+      const queryKey = `${queryTab}|${queryRange}|${queryAnchorDateStr}`;
+      if (queryKey !== lastAppliedQueryKeyRef.current) {
+        setIsStatsLoading(true);
+      }
 
-      if (timeRange === "day") {
+      if (queryRange === "day") {
         // For day view, use the specific date
         data = await tauriAPI.getStatsByDate(anchorDateStr);
         // Defensive check primarily to prevent white screen if backend returns nothing
@@ -167,15 +197,37 @@ function App() {
       } else {
         // For ranges (week/month/year), pass anchor date
         data = await tauriAPI.getStatsByRange(
-          rangeMap[timeRange] || timeRange,
+          rangeMap[queryRange] || queryRange,
           anchorDateStr,
         );
       }
+
+      // Drop responses that do not match current query state anymore.
+      const currentTab = activeTabRef.current;
+      const currentRange = timeRangeRef.current;
+      const currentAnchorDateObj =
+        currentTab === "statistics"
+          ? statsDateRef.current
+          : selectedDateRef.current;
+      const currentAnchorDateStr = toLocalDateStr(currentAnchorDateObj);
+      const isSameQuery =
+        currentTab === queryTab &&
+        currentRange === queryRange &&
+        currentAnchorDateStr === queryAnchorDateStr;
+      if (!isSameQuery) return;
+
+      // Drop stale responses, only apply latest request result.
+      if (requestId !== latestFetchIdRef.current) return;
       setStats(data);
+      lastAppliedQueryKeyRef.current = queryKey;
+      setIsStatsLoading(false);
     } catch (err) {
       console.error("Data fetch error:", err);
+      if (requestId === latestFetchIdRef.current) {
+        setIsStatsLoading(false);
+      }
     }
-  }, [timeRange, selectedDate, statsDate, activeTab]);
+  }, []);
 
   const initialLoadDone = useRef(false);
 
@@ -235,7 +287,7 @@ function App() {
     if (initialLoadDone.current) {
       fetchData();
     }
-  }, [fetchData]);
+  }, [timeRange, selectedDate, statsDate, activeTab, fetchData]);
 
   // --- Handlers ---
   const handleSetCategory = async (processName, categoryId) => {
@@ -398,6 +450,13 @@ function App() {
           alignItems: "center",
         }}
       >
+        <button
+          onClick={() => setShowCommunityModal(true)}
+          style={{ color: '#FF2442' }}
+          title={t.communityTitle}
+        >
+          <MessageCircleHeart size={20} />
+        </button>
         <button onClick={() => setTheme(theme === "light" ? "dark" : "light")}>
           {theme === "light" ? <Moon size={20} /> : <Sun size={20} />}
         </button>
@@ -513,7 +572,7 @@ function App() {
           className="content"
           style={{ position: "relative", overflow: "hidden", padding: 0 }}
         >
-          <AnimatePresence>
+          <AnimatePresence mode="wait" initial={false}>
             <AnimateLayout key={activeTab} className="page-content">
               {/* Dashboard is full height, others have header */}
               {activeTab !== "dashboard" && (
@@ -640,6 +699,7 @@ function App() {
               {activeTab === "dashboard" && (
                 <Dashboard
                   stats={stats}
+                  isStatsLoading={isStatsLoading}
                   timeRange={timeRange}
                   setTimeRange={setTimeRange}
                   selectedDate={selectedDate}
@@ -781,6 +841,13 @@ function App() {
           }
           setShowReturnPopup(false);
         }}
+      />
+
+      {/* Community Modal */}
+      <CommunityModal
+        isOpen={showCommunityModal}
+        onClose={() => setShowCommunityModal(false)}
+        t={t}
       />
     </>
   );

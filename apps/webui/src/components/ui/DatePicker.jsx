@@ -52,6 +52,13 @@ const DatePicker = ({ mode, value, onChange, t, style, className }) => {
     setIsOpen(false);
   };
 
+  const handleGoToday = () => {
+    const today = new Date();
+    setTempDate(today);
+    onChange(today);
+    setIsOpen(false);
+  };
+
   return (
     <div style={{ position: "relative", ...style }} className={className}>
       <button
@@ -107,13 +114,26 @@ const DatePicker = ({ mode, value, onChange, t, style, className }) => {
             <YearPicker date={tempDate} setDate={setTempDate} />
           )}
 
-          <button
-            className="brutalist-btn"
-            onClick={handleConfirm}
-            style={{ width: "100%", marginTop: "12px" }}
-          >
-            {t?.confirm || "确认"}
-          </button>
+          <div style={{ display: "flex", gap: "8px", marginTop: "12px", width: "100%" }}>
+            <button
+              className="brutalist-btn"
+              onClick={handleConfirm}
+              style={{ flex: 1 }}
+            >
+              {t?.confirm || "确认"}
+            </button>
+            <button
+              className="brutalist-btn"
+              onClick={handleGoToday}
+              style={{
+                flex: 1,
+                background: "var(--bg-tertiary)",
+                color: "var(--text-main)"
+              }}
+            >
+              今日
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -179,6 +199,8 @@ const MonthPicker = ({ date, setDate }) => {
             className="brutalist-btn"
             onClick={() => setDate(new Date(viewYear, i, 1))}
             style={{
+              boxShadow: "none",
+              border: "1px solid rgba(150, 150, 150, 0.3)",
               background:
                 date.getFullYear() === viewYear && date.getMonth() === i
                   ? "var(--accent-primary)"
@@ -242,6 +264,8 @@ const YearPicker = ({ date, setDate }) => {
               className="brutalist-btn"
               onClick={() => setDate(new Date(year, 0, 1))}
               style={{
+                boxShadow: "none",
+                border: "1px solid rgba(150, 150, 150, 0.3)",
                 background:
                   date.getFullYear() === year
                     ? "var(--accent-primary)"

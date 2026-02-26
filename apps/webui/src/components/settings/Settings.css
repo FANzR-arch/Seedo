@@ -32,7 +32,12 @@
     border-radius: 0px;
     font-weight: 700;
     cursor: pointer;
-    transition: all 0.15s ease;
+    transition:
+        transform 0.15s ease,
+        box-shadow 0.15s ease,
+        background-color 0.15s ease,
+        color 0.15s ease,
+        border-color 0.15s ease;
 }
 
 /* 导航按钮悬停状态：轻微位移与阴影增强 */

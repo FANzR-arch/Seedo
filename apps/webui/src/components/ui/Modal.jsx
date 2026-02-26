@@ -10,7 +10,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   MODAL_OVERLAY,
   MODAL_CONTENT,
-  SPRING_STIFF,
+  MOTION_DURATION_FAST,
+  MOTION_EASE,
 } from "../../styles/motion";
 import { X } from "lucide-react";
 
@@ -30,7 +31,7 @@ const Modal = ({
         <motion.div
           key="modal-overlay"
           variants={MODAL_OVERLAY}
-          transition={{ duration: 0.15 }}
+          transition={{ duration: MOTION_DURATION_FAST }}
           initial="initial"
           animate="animate"
           exit="exit"
@@ -47,13 +48,18 @@ const Modal = ({
             justifyContent: "center",
             overflowY: "auto",
             padding: "40px 20px",
+            backdropFilter: "blur(8px)",
           }}
           onClick={onClose}
         >
           <motion.div
             key="modal-content"
             variants={MODAL_CONTENT}
-            transition={{ type: "tween", duration: 0.15, ease: "easeOut" }}
+            transition={{
+              type: "tween",
+              duration: MOTION_DURATION_FAST,
+              ease: MOTION_EASE,
+            }}
             className="brutalist-card"
             style={{
               padding: "24px",

@@ -10,6 +10,7 @@
 ### Fixed
 - **Autostart (关键修复)**: 修复开机自启功能完全无效的问题。根因：`save_settings` 只将值存入数据库，从未调用 `tauri_plugin_autostart` 的 `enable()/disable()`，导致 Windows 注册表从未被写入。修复后，切换自启开关会同步写入/删除 `HKCU\...\Run` 注册表项，重启后应用可正常自动启动。
 - **Settings UX**: 修复切换 AI 服务商时旧配置（如 Model/Key）未清除导致的潜在混淆。
+- **Doubao API (关键修复)**: 完全修正火山引擎 Ark API V3 兼容性。移除了旧版的 `/responses` 端点后缀和 `input` 数据结构，现已完全对齐 OpenAI 的 `/chat/completions` 标准 `messages` 协议，解决 404 及 Network Connection Failed 错误。
 - **Doubao Parsing**: 增强对豆包 API 返回的不规范 JSON（如未转义路径）的容错解析能力。
 - **AFK Popup Position**: 修复离座回归弹窗显示不完整的问题。改用 Tauri `available_monitors()` 获取真实屏幕尺寸（移除硬编码 1920×1080），弹窗定位在鼠标右下方并做四向边界检测，确保在任意分辨率和高 DPI 屏幕上完整显示。
 

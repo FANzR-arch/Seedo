@@ -284,6 +284,16 @@ export const translations = {
     intention: "Intention",
     review: "Review",
     noDataDay: "No activity recorded for this day.",
+
+    // Community Modal
+    communityTitle: "Community & Feedback",
+    communityDesc: "Seedo is built with love by an indie developer.",
+    communityHelp: "Found a bug? Have an idea? Scan and join the group!",
+    xhsName: "Formula Studio",
+    xhsId: "Xiaohongshu: 537514547",
+    xhsBio: "Architecture -> AI Product (Practice Log)\nWelcome to connect~\nAI Assisted Dev: From 0 to MVP...",
+    xhsScan: "Scan QR code\nFind me on Xiaohongshu",
+    gotIt: "Got it",
   },
   zh: {
     dashboard: "概 览",
@@ -566,5 +576,15 @@ export const translations = {
     intention: "每日意图",
     review: "AI 每日复盘",
     noDataDay: "暂无当日活动数据",
+
+    // Community Modal
+    communityTitle: "欢迎进入共创群",
+    communityDesc: "Seedo 由独立开发者用爱发电。",
+    communityHelp: "遇到 Bug 闪退？或者想许愿新功能？\n扫码进群加粉，直接提需求！",
+    xhsName: "Formula Studio",
+    xhsId: "小红书号：537514547",
+    xhsBio: "建筑→AI产品（实践记录）\n欢迎交流～\nAI辅助开发：从0到MVP...",
+    xhsScan: "扫描二维码\n在小红书找到我",
+    gotIt: "我知道了",
   },
 };

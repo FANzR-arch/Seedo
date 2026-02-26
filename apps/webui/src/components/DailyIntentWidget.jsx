@@ -192,7 +192,8 @@ export default function DailyIntentWidget({
       gap: "12px",
       position: "relative",
       overflow: "hidden",
-      transition: "all 0.1s ease",
+      transition:
+        "transform 0.1s ease, box-shadow 0.1s ease, background-color 0.1s ease, color 0.1s ease, border-color 0.1s ease",
       color: "var(--color-black)", // Ensure high contrast
     },
     btnPattern: {
@@ -258,25 +259,17 @@ export default function DailyIntentWidget({
           </span>
           {isSaving && (
             <span
+              className="animate-pulse"
               style={{
                 fontSize: "10px",
                 fontWeight: "bold",
                 fontFamily: "inherit",
                 color: "var(--text-dim)",
-                animation: "pulse 1.5s infinite",
               }}
             >
               SAVING...
             </span>
           )}
-          <style>
-            {`
-                            @keyframes pulse {
-                                0%, 100% { opacity: 1; }
-                                50% { opacity: 0.5; }
-                            }
-                        `}
-          </style>
         </div>
 
         <textarea

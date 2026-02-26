@@ -14,8 +14,20 @@ import {
     ResponsiveContainer,
     CartesianGrid,
 } from "recharts";
+import {
+    CHART_ANIMATION_DURATION,
+    CHART_ANIMATION_EASING,
+} from "../../styles/motion";
 
-const TrendChart = ({ processedTrend, safeCats, COLORS, t, UIcolor }) => {
+const TrendChart = ({
+    processedTrend,
+    safeCats,
+    COLORS,
+    t,
+    UIcolor,
+    isAnimationActive = false,
+    animationDuration = CHART_ANIMATION_DURATION,
+}) => {
     return (
         <div
             className="chart-card"
@@ -75,8 +87,9 @@ const TrendChart = ({ processedTrend, safeCats, COLORS, t, UIcolor }) => {
                                 strokeWidth: 2,
                                 stroke: "var(--bg-secondary)",
                             }}
-                            animationDuration={300}
-                            animationEasing="ease-out"
+                            isAnimationActive={isAnimationActive}
+                            animationDuration={animationDuration}
+                            animationEasing={CHART_ANIMATION_EASING}
                         />
                     ))}
                     <Line
@@ -85,8 +98,9 @@ const TrendChart = ({ processedTrend, safeCats, COLORS, t, UIcolor }) => {
                         stroke={COLORS.Unclassified || "var(--gray-4)"}
                         strokeWidth={3}
                         dot={false}
-                        animationDuration={300}
-                        animationEasing="ease-out"
+                        isAnimationActive={isAnimationActive}
+                        animationDuration={animationDuration}
+                        animationEasing={CHART_ANIMATION_EASING}
                     />
                 </LineChart>
             </ResponsiveContainer>

@@ -447,7 +447,8 @@ const ExportCenter = ({ t }) => {
                   fontSize: "0.9rem",
                   background: "var(--bg-secondary)",
                   opacity: templateLoading ? 0.6 : 1,
-                  transition: "all 0.15s",
+                  transition:
+                    "transform 0.15s, box-shadow 0.15s, background-color 0.15s, color 0.15s, border-color 0.15s",
                 }}
               >
                 <Upload size={18} />
@@ -535,7 +536,7 @@ const ExportCenter = ({ t }) => {
                     border: 2px solid var(--border-color);
                     padding: 16px;
                     cursor: pointer;
-                    transition: all 0.2s;
+                    transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s, color 0.2s, border-color 0.2s;
                     border-radius: 0;
                     background: var(--bg-main);
                 }
@@ -578,7 +579,7 @@ const ExportCenter = ({ t }) => {
                     border-color: var(--border-color);
                     color: var(--color-black) !important;
                     box-shadow: 4px 4px 0 var(--border-color);
-                    transition: all 0.15s;
+                    transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s, color 0.15s, border-color 0.15s;
                 }
                 .main-action.green:hover {
                     background: var(--green-highlight);
@@ -611,7 +612,7 @@ const ExportCenter = ({ t }) => {
                     font-weight: 600;
                     background: var(--bg-main);
                     color: var(--text-main);
-                    transition: all 0.2s;
+                    transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s, color 0.2s, border-color 0.2s;
                 }
                 .radio-pill:hover {
                     border-color: var(--text-dim);

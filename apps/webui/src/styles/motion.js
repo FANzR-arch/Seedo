@@ -12,17 +12,23 @@ export const SPRING_STANDARD = {
 };
 export const SPRING_STIFF = { type: "spring", stiffness: 500, damping: 25 };
 export const SPRING_SOFT = { type: "spring", stiffness: 120, damping: 20 };
+export const MOTION_DURATION_FAST = 0.15;
+export const MOTION_DURATION_STANDARD = 0.2;
+export const MOTION_EASE = "easeOut";
+
+export const CHART_ANIMATION_DURATION = 280;
+export const CHART_ANIMATION_EASING = "ease-out";
 
 export const PAGE_VARIANTS = {
-  initial: { opacity: 0, x: 20 },
+  initial: { opacity: 0, x: 12 },
   animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: -20 },
+  exit: { opacity: 0, x: -12 },
 };
 
 export const MODAL_OVERLAY = {
-  initial: { opacity: 0, backdropFilter: "blur(0px)" },
-  animate: { opacity: 1, backdropFilter: "blur(8px)" },
-  exit: { opacity: 0, backdropFilter: "blur(0px)" },
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
 };
 
 export const MODAL_CONTENT = {

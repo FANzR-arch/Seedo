@@ -315,14 +315,12 @@ Wait 30s and try again if you need AI analysis.
       // Construct Target URL
       let targetUrl = normalizedBaseURL;
 
-      if (isDoubao) {
-        targetUrl += "/responses";
-      } else if (isGemini) {
+      if (isGemini) {
         // Native Gemini API: Override targetUrl to standard Google AI Studio endpoint
         // We rely on 'model' and 'apiKey' from config
         targetUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
       } else {
-        // Default OpenAI compatible suffix
+        // Default OpenAI compatible suffix (Now used by doubao, custom, openai, deepseek)
         targetUrl += "/chat/completions";
       }
 
@@ -333,19 +331,7 @@ Wait 30s and try again if you need AI analysis.
       };
 
       /* Payload Construction */
-      if (isDoubao) {
-        payload.input = [
-          {
-            role: "system",
-            content: [{ type: "input_text", text: systemPrompt }],
-          },
-          { role: "user", content: [{ type: "input_text", text: userPrompt }] },
-        ];
-        payload.tools = [{ type: "web_search" }];
-        if (jsonMode) {
-          payload.text = { format: { type: "json_object" } };
-        }
-      } else if (isGemini) {
+      if (isGemini) {
         // Native Gemini Payload Structure
         // Docs: https://ai.google.dev/api/rest/v1beta/models/generateContent
         payload = {
@@ -368,6 +354,13 @@ Wait 30s and try again if you need AI analysis.
           { role: "system", content: systemPrompt },
           { role: "user", content: userPrompt },
         ];
+        // Retain web search for Doubao if specifically needed by Volces standard compatible API
+        if (isDoubao) {
+            // Note: Official Volces API tools parameter needs specific format if enabled.
+            // MVP: Leaving standard chat/completions to avoid breaking schema.
+            // payload.tools = ...
+        }
+        
         if (jsonMode) {
           payload.response_format = { type: "json_object" };
         }
@@ -405,23 +398,7 @@ Wait 30s and try again if you need AI analysis.
       const data = JSON.parse(rawResponseText);
       let resultContent = "";
 
-      if (isDoubao) {
-        if (Array.isArray(data.output)) {
-          const messageBlock = data.output.find(
-            (block) => block.type === "message" && block.role === "assistant",
-          );
-          if (messageBlock?.content) {
-            resultContent = messageBlock.content
-              .map((item) => item.text || item.content || "")
-              .join("\n");
-          }
-        }
-        if (!resultContent) {
-          const message =
-            data.output?.choices?.[0]?.message || data.choices?.[0]?.message;
-          resultContent = message?.content || "";
-        }
-      } else if (isGemini) {
+      if (isGemini) {
         // Native Gemini Response Parsing
         try {
           resultContent = data.candidates?.[0]?.content?.parts?.[0]?.text || "";
@@ -429,6 +406,7 @@ Wait 30s and try again if you need AI analysis.
           console.error("Gemini Parse Error", data);
         }
       } else {
+        // OpenAI standard format (which Doubao now uses via /chat/completions)
         resultContent = data.choices?.[0]?.message?.content || "";
       }
 

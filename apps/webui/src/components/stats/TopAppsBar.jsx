@@ -14,8 +14,19 @@ import {
     ResponsiveContainer,
     Cell,
 } from "recharts";
+import {
+    CHART_ANIMATION_DURATION,
+    CHART_ANIMATION_EASING,
+} from "../../styles/motion";
 
-const TopAppsBar = ({ safeStats, COLORS, t, UIcolor }) => {
+const TopAppsBar = ({
+    safeStats,
+    COLORS,
+    t,
+    UIcolor,
+    isAnimationActive = false,
+    animationDuration = CHART_ANIMATION_DURATION,
+}) => {
     return (
         <div
             className="chart-card"
@@ -64,8 +75,9 @@ const TopAppsBar = ({ safeStats, COLORS, t, UIcolor }) => {
                     <Bar
                         dataKey="total_duration"
                         radius={[0, 4, 4, 0]}
-                        animationDuration={300}
-                        animationEasing="ease-out"
+                        isAnimationActive={isAnimationActive}
+                        animationDuration={animationDuration}
+                        animationEasing={CHART_ANIMATION_EASING}
                     >
                         {(safeStats.stats || []).slice(0, 10).map((entry, index) => (
                             <Cell

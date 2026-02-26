@@ -8,13 +8,24 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { UIcolor } from "../../UIcolor";
+import {
+  CHART_ANIMATION_DURATION,
+  CHART_ANIMATION_EASING,
+} from "../../styles/motion";
 
 /**
  * [INPUT] : stats (stat object), categories (array), t (translations), lang (string)
  * [OUTPUT]: Standard Seedo v2 Pie Chart with interactive labels
  * [POS]   : Shared component for Dashboard and HistoryPage
  */
-const CategoryPieChart = ({ stats, categories, t, lang }) => {
+const CategoryPieChart = ({
+  stats,
+  categories,
+  t,
+  lang,
+  isAnimationActive = true,
+  animationDuration = CHART_ANIMATION_DURATION,
+}) => {
   const [activeIndex, setActiveIndex] = useState(-1);
 
   const onPieEnter = (_, index) => setActiveIndex(index);
@@ -103,7 +114,9 @@ const CategoryPieChart = ({ stats, categories, t, lang }) => {
             activeShape={renderActiveShape}
             onMouseEnter={onPieEnter}
             onMouseLeave={onPieLeave}
-            animationDuration={400}
+            isAnimationActive={isAnimationActive}
+            animationDuration={animationDuration}
+            animationEasing={CHART_ANIMATION_EASING}
           >
             {pieData.map((entry, index) => (
               <Cell key={`cell-${index}`} fill={entry.color} />

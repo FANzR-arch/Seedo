@@ -261,7 +261,7 @@ function HistoryPage({ t, lang, categories }) {
                     padding-top: 6px;
                     cursor: pointer;
                     position: relative;
-                    transition: all 0.1s;
+                    transition: background-color 0.1s, border-color 0.1s, transform 0.1s;
                 }
                 .custom-day-cell:hover { background: var(--bg-secondary); }
                 .custom-day-cell.selected { background: var(--accent-primary); }

@@ -28,6 +28,7 @@ const isWeb = (item) => {
 
 const Dashboard = ({
   stats,
+  isStatsLoading,
   timeRange,
   setTimeRange,
   t,
@@ -190,9 +191,11 @@ const Dashboard = ({
         categories={categories}
         COLORS={COLORS}
         stats={stats}
+        isLoading={isStatsLoading}
         t={t}
         lang={lang}
         isResizing={isResizing}
+        timeRange={timeRange} // [FIX #13] 传递给 ChartsSection 用作 Y轴固定比例
       />
 
       {/* 活跃程序列表 */}
