@@ -5,7 +5,7 @@
 [DECISION]：使用共享组件（DayPickerGrid, CategoryPieChart, CategoryRadarChart）确保与 Dashboard 的视觉一致性；采用左右双栏布局优化信息密度
 */
 import React, { useState, useEffect } from "react";
-import { Share2, Award, Quote, Zap, List } from "lucide-react";
+import { Share2, Award, Quote, Zap, List, Sprout } from "lucide-react";
 import { tauriAPI } from "../tauriAPI";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -86,12 +86,11 @@ function HistoryPage({ t, lang, categories }) {
                     <span className="day-num">{day}</span>
                     {isCurrentMonth && (
                       <div className="indicators">
-                        {stats?.has_activity && (
+                        {stats?.has_summary ? (
+                          <Sprout size={14} color={UIcolor.基础色.纯黑} fill="var(--color-mint)" strokeWidth={2.5} />
+                        ) : stats?.has_activity ? (
                           <div className="dot activity"></div>
-                        )}
-                        {stats?.has_summary && (
-                          <div className="dot review">🌱</div>
-                        )}
+                        ) : null}
                       </div>
                     )}
                   </div>
@@ -104,7 +103,7 @@ function HistoryPage({ t, lang, categories }) {
                 {t.activityData || "Activity"}
               </div>
               <div className="legend-bit">
-                <div className="dot review">🌱</div> {t.review || "Review"}
+                <Sprout size={14} color={UIcolor.基础色.纯黑} fill="var(--color-mint)" strokeWidth={2.5} /> {t.review || "Review"}
               </div>
             </div>
           </div>
@@ -261,6 +260,7 @@ function HistoryPage({ t, lang, categories }) {
                     padding-top: 6px;
                     cursor: pointer;
                     position: relative;
+                    overflow: hidden;
                     transition: background-color 0.1s, border-color 0.1s, transform 0.1s;
                 }
                 .custom-day-cell:hover { background: var(--bg-secondary); }
@@ -289,15 +289,6 @@ function HistoryPage({ t, lang, categories }) {
                 }
                 .dot { width: 6px; height: 6px; border-radius: 50%; }
                 .dot.activity { background: var(--color-mint); border: 1px solid ${UIcolor.基础色.纯黑}; }
-                
-                /* Optimized Emoji Position */
-                .dot.review { 
-                    font-size: 14px; 
-                    line-height: 1;
-                    position: absolute;
-                    bottom: 2px;
-                    right: 3px;
-                }
 
                 .calendar-status-legend {
                     margin-top: 12px; display: flex; gap: 12px; padding-top: 12px; border-top: 1px solid var(--gray-7);

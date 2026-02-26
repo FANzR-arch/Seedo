@@ -356,12 +356,14 @@ Wait 30s and try again if you need AI analysis.
         ];
         // Retain web search for Doubao if specifically needed by Volces standard compatible API
         if (isDoubao) {
-            // Note: Official Volces API tools parameter needs specific format if enabled.
-            // MVP: Leaving standard chat/completions to avoid breaking schema.
-            // payload.tools = ...
+          // Note: Official Volces API tools parameter needs specific format if enabled.
+          // MVP: Leaving standard chat/completions to avoid breaking schema.
+          // payload.tools = ...
         }
-        
-        if (jsonMode) {
+
+        if (jsonMode && !isDoubao) {
+          // [Fix] Doubao lite/seed models often throw HTTP 400 if response_format is provided.
+          // We rely on prompt engineering and our robust regex JSON extractor for Doubao.
           payload.response_format = { type: "json_object" };
         }
       }
@@ -382,16 +384,45 @@ Wait 30s and try again if you need AI analysis.
       // [Debug]
       // console.log("Fetching:", targetUrl);
 
-      const response = await fetch(targetUrl, fetchOptions);
+      // [v4.5.1] Bypass browser CORS / Proxy issues by using Rust backend
+      let rawResponseText = "";
+      try {
+        console.log("[AI Proxy Debug] Payload:", { url: targetUrl, method: fetchOptions.method || "POST", headers: fetchOptions.headers });
+        if (window.__TAURI__?.core?.invoke) {
+          rawResponseText = await window.__TAURI__.core.invoke("ai_proxy", {
+            url: targetUrl,
+            method: fetchOptions.method || "POST",
+            headers: fetchOptions.headers,
+            body: fetchOptions.body,
+          });
+        } else {
+          // Fallback to browser fetch for strictly web environments
+          const response = await fetch(targetUrl, fetchOptions);
+          rawResponseText = await response.text();
+          if (!response.ok) {
+            let errorMsg = `API Error: ${response.status} ${response.statusText}`;
+            try {
+              const errorJson = JSON.parse(rawResponseText);
+              errorMsg = errorJson.error?.message || errorJson.message || errorMsg;
+            } catch (e) { }
+            throw new Error(`${errorMsg} (Target: ${targetUrl})`);
+          }
+        }
+      } catch (err) {
+        // Rust returns string error on failure
+        let errorMsg = err.message || err.toString();
 
-      const rawResponseText = await response.text();
-      if (!response.ok) {
-        let errorMsg = `API Error: ${response.status} ${response.statusText}`;
-        try {
-          const errorJson = JSON.parse(rawResponseText);
-          errorMsg = errorJson.error?.message || errorJson.message || errorMsg;
-        } catch (e) { }
-        // Enhance error with URL for debugging
+        // Parse the inner error response if it's Volcengine/OpenAI format but came as HTTP string
+        if (typeof err === 'string' && err.startsWith("HTTP ")) {
+          const parts = err.split(" - ");
+          if (parts.length > 1) {
+            try {
+              const inner = JSON.parse(parts[1]);
+              errorMsg = inner.error?.message || inner.message || err;
+            } catch (e) { }
+          }
+        }
+
         throw new Error(`${errorMsg} (Target: ${targetUrl})`);
       }
 

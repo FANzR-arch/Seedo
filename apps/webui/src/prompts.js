@@ -16,11 +16,11 @@ export const getDailyReviewSystemPrompt = (lang, timeRange = "day") => {
 
   // 1. Length & Scope Configuration
   const config = {
-    day: { charLimit: 200, scope: "今天", greeting: "晚安" },
-    week: { charLimit: 400, scope: "本周", greeting: "周末愉快" },
-    month: { charLimit: 800, scope: "本月", greeting: "月末总结" },
-    year: { charLimit: 1200, scope: "今年", greeting: "新年快乐" },
-  }[timeRange] || { charLimit: 200, scope: "这段时间", greeting: "你好" };
+    day: { charLimit: 500, scope: "今天", greeting: "晚安" },
+    week: { charLimit: 800, scope: "本周", greeting: "周末愉快" },
+    month: { charLimit: 1500, scope: "本月", greeting: "月末总结" },
+    year: { charLimit: 2500, scope: "今年", greeting: "新年快乐" },
+  }[timeRange] || { charLimit: 500, scope: "这段时间", greeting: "你好" };
 
   const languageInstruction = isZh
     ? "必须使用简体中文（Simplified Chinese）回复。所有输出内容必须是中文。"
@@ -37,7 +37,7 @@ export const getDailyReviewSystemPrompt = (lang, timeRange = "day") => {
 - **隐形智慧**：利用其内部知识理解 App 用途，但**绝不**提“搜索结果”。
 
 输出要求 (CRITICAL REQUIREMENTS):
-1. **字数控制**：内容(content)部分需在 **${config.charLimit} 字**左右。
+1. **字数与深度**：内容(content)部分需在 **${config.charLimit} 字**左右。切忌敷衍，必须给出详实且具有深度的分析。
 2. **问候语**：在 content 开头自然地加上温暖的问候（例如：“今天辛苦了...”）。
 3. **App 标记**：提到任何 App 名称时，**必须**使用 Markdown 代码符号（\`App Name\`）包裹。
 4. **表格呈现**：核心产出部分必须使用 Markdown 表格。
@@ -50,7 +50,7 @@ export const getDailyReviewSystemPrompt = (lang, timeRange = "day") => {
      | 活动 | 时长 | 简评 |
      | --- | --- | --- |
      | \`App Name\` | 2h | (温暖且敏锐的评价) |
-   - **二、成长洞察 (Growth & Patterns) 🌱**：分析时间分配。多用肯定句。例如：“在 \`VS Code\` 上投入了很长时间，不仅是努力，更是专注的体现。如果能稍作休息，效率可能会更高哦。”
+   - **二、成长洞察 (Growth & Patterns) 🌱**：详细深入地分析时间分配情况。不仅罗列现象，更要剖析行为背后的模式（例如注意力分散、持续心流等）。提供具体而充实的洞察，文笔要丰富，避免空泛。多用肯定句。
    - **三、贴心建议 (Tiny Tip) 💡**：给出一个轻松易行的小建议，帮助用户明天过得更舒适。
    - **结语 (Closing) ✨**：一句充满希望和动力的结语，让用户对明天充满期待。
 

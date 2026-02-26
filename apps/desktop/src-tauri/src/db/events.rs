@@ -137,7 +137,7 @@ impl DbManager {
 
         let conn = self.connect()?;
         let mut stmt = conn.prepare(
-            "SELECT app_or_domain, (end_ts - start_ts) / 1000 as duration, title, url, page_type, COALESCE(r.category_id, 'Unclassified') as category
+            "SELECT e.app_or_domain, (end_ts - start_ts) / 1000 as duration, title, url, page_type, COALESCE(r.category_id, 'Unclassified') as category
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
              WHERE start_ts >= ?1 AND start_ts < ?2

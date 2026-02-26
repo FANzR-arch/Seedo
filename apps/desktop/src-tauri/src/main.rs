@@ -413,6 +413,28 @@ async fn open_logs_dir(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+#[tauri::command]
+async fn ai_proxy(
+    url: String, 
+    method: String, 
+    headers: std::collections::HashMap<String, String>, 
+    body: Option<String>
+) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut req = if method.to_uppercase() == "POST" { ureq::post(&url) } else { ureq::get(&url) };
+        for (k, v) in headers { req = req.set(&k, &v); }
+        let res = if let Some(b) = body { req.send_string(&b) } else { req.call() };
+        match res {
+            Ok(r) => r.into_string().map_err(|e| e.to_string()),
+            Err(ureq::Error::Status(code, r)) => {
+                let err_txt = r.into_string().unwrap_or_default();
+                Err(format!("HTTP {}: {}", code, err_txt))
+            },
+            Err(e) => Err(e.to_string()),
+        }
+    }).await.map_err(|e| e.to_string())?
+}
+
 fn main() {
     // [FIX] 强制修正工作目录 (CWD)
     // 原因：Windows 开机自启时，CWD 默认为 C:\Windows\system32，导致相对路径资源加载失败并引发 Panic
@@ -584,6 +606,7 @@ fn main() {
             get_monthly_review_stats,
             set_collector_paused,
             open_logs_dir,
+            ai_proxy,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
