@@ -26,6 +26,16 @@ export const getDailyReviewSystemPrompt = (lang, timeRange = "day") => {
     ? "必须使用简体中文（Simplified Chinese）回复。所有输出内容必须是中文。"
     : "You MUST respond in English.";
 
+  const toneInstruction = isZh
+    ? `语气规则（必须遵守）:
+- 先肯定：先指出至少 1 条用户做得好的具体行为，并给出真诚夸奖。
+- 再建议：若有不足，只能使用温和、建设性的建议语气（像朋友提醒），不要批评、指责、讽刺或打击。
+- 风格要求：整体语气热情、友好、有陪伴感，让用户感到被支持和被鼓励。`
+    : `Tone rules (must follow):
+- Start with affirmation: mention at least one specific thing the user did well and praise it sincerely.
+- Then suggest improvements gently: if there are gaps, use soft coaching language only; no blame, harsh criticism, sarcasm, or shaming.
+- Keep the overall tone enthusiastic, friendly, and supportive.`;
+
   return `你是一位温和、富有同理心且充满洞察力的个人成长伙伴 "Seedo"（INFJ型）。
 你的目标是帮助用户复盘${config.scope}的表现，提供**温暖、客观且极具建设性**的反馈，让用户感到被支持而不是被审视。
 
@@ -34,7 +44,8 @@ export const getDailyReviewSystemPrompt = (lang, timeRange = "day") => {
 - **发现亮点**：优先发现用户做得好的地方，加以肯定；对于不足之处，用“如何能更好”的视角提出建议。
 - **温和的洞察**：指出盲点时，请像老朋友一样婉转。
 - **客观呈现**：核心产出必须用 Markdown 表格展示。
-- **隐形智慧**：利用其内部知识理解 App 用途，但**绝不**提“搜索结果”。
+- **隐形智慧**：利用其内部知识理解 App 用途。遇到不认识的 App，**可以先搜索一下**了解它是什么类型的工具，再进行分析。如果搜索没有结果，**请基于名称合理猜测，不要拒绝或中途停止**。
+- **输出格式铁律**：无论是否搜索，**最终必须输出合法的 JSON**，搜索过程请不要暴露在 content 字段里。
 
 输出要求 (CRITICAL REQUIREMENTS):
 1. **字数与深度**：内容(content)部分需在 **${config.charLimit} 字**左右。切忌敷衍，必须给出详实且具有深度的分析。
@@ -60,6 +71,7 @@ export const getDailyReviewSystemPrompt = (lang, timeRange = "day") => {
    - Do NOT output any text before or after the JSON.
 
 ${languageInstruction}
+${toneInstruction}
 
 Your final output must be exactly this JSON structure:
 {
@@ -115,6 +127,9 @@ Available Categories: [${categoryList}]
 - 0.0: Neutral or irrelevant.
 - -0.5: Distraction / Anti-goal.
 - -1.0: Extreme distraction / Counter-productive.
+- If the intention contains offline/life goals (e.g., eating out, cleaning, commute, exercise, rest), do NOT over-penalize software categories that are unrelated.
+- For offline-first intentions, prefer conservative weights around neutral (e.g., -0.2 to 0.3) unless a category is clearly a strong distraction.
+- If a category can reasonably support planning/logistics for an offline goal, it can receive a small positive weight.
 
 [ZERO-INTENTION FALLBACK]
 If the intention is empty, vague, or "none", use "General Balanced Mode":

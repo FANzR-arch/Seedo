@@ -4,7 +4,7 @@
 [POS]    ：Sub-component of DailyIntentWidget
 [DECISION]：Using global theme variables and i18n keys to ensure consistency.
 */
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -22,6 +22,8 @@ import { AIService } from "../utils/ai";
 import { UIcolor } from "../UIcolor";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import SeedGrowthLoader from "./ui/SeedGrowthLoader";
+import { aiStore } from "../utils/aiStore";
 
 export default function AISummaryModal({
   isOpen,
@@ -42,6 +44,20 @@ export default function AISummaryModal({
   // Fallback if t is missing for some reason
   const text = t || {};
 
+  const globalTasks = useSyncExternalStore(aiStore.subscribe, aiStore.getSnapshot);
+  const globalStatus = globalTasks[date];
+
+  useEffect(() => {
+    if (globalStatus === "loading") {
+      setStatus("loading");
+    } else if (globalStatus === "success") {
+      checkExistingSummary();
+    } else if (globalStatus?.startsWith("error:")) {
+      setStatus("error");
+      setErrorMsg(globalStatus.substring(6));
+    }
+  }, [globalStatus]);
+
   useEffect(() => {
     if (isOpen && date) {
       checkExistingSummary();
@@ -55,8 +71,10 @@ export default function AISummaryModal({
         setSummary(existing);
         setStatus("success");
       } else {
-        setStatus("idle");
-        setSummary(null);
+        if (aiStore.getSnapshot()[date] !== "loading") {
+          setStatus("idle");
+          setSummary(null);
+        }
       }
     } catch (e) {
       console.error(e);
@@ -64,8 +82,7 @@ export default function AISummaryModal({
   };
 
   const handleGenerate = async () => {
-    setStatus("loading");
-    setErrorMsg("");
+    aiStore.setLoading(date);
     try {
       // [MODIFIED] Fetch AI config via tauriAPI for persistence
       let configStr = await tauriAPI.getSettings("ai_config");
@@ -104,26 +121,29 @@ export default function AISummaryModal({
         lang,
         aiData,
         timeRange,
+        anchorDate || date,
       );
 
       // Save structured data (score/keywords are now authoritative from AIService)
-      await tauriAPI.saveDailySummary(
+      const savedSummary = await tauriAPI.saveDailySummary(
         date,
         parsedData.content,
         parsedData.score,
         parsedData.keywords,
       );
+      if (!savedSummary) {
+        throw new Error(text?.saveFailed || "Summary generated but failed to save.");
+      }
 
-      setSummary(parsedData); // Update UI with parsed data
-      setStatus("success");
       if (onSummarySaved) onSummarySaved();
+      aiStore.setSuccess(date);
     } catch (err) {
       console.error(err);
-      setStatus("error");
-      setErrorMsg(
+      aiStore.setError(
+        date,
         err.message ||
         text.networkError ||
-        "Generation failed, check network/config",
+        "Generation failed, check network/config"
       );
     }
   };
@@ -486,7 +506,7 @@ export default function AISummaryModal({
                 <div
                   style={{
                     textAlign: "center",
-                    padding: "80px 0",
+                    padding: "40px 0",
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",
@@ -494,38 +514,7 @@ export default function AISummaryModal({
                     height: "100%",
                   }}
                 >
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{
-                      repeat: Infinity,
-                      duration: 1,
-                      ease: "linear",
-                    }}
-                    style={styles.loader}
-                  />
-                  <p
-                    style={{
-                      fontWeight: 900,
-                      fontSize: "20px",
-                      letterSpacing: "0.1em",
-                      textTransform: "uppercase",
-                      animation: "pulse 2s infinite",
-                      color: "var(--text-main)",
-                    }}
-                  >
-                    {text.analyzing || "ANALYZING..."}
-                  </p>
-                  <p
-                    style={{
-                      fontSize: "12px",
-                      fontWeight: 700,
-                      color: "var(--text-dim)",
-                      marginTop: "16px",
-                      fontFamily: "monospace",
-                    }}
-                  >
-                    {text.connectingAI}
-                  </p>
+                  <SeedGrowthLoader text={text.analyzing || "正在解析数据..."} />
                 </div>
               )}
 

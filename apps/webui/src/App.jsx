@@ -35,6 +35,7 @@ import OfflineTagManager from "./components/OfflineTagManager";
 import OfflineActivityTab from "./components/OfflineActivityTab";
 import ReturnPopup from "./components/ReturnPopup";
 import CommunityModal from "./components/CommunityModal";
+import AIToast from "./components/ui/AIToast";
 
 import DatePicker from "./components/ui/DatePicker";
 import Modal from "./components/ui/Modal";
@@ -849,6 +850,9 @@ function App() {
         onClose={() => setShowCommunityModal(false)}
         t={t}
       />
+
+      {/* Global AI Status Toast */}
+      <AIToast />
     </>
   );
 }

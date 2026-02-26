@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neo-Brutalism SVG 种子生长动画 - 无花盆版</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: transparent;
+        }
+
+        :root {
+            --anim-duration: 6s;
+            /* 减慢动画 */
+            --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1.5);
+            /* 强化回弹夸张度 */
+            --ease-linear: linear;
+            --ease-step: steps(2, end);
+        }
+
+        svg {
+            width: 500px;
+            height: 500px;
+            overflow: visible;
+            filter: drop-shadow(4px 4px 0px rgba(0, 0, 0, 0.4));
+            /* 减轻外轮廓阴影 */
+        }
+
+        /* 动画关键帧 - 增强爆发力 */
+        @keyframes seed-action {
+
+            0%,
+            8% {
+                transform: translate(0, 0) scale(1);
+                opacity: 1;
+            }
+
+            10% {
+                transform: translate(-8px, 8px) scale(1);
+            }
+
+            12% {
+                transform: translate(8px, -4px) scale(1);
+            }
+
+            14% {
+                transform: translate(-4px, -8px) scale(1);
+            }
+
+            16% {
+                transform: translate(8px, 8px) scale(1);
+            }
+
+            18% {
+                transform: translate(0, 0) scale(1.4);
+                opacity: 1;
+                animation-timing-function: var(--ease-spring);
+            }
+
+            22%,
+            88% {
+                transform: scale(0);
+                opacity: 0;
+            }
+
+            94%,
+            100% {
+                transform: scale(1);
+                opacity: 1;
+                animation-timing-function: var(--ease-spring);
+            }
+        }
+
+        @keyframes stem-grow {
+
+            0%,
+            20% {
+                stroke-dashoffset: 360;
+            }
+
+            40%,
+            90% {
+                stroke-dashoffset: 0;
+            }
+
+            95%,
+            100% {
+                stroke-dashoffset: 360;
+            }
+        }
+
+        @keyframes pop-bounce-left {
+
+            0%,
+            40% {
+                transform: scale(0) rotate(30deg);
+            }
+
+            45%,
+            90% {
+                transform: scale(1) rotate(0deg);
+            }
+
+            95%,
+            100% {
+                transform: scale(0) rotate(30deg);
+            }
+        }
+
+        @keyframes pop-bounce-right {
+
+            0%,
+            45% {
+                transform: scale(0) rotate(-30deg);
+            }
+
+            50%,
+            90% {
+                transform: scale(1) rotate(0deg);
+            }
+
+            95%,
+            100% {
+                transform: scale(0) rotate(-30deg);
+            }
+        }
+
+        @keyframes sway-steps {
+
+            0%,
+            65% {
+                transform: rotate(0deg);
+            }
+
+            70% {
+                transform: rotate(8deg);
+            }
+
+            75% {
+                transform: rotate(-5deg);
+            }
+
+            80% {
+                transform: rotate(4deg);
+            }
+
+            85%,
+            100% {
+                transform: rotate(0deg);
+            }
+        }
+
+        @keyframes pop-bounce-flower {
+
+            0%,
+            55% {
+                transform: scale(0);
+            }
+
+            60%,
+            90% {
+                transform: scale(2);
+            }
+
+            95%,
+            100% {
+                transform: scale(0);
+            }
+        }
+
+        @keyframes pop-burst {
+
+            0%,
+            55% {
+                transform: scale(0.5);
+                opacity: 0;
+                stroke-width: 5px;
+            }
+
+            60% {
+                transform: scale(1.6);
+                opacity: 1;
+                stroke-width: 6px;
+            }
+
+            65%,
+            100% {
+                transform: scale(2.4);
+                opacity: 0;
+                stroke-width: 0px;
+            }
+        }
+
+        /* 元素绑定与原点 */
+        .seed-anim {
+            transform-origin: 250px 405px;
+            animation: seed-action var(--anim-duration) var(--ease-step) infinite;
+        }
+
+        .stem-anim {
+            stroke-dasharray: 360;
+            stroke-dashoffset: 360;
+            animation: stem-grow var(--anim-duration) var(--ease-linear) infinite forwards;
+        }
+
+        .leaf-left-anim {
+            transform-origin: 261px 280px;
+            animation: pop-bounce-left var(--anim-duration) cubic-bezier(0.175, 0.885, 0.32, 1.275) infinite;
+        }
+
+        .leaf-right-anim {
+            transform-origin: 256px 170px;
+            animation: pop-bounce-right var(--anim-duration) cubic-bezier(0.175, 0.885, 0.32, 1.275) infinite;
+        }
+
+        .flower-anim {
+            transform-origin: 245px 110px;
+            animation: pop-bounce-flower var(--anim-duration) var(--ease-spring) infinite;
+        }
+
+        .sparkles-anim {
+            transform-origin: 245px 110px;
+            animation: pop-burst var(--anim-duration) ease-out infinite;
+        }
+
+        .seedling-anim {
+            transform-origin: 250px 420px;
+            animation: sway-steps var(--anim-duration) var(--ease-step) infinite;
+        }
+    </style>
+</head>
+
+<body>
+
+    <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
+
+        <!-- 1. 种子 (seed) -->
+        <g id="seed" class="seed-anim">
+            <!-- 黑色硬阴影 -->
+            <ellipse cx="258" cy="413" rx="20" ry="14" fill="#000" />
+
+            <!-- 本体 -->
+            <ellipse cx="250" cy="405" rx="20" ry="14" fill="#FFCC00" stroke="#000" stroke-width="4" />
+            <path d="M 235 405 L 265 405" stroke="#000" stroke-width="3" stroke-linecap="round" />
+        </g>
+
+        <!-- 幼苗整体 -->
+        <g id="seedling" class="seedling-anim">
+
+            <!-- 2. 主茎 (stem) -->
+            <!-- 粗野主义：主干不需要复杂阴影，极粗纯黑描边配合加粗内填即可 -->
+            <g id="stem-group">
+                <path class="stem-anim" d="M 250 405 C 265 305 265 205 245 110" fill="none" stroke="#000"
+                    stroke-width="16" stroke-linecap="round" />
+                <path class="stem-anim" d="M 250 405 C 265 305 265 205 245 110" fill="none" stroke="#00FF66"
+                    stroke-width="6" stroke-linecap="round" />
+            </g>
+
+            <!-- 3. 左叶 (leaf-left) -->
+            <g id="leaf-left" class="leaf-left-anim">
+                <!-- 黑色硬阴影减半并且变浅 -->
+                <path d="M 261 280 Q 150 280 140 180 Q 200 150 261 280 Z" fill="rgba(0,0,0,0.4)"
+                    transform="translate(4, 4)" />
+                <!-- 本体 -->
+                <path d="M 261 280 Q 150 280 140 180 Q 200 150 261 280 Z" fill="#00FF66" stroke="#000" stroke-width="4"
+                    stroke-linejoin="round" />
+                <path d="M 261 280 L 155 190" stroke="#000" stroke-width="4" stroke-linecap="round" />
+            </g>
+
+            <!-- 4. 右叶 (leaf-right) -->
+            <g id="leaf-right" class="leaf-right-anim">
+                <!-- 黑色硬阴影减半并且变浅 -->
+                <path d="M 256 170 Q 270 80 350 70 Q 370 140 256 170 Z" fill="rgba(0,0,0,0.4)"
+                    transform="translate(4, 4)" />
+                <!-- 本体 -->
+                <path d="M 256 170 Q 270 80 350 70 Q 370 140 256 170 Z" fill="#00FF66" stroke="#000" stroke-width="4"
+                    stroke-linejoin="round" />
+                <path d="M 256 170 L 340 85" stroke="#000" stroke-width="4" stroke-linecap="round" />
+            </g>
+
+            <!-- 5. 顶端花朵与绽放星芒 -->
+            <g id="flower-group">
+                <!-- 星芒火花 (Sparkles) -->
+                <g class="sparkles-anim" stroke="#FFCC00" stroke-width="5" stroke-linecap="round">
+                    <line x1="245" y1="50" x2="245" y2="70" />
+                    <line x1="245" y1="170" x2="245" y2="150" />
+                    <line x1="185" y1="110" x2="205" y2="110" />
+                    <line x1="305" y1="110" x2="285" y2="110" />
+                    <line x1="202" y1="67" x2="216" y2="81" />
+                    <line x1="288" y1="153" x2="274" y2="139" />
+                    <line x1="288" y1="67" x2="274" y2="81" />
+                    <line x1="202" y1="153" x2="216" y2="139" />
+                </g>
+
+                <!-- 花朵本体与复合黑色底层 -->
+                <g id="flower" class="flower-anim">
+                    <!-- 组合成一个形状再偏移制作整体底层更浅、减半的硬阴影 -->
+                    <g transform="translate(4, 4)" fill="rgba(0,0,0,0.4)">
+                        <circle cx="245" cy="88" r="16" />
+                        <circle cx="266" cy="103" r="16" />
+                        <circle cx="258" cy="128" r="16" />
+                        <circle cx="232" cy="128" r="16" />
+                        <circle cx="224" cy="103" r="16" />
+                        <circle cx="245" cy="110" r="14" />
+                    </g>
+
+                    <!-- 彩色本体 -->
+                    <circle cx="245" cy="88" r="16" fill="#FF3366" stroke="#000" stroke-width="4" />
+                    <circle cx="266" cy="103" r="16" fill="#FF3366" stroke="#000" stroke-width="4" />
+                    <circle cx="258" cy="128" r="16" fill="#FF3366" stroke="#000" stroke-width="4" />
+                    <circle cx="232" cy="128" r="16" fill="#FF3366" stroke="#000" stroke-width="4" />
+                    <circle cx="224" cy="103" r="16" fill="#FF3366" stroke="#000" stroke-width="4" />
+
+                    <!-- 饱满的花芯 -->
+                    <circle cx="245" cy="110" r="14" fill="#FFCC00" stroke="#000" stroke-width="4" />
+
+                    <!-- 花芯细节(笑脸/纹理) -->
+                    <path d="M 238 112 Q 245 120 252 112" fill="none" stroke="#000" stroke-width="4"
+                        stroke-linecap="round" />
+                </g>
+            </g>
+
+        </g>
+
+    </svg>
+
+</body>
+
+</html>

@@ -12,15 +12,15 @@ const PROVIDERS = {
   doubao: {
     name: "豆包 (Doubao)",
     baseURL: "https://ark.cn-beijing.volces.com/api/v3",
-    defaultModel: "",
-    placeholder: "ep-2024...",
+    defaultModel: "doubao-seed-1-6-251015",
+    placeholder: "doubao-seed-1-6-251015",
     desc: "推荐国内用户。速度快，支持联网搜索。"
   },
   openai: {
     name: "OpenAI (官方)",
     baseURL: "https://api.openai.com/v1",
-    defaultModel: "gpt-4o",
-    placeholder: "gpt-4o",
+    defaultModel: "gpt-4o-mini",
+    placeholder: "gpt-4o-mini",
     desc: "标准 API 格式。需要科学上网。"
   },
   gemini: {
@@ -46,14 +46,21 @@ const PROVIDERS = {
   }
 };
 
+const applyProviderDefaults = (rawConfig = {}) => {
+  const provider = rawConfig.provider || "doubao";
+  const providerConf = PROVIDERS[provider] || PROVIDERS.custom;
+  return {
+    provider,
+    apiKey: (rawConfig.apiKey || "").trim(),
+    baseURL: (rawConfig.baseURL || providerConf.baseURL || "").trim(),
+    model: (rawConfig.model || providerConf.defaultModel || "").trim(),
+  };
+};
+
 const AISettings = ({ t, tauriAPI }) => {
-  const [config, setConfig] = useState({
-    provider: "doubao",
-    apiKey: "",
-    baseURL: "https://ark.cn-beijing.volces.com/api/v3",
-    model: "",
-  });
+  const [config, setConfig] = useState(applyProviderDefaults());
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   useEffect(() => {
     const load = async () => {
@@ -62,7 +69,7 @@ const AISettings = ({ t, tauriAPI }) => {
       if (savedConfig) {
         try {
           const parsed = JSON.parse(savedConfig);
-          setConfig((prev) => ({ ...prev, ...parsed }));
+          setConfig(applyProviderDefaults(parsed));
         } catch (e) {
           console.error("Failed to parse backend AI config:", e);
         }
@@ -72,7 +79,7 @@ const AISettings = ({ t, tauriAPI }) => {
         if (local) {
           try {
             const parsed = JSON.parse(local);
-            setConfig((prev) => ({ ...prev, ...parsed }));
+            setConfig(applyProviderDefaults(parsed));
           } catch (e) { }
         }
       }
@@ -99,13 +106,50 @@ const AISettings = ({ t, tauriAPI }) => {
       }
       return newConfig;
     });
+    setSaveError("");
     setSaved(false);
   };
 
+  const validateConfig = (cfg) => {
+    if (!cfg.apiKey) {
+      return t?.aiKeyRequired || "Please enter API Key before saving.";
+    }
+    if (cfg.provider === "custom") {
+      if (!cfg.baseURL) {
+        return t?.aiEndpointRequired || "Please enter API Endpoint before saving.";
+      }
+      if (!cfg.model) {
+        return t?.aiModelRequired || "Please enter Model ID before saving.";
+      }
+    }
+    return "";
+  };
+
   const handleSave = async () => {
-    await tauriAPI.saveSettings("ai_config", JSON.stringify(config));
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    const providerConf = PROVIDERS[config.provider || "custom"] || PROVIDERS.custom;
+    const normalizedConfig = applyProviderDefaults({
+      ...config,
+      apiKey: (config.apiKey || "").trim(),
+      baseURL: (config.baseURL || providerConf.baseURL || "").trim(),
+      model: (config.model || providerConf.defaultModel || "").trim(),
+    });
+    const validationError = validateConfig(normalizedConfig);
+    if (validationError) {
+      setSaveError(validationError);
+      setSaved(false);
+      return;
+    }
+
+    try {
+      await tauriAPI.saveSettings("ai_config", JSON.stringify(normalizedConfig));
+      setConfig(normalizedConfig);
+      setSaveError("");
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    } catch (e) {
+      setSaved(false);
+      setSaveError(t?.saveFailed || "Failed to save AI settings.");
+    }
   };
 
   return (
@@ -194,6 +238,9 @@ const AISettings = ({ t, tauriAPI }) => {
                 fontFamily: "monospace"
               }}
             />
+            <p style={{ marginTop: "6px", fontSize: "0.8rem", color: "var(--text-dim)" }}>
+              {t?.aiSimpleSetupTip || "只需选择 Provider + 填写 Key。Base URL 和 Model 会自动使用推荐值。"}
+            </p>
           </div>
 
           {/* Model Name */}
@@ -241,6 +288,11 @@ const AISettings = ({ t, tauriAPI }) => {
               {saved ? t?.saved || "Saved" : t?.save || "Save"}
             </button>
           </div>
+          {saveError && (
+            <p style={{ margin: "10px 0 0 0", color: "var(--red-main)", fontSize: "0.85rem", fontWeight: 700 }}>
+              {saveError}
+            </p>
+          )}
 
           {/* Footer Tips */}
           <div style={{

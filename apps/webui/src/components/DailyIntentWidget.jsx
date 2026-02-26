@@ -25,7 +25,8 @@ const getSummaryKey = (dateObj, range) => {
           ((week1.getDay() + 6) % 7)) /
           7,
       );
-    return `${year}-W${weekNum}`;
+    const isoWeekYear = date.getFullYear();
+    return `${isoWeekYear}-W${weekNum}`;
   }
   if (range === "month") return `${year}-${month}_month`;
   if (range === "year") return `${year}_year`;

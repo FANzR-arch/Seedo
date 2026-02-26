@@ -331,7 +331,7 @@ export const tauriAPI = {
       return result;
     } catch (err) {
       console.error("[Tauri] save_daily_summary error:", err);
-      return null;
+      throw err;
     }
   },
 

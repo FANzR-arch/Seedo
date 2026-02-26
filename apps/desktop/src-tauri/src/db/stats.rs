@@ -202,11 +202,11 @@ impl DbManager {
              now
         };
 
-        let (start_ts, _) = match range {
+        let (start_ts, end_ts) = match range {
             "week" => {
                 let weekday = anchor.weekday().num_days_from_monday();
                 let start = (anchor - chrono::Duration::days(weekday as i64)).date_naive().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
-                let end = start + chrono::Duration::days(6) + chrono::Duration::hours(23) + chrono::Duration::minutes(59) + chrono::Duration::seconds(59);
+                let end = start + chrono::Duration::days(7);
                 (start.timestamp_millis(), end.timestamp_millis())
             },
             "month" => {
@@ -217,18 +217,17 @@ impl DbManager {
                 } else {
                     anchor.date_naive().with_day(1).unwrap().with_month(anchor.month() + 1).unwrap()
                 };
-                let days = next_month.signed_duration_since(anchor.date_naive().with_day(1).unwrap()).num_days();
-                let end = start + chrono::Duration::days(days - 1) + chrono::Duration::hours(23) + chrono::Duration::minutes(59) + chrono::Duration::seconds(59);
+                let end = next_month.and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
                 (start.timestamp_millis(), end.timestamp_millis())
             },
             "year" => {
                 let start = anchor.date_naive().with_month(1).unwrap().with_day(1).unwrap().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
-                let end = anchor.date_naive().with_month(12).unwrap().with_day(31).unwrap().and_hms_opt(23, 59, 59).unwrap().and_local_timezone(Local).unwrap();
+                let end = anchor.date_naive().with_year(anchor.year() + 1).unwrap().with_month(1).unwrap().with_day(1).unwrap().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
                 (start.timestamp_millis(), end.timestamp_millis())
             },
             _ => {
                  let start = anchor.date_naive().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap();
-                 let end = anchor.date_naive().and_hms_opt(23, 59, 59).unwrap().and_local_timezone(Local).unwrap();
+                 let end = start + chrono::Duration::days(1);
                  (start.timestamp_millis(), end.timestamp_millis())
             }
         };
@@ -243,12 +242,12 @@ impl DbManager {
                 MAX(e.path) as path
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline', 'web')
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline', 'web')
              GROUP BY 1 
              ORDER BY total_duration DESC"
         )?;
         
-        let stats_iter = stmt.query_map([start_ts], |row| {
+        let stats_iter = stmt.query_map([start_ts, end_ts], |row| {
             Ok(serde_json::json!({
                 "process_name": row.get::<_, String>(0)?,
                 "total_duration": row.get::<_, i64>(1)?,
@@ -271,11 +270,11 @@ impl DbManager {
                     CASE WHEN e.source='offline' THEN 'Offline' ELSE COALESCE(r.category_id, 'Unclassified') END as category
              FROM events e
              LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.source IN ('desktop', 'offline', 'web') 
+             WHERE e.start_ts >= ?1 AND e.start_ts < ?2 AND e.source IN ('desktop', 'offline', 'web') 
              ORDER BY e.start_ts ASC"
         )?;
         
-        let events_iter = stmt_trend.query_map([start_ts], |row| {
+        let events_iter = stmt_trend.query_map([start_ts, end_ts], |row| {
             Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?, row.get::<_, String>(2)?))
         })?;
 
