@@ -26,11 +26,17 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
     try {
       // 1. Load basic settings from backend
       const raw = await tauriAPI.getSettings("app_settings");
-      let data = raw ? JSON.parse(raw) : {
-        general: { autoStart: false, startPage: "dashboard", moreDisplayCount: 20 },
-        behavior: { sleepMonitor: false },
-        data: {},
-      };
+      let data = raw
+        ? JSON.parse(raw)
+        : {
+            general: {
+              autoStart: false,
+              startPage: "dashboard",
+              moreDisplayCount: 20,
+            },
+            behavior: { sleepMonitor: false },
+            data: {},
+          };
 
       // 2. Migration Logic: Sync AI config from localStorage to Backend if not yet present
       const aiRaw = await tauriAPI.getSettings("ai_config");
@@ -50,7 +56,11 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
     } catch (e) {
       console.error("[Settings] Load failed:", e);
       setSettings({
-        general: { autoStart: false, startPage: "dashboard", moreDisplayCount: 10 },
+        general: {
+          autoStart: false,
+          startPage: "dashboard",
+          moreDisplayCount: 10,
+        },
         behavior: { sleepMonitor: false },
         data: {},
       });

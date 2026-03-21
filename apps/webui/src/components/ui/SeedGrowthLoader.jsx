@@ -11,34 +11,80 @@ const SeedGrowthLoader = ({ text = "正在解析数据..." }) => {
     <div className="seed-growth-container">
       <div className="svg-wrapper">
         <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
-
           {/* 1. 种子 (seed) */}
           <g id="seed" className="seed-anim">
             {/* 黑色硬阴影 */}
-            <ellipse cx="258" cy="413" rx="20" ry="14" fill="var(--border-color, #000)" />
+            <ellipse
+              cx="258"
+              cy="413"
+              rx="20"
+              ry="14"
+              fill="var(--border-color, #000)"
+            />
             {/* 本体 */}
-            <ellipse cx="250" cy="405" rx="20" ry="14" fill="var(--yellow-main, #FFCC00)" stroke="var(--border-color, #000)" strokeWidth="4" />
-            <path d="M 235 405 L 265 405" stroke="var(--border-color, #000)" strokeWidth="3" strokeLinecap="round" />
+            <ellipse
+              cx="250"
+              cy="405"
+              rx="20"
+              ry="14"
+              fill="var(--yellow-main, #FFCC00)"
+              stroke="var(--border-color, #000)"
+              strokeWidth="4"
+            />
+            <path
+              d="M 235 405 L 265 405"
+              stroke="var(--border-color, #000)"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
           </g>
 
           {/* 幼苗整体 */}
           <g id="seedling" className="seedling-anim">
-
             {/* 2. 主茎 (stem) */}
             {/* 粗野主义：不画阴影，只用极粗的描边和极亮的内填色对比 */}
             <g id="stem-group">
-              <path className="stem-anim" d="M 250 405 C 265 305 265 205 245 110" fill="none" stroke="var(--border-color, #000)" strokeWidth="16" strokeLinecap="round" />
-              <path className="stem-anim" d="M 250 405 C 265 305 265 205 245 110" fill="none" stroke="var(--green-main, #00FF66)" strokeWidth="6" strokeLinecap="round" />
+              <path
+                className="stem-anim"
+                d="M 250 405 C 265 305 265 205 245 110"
+                fill="none"
+                stroke="var(--border-color, #000)"
+                strokeWidth="16"
+                strokeLinecap="round"
+              />
+              <path
+                className="stem-anim"
+                d="M 250 405 C 265 305 265 205 245 110"
+                fill="none"
+                stroke="var(--green-main, #00FF66)"
+                strokeWidth="6"
+                strokeLinecap="round"
+              />
             </g>
 
             {/* 3. 左叶 (leaf-left) */}
             <g id="leaf-left" className="leaf-left-anim">
               <g className="leaf-container">
                 {/* 黑色硬阴影减半并变浅 */}
-                <path d="M 261 280 Q 150 280 140 180 Q 200 150 261 280 Z" fill="var(--border-color, rgba(0,0,0,0.4))" transform="translate(4, 4)" />
+                <path
+                  d="M 261 280 Q 150 280 140 180 Q 200 150 261 280 Z"
+                  fill="var(--border-color, rgba(0,0,0,0.4))"
+                  transform="translate(4, 4)"
+                />
                 {/* 本体 */}
-                <path d="M 261 280 Q 150 280 140 180 Q 200 150 261 280 Z" fill="var(--green-main, #00FF66)" stroke="var(--border-color, #000)" strokeWidth="4" strokeLinejoin="round" />
-                <path d="M 261 280 L 155 190" stroke="var(--border-color, #000)" strokeWidth="4" strokeLinecap="round" />
+                <path
+                  d="M 261 280 Q 150 280 140 180 Q 200 150 261 280 Z"
+                  fill="var(--green-main, #00FF66)"
+                  stroke="var(--border-color, #000)"
+                  strokeWidth="4"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M 261 280 L 155 190"
+                  stroke="var(--border-color, #000)"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
               </g>
             </g>
 
@@ -46,17 +92,37 @@ const SeedGrowthLoader = ({ text = "正在解析数据..." }) => {
             <g id="leaf-right" className="leaf-right-anim">
               <g className="leaf-container">
                 {/* 黑色硬阴影减半并变浅 */}
-                <path d="M 256 170 Q 270 80 350 70 Q 370 140 256 170 Z" fill="var(--border-color, rgba(0,0,0,0.4))" transform="translate(4, 4)" />
+                <path
+                  d="M 256 170 Q 270 80 350 70 Q 370 140 256 170 Z"
+                  fill="var(--border-color, rgba(0,0,0,0.4))"
+                  transform="translate(4, 4)"
+                />
                 {/* 本体 */}
-                <path d="M 256 170 Q 270 80 350 70 Q 370 140 256 170 Z" fill="var(--green-main, #00FF66)" stroke="var(--border-color, #000)" strokeWidth="4" strokeLinejoin="round" />
-                <path d="M 256 170 L 340 85" stroke="var(--border-color, #000)" strokeWidth="4" strokeLinecap="round" />
+                <path
+                  d="M 256 170 Q 270 80 350 70 Q 370 140 256 170 Z"
+                  fill="var(--green-main, #00FF66)"
+                  stroke="var(--border-color, #000)"
+                  strokeWidth="4"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M 256 170 L 340 85"
+                  stroke="var(--border-color, #000)"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
               </g>
             </g>
 
             {/* 5. 顶端花朵与绽放星芒 */}
             <g id="flower-group">
               {/* 星芒火花 (Sparkles) */}
-              <g className="sparkles-anim" stroke="var(--yellow-main, #FFCC00)" strokeWidth="5" strokeLinecap="round">
+              <g
+                className="sparkles-anim"
+                stroke="var(--yellow-main, #FFCC00)"
+                strokeWidth="5"
+                strokeLinecap="round"
+              >
                 <line x1="245" y1="50" x2="245" y2="70" />
                 <line x1="245" y1="170" x2="245" y2="150" />
                 <line x1="185" y1="110" x2="205" y2="110" />
@@ -70,7 +136,10 @@ const SeedGrowthLoader = ({ text = "正在解析数据..." }) => {
               {/* 花朵整体带有硬边阴影 */}
               <g id="flower" className="flower-anim">
                 {/* 统一黑色硬阴影底层减半更透明 */}
-                <g transform="translate(3, 3)" fill="var(--border-color, rgba(0,0,0,0.4))">
+                <g
+                  transform="translate(3, 3)"
+                  fill="var(--border-color, rgba(0,0,0,0.4))"
+                >
                   <circle cx="245" cy="88" r="16" />
                   <circle cx="266" cy="103" r="16" />
                   <circle cx="258" cy="128" r="16" />
@@ -80,20 +149,67 @@ const SeedGrowthLoader = ({ text = "正在解析数据..." }) => {
                 </g>
 
                 {/* 放大后的花朵本体 */}
-                <circle cx="245" cy="88" r="16" fill="var(--red-main, #FF3366)" stroke="var(--border-color, #000)" strokeWidth="4" />
-                <circle cx="266" cy="103" r="16" fill="var(--red-main, #FF3366)" stroke="var(--border-color, #000)" strokeWidth="4" />
-                <circle cx="258" cy="128" r="16" fill="var(--red-main, #FF3366)" stroke="var(--border-color, #000)" strokeWidth="4" />
-                <circle cx="232" cy="128" r="16" fill="var(--red-main, #FF3366)" stroke="var(--border-color, #000)" strokeWidth="4" />
-                <circle cx="224" cy="103" r="16" fill="var(--red-main, #FF3366)" stroke="var(--border-color, #000)" strokeWidth="4" />
+                <circle
+                  cx="245"
+                  cy="88"
+                  r="16"
+                  fill="var(--red-main, #FF3366)"
+                  stroke="var(--border-color, #000)"
+                  strokeWidth="4"
+                />
+                <circle
+                  cx="266"
+                  cy="103"
+                  r="16"
+                  fill="var(--red-main, #FF3366)"
+                  stroke="var(--border-color, #000)"
+                  strokeWidth="4"
+                />
+                <circle
+                  cx="258"
+                  cy="128"
+                  r="16"
+                  fill="var(--red-main, #FF3366)"
+                  stroke="var(--border-color, #000)"
+                  strokeWidth="4"
+                />
+                <circle
+                  cx="232"
+                  cy="128"
+                  r="16"
+                  fill="var(--red-main, #FF3366)"
+                  stroke="var(--border-color, #000)"
+                  strokeWidth="4"
+                />
+                <circle
+                  cx="224"
+                  cy="103"
+                  r="16"
+                  fill="var(--red-main, #FF3366)"
+                  stroke="var(--border-color, #000)"
+                  strokeWidth="4"
+                />
 
                 {/* 饱满的花芯 */}
-                <circle cx="245" cy="110" r="14" fill="var(--yellow-main, #FFCC00)" stroke="var(--border-color, #000)" strokeWidth="4" />
+                <circle
+                  cx="245"
+                  cy="110"
+                  r="14"
+                  fill="var(--yellow-main, #FFCC00)"
+                  stroke="var(--border-color, #000)"
+                  strokeWidth="4"
+                />
 
                 {/* 花芯细节(笑脸/纹理) */}
-                <path d="M 238 112 Q 245 120 252 112" fill="none" stroke="var(--border-color, #000)" strokeWidth="4" strokeLinecap="round" />
+                <path
+                  d="M 238 112 Q 245 120 252 112"
+                  fill="none"
+                  stroke="var(--border-color, #000)"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
               </g>
             </g>
-
           </g>
         </svg>
       </div>

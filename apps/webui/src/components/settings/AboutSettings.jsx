@@ -90,7 +90,7 @@ const AboutSettings = ({ t }) => {
               justifyContent: "center",
               zIndex: 9999,
               padding: "20px",
-              pointerEvents: "auto"
+              pointerEvents: "auto",
             }}
             onClick={() => setShowContact(false)}
           >
@@ -110,11 +110,17 @@ const AboutSettings = ({ t }) => {
                 position: "relative",
                 display: "flex",
                 flexDirection: "column",
-                gap: "12px"
+                gap: "12px",
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div style={{ width: "100%", borderRadius: "2px", overflow: "hidden" }}>
+              <div
+                style={{
+                  width: "100%",
+                  borderRadius: "2px",
+                  overflow: "hidden",
+                }}
+              >
                 <img
                   src="/xhs_qr.jpg"
                   alt="QR Code"
@@ -129,7 +135,9 @@ const AboutSettings = ({ t }) => {
                   alignItems: "center",
                   justifyContent: "center",
                   gap: "8px",
-                  backgroundColor: copied ? "var(--green-main)" : "var(--red-main)",
+                  backgroundColor: copied
+                    ? "var(--green-main)"
+                    : "var(--red-main)",
                   color: "white",
                   padding: "12px",
                   fontWeight: 900,
@@ -137,7 +145,7 @@ const AboutSettings = ({ t }) => {
                   border: "2px solid var(--border-color)",
                   boxShadow: "3px 3px 0px 0px var(--border-color)",
                   cursor: "pointer",
-                  transition: "all 0.2s"
+                  transition: "all 0.2s",
                 }}
               >
                 {copied ? <CheckCircle size={18} /> : <Copy size={18} />}
@@ -150,7 +158,5 @@ const AboutSettings = ({ t }) => {
     </>
   );
 };
-
-
 
 export default AboutSettings;

@@ -114,7 +114,14 @@ const DatePicker = ({ mode, value, onChange, t, style, className }) => {
             <YearPicker date={tempDate} setDate={setTempDate} />
           )}
 
-          <div style={{ display: "flex", gap: "8px", marginTop: "12px", width: "100%" }}>
+          <div
+            style={{
+              display: "flex",
+              gap: "8px",
+              marginTop: "12px",
+              width: "100%",
+            }}
+          >
             <button
               className="brutalist-btn"
               onClick={handleConfirm}
@@ -128,7 +135,7 @@ const DatePicker = ({ mode, value, onChange, t, style, className }) => {
               style={{
                 flex: 1,
                 background: "var(--bg-tertiary)",
-                color: "var(--text-main)"
+                color: "var(--text-main)",
               }}
             >
               今日

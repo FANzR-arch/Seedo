@@ -41,7 +41,14 @@ const FILTER_GROUPS = {
   web: { zh: "网页", en: "Web", icon: Globe },
 };
 
-const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang }) => {
+const DetailedActivityList = ({
+  date,
+  timeRange,
+  selectedDate,
+  onClose,
+  t,
+  lang,
+}) => {
   const [rawActivities, setRawActivities] = useState([]);
   const [statsSegments, setStatsSegments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -67,8 +74,12 @@ const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang 
         // 2. 获取离线标签 -> 建立 id 到 {label, emoji, color} 的映射
         const offlineTags = await tauriAPI.getOfflineTags();
         const tagsMap = {};
-        (offlineTags || []).forEach(tag => {
-          tagsMap[tag.id] = { label: tag.label, emoji: tag.emoji, color: tag.color };
+        (offlineTags || []).forEach((tag) => {
+          tagsMap[tag.id] = {
+            label: tag.label,
+            emoji: tag.emoji,
+            color: tag.color,
+          };
         });
         setOfflineTagsMap(tagsMap);
 
@@ -77,7 +88,7 @@ const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang 
         if (raw) {
           try {
             setConfig(JSON.parse(raw));
-          } catch (e) { }
+          } catch (e) {}
         }
 
         // 3. Fetch Activities based on timeRange
@@ -100,7 +111,15 @@ const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang 
             end = e.getTime();
           } else if (timeRange === "month") {
             const s = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
-            const e = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0, 23, 59, 59, 999);
+            const e = new Date(
+              anchor.getFullYear(),
+              anchor.getMonth() + 1,
+              0,
+              23,
+              59,
+              59,
+              999,
+            );
             start = s.getTime();
             end = e.getTime();
           } else if (timeRange === "year") {
@@ -490,9 +509,13 @@ const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang 
                 const suggestion = isStats ? aiSuggestions[segmentId] : null;
 
                 // 离线活动：用 offlineTagsMap 替换 sourceName 和 emoji
-                const isOffline = !isStats && item.source === 'offline';
-                const offlineTag = isOffline ? offlineTagsMap[rawSourceName] : null;
-                const sourceName = offlineTag ? offlineTag.label : rawSourceName;
+                const isOffline = !isStats && item.source === "offline";
+                const offlineTag = isOffline
+                  ? offlineTagsMap[rawSourceName]
+                  : null;
+                const sourceName = offlineTag
+                  ? offlineTag.label
+                  : rawSourceName;
 
                 const isLast = idx === filteredList.length - 1;
 
@@ -553,7 +576,9 @@ const DetailedActivityList = ({ date, timeRange, selectedDate, onClose, t, lang 
                     >
                       {isOffline && offlineTag ? (
                         // 离线活动：直接渲染对应的 emoji
-                        <span style={{ fontSize: "18px", lineHeight: 1 }}>{offlineTag.emoji}</span>
+                        <span style={{ fontSize: "18px", lineHeight: 1 }}>
+                          {offlineTag.emoji}
+                        </span>
                       ) : isWeb ? (
                         <Favicon
                           url={isStats ? `http://${rawSourceName}` : item.url}

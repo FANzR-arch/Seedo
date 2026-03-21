@@ -55,8 +55,34 @@ const Statistics = ({
 
     const weekdaysEn = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     const weekdaysZh = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
-    const monthsEn = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-    const monthsZh = ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"];
+    const monthsEn = [
+      "Jan",
+      "Feb",
+      "Mar",
+      "Apr",
+      "May",
+      "Jun",
+      "Jul",
+      "Aug",
+      "Sep",
+      "Oct",
+      "Nov",
+      "Dec",
+    ];
+    const monthsZh = [
+      "1月",
+      "2月",
+      "3月",
+      "4月",
+      "5月",
+      "6月",
+      "7月",
+      "8月",
+      "9月",
+      "10月",
+      "11月",
+      "12月",
+    ];
 
     return safeStats.trend.map((item) => {
       const newItem = { ...item };
@@ -65,18 +91,22 @@ const Statistics = ({
         const zhWeekIdx = weekdaysZh.indexOf(label);
         const enWeekIdx = weekdaysEn.indexOf(label);
         if (zhWeekIdx !== -1) {
-          newItem.label = lang === "zh" ? weekdaysZh[zhWeekIdx] : weekdaysEn[zhWeekIdx];
+          newItem.label =
+            lang === "zh" ? weekdaysZh[zhWeekIdx] : weekdaysEn[zhWeekIdx];
         } else if (enWeekIdx !== -1) {
-          newItem.label = lang === "zh" ? weekdaysZh[enWeekIdx] : weekdaysEn[enWeekIdx];
+          newItem.label =
+            lang === "zh" ? weekdaysZh[enWeekIdx] : weekdaysEn[enWeekIdx];
         }
 
         const zhMonthMatch = label.match(/^(\d{1,2})月$/);
         const enMonthIdx = monthsEn.indexOf(label);
         if (zhMonthMatch) {
           const monthNum = parseInt(zhMonthMatch[1]) - 1;
-          newItem.label = lang === "zh" ? monthsZh[monthNum] : monthsEn[monthNum];
+          newItem.label =
+            lang === "zh" ? monthsZh[monthNum] : monthsEn[monthNum];
         } else if (enMonthIdx !== -1) {
-          newItem.label = lang === "zh" ? monthsZh[enMonthIdx] : monthsEn[enMonthIdx];
+          newItem.label =
+            lang === "zh" ? monthsZh[enMonthIdx] : monthsEn[enMonthIdx];
         }
       }
       if (newItem.Unclassified === undefined) newItem.Unclassified = 0;

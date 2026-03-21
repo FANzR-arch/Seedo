@@ -3,11 +3,13 @@
 ## [4.3.3] - 2026-02-19
 
 ### Added
+
 - **AI Reliability**: 新增 AI 请求自动重试机制 (Auto-retry)，减少因网络波动导致的失败。
 - **AI Safe Mode**: 全面升级“安全模式”兜底体验，提供多风格随机文案（正念/数据/极简）及错误日志显示，确保复盘流程不中断。
 - **Gemini Search**: 为 Gemini Native API 开启 Google Search Grounding 能力，提升实体识别准确率。
 
 ### Fixed
+
 - **Autostart (关键修复)**: 修复开机自启功能完全无效的问题。根因：`save_settings` 只将值存入数据库，从未调用 `tauri_plugin_autostart` 的 `enable()/disable()`，导致 Windows 注册表从未被写入。修复后，切换自启开关会同步写入/删除 `HKCU\...\Run` 注册表项，重启后应用可正常自动启动。
 - **Settings UX**: 修复切换 AI 服务商时旧配置（如 Model/Key）未清除导致的潜在混淆。
 - **Doubao API (关键修复)**: 完全修正火山引擎 Ark API V3 兼容性。移除了旧版的 `/responses` 端点后缀和 `input` 数据结构，现已完全对齐 OpenAI 的 `/chat/completions` 标准 `messages` 协议，解决 404 及 Network Connection Failed 错误。
@@ -15,6 +17,7 @@
 - **AFK Popup Position**: 修复离座回归弹窗显示不完整的问题。改用 Tauri `available_monitors()` 获取真实屏幕尺寸（移除硬编码 1920×1080），弹窗定位在鼠标右下方并做四向边界检测，确保在任意分辨率和高 DPI 屏幕上完整显示。
 
 ### Governance
+
 - **Doc Fractal Cleanup**: 完成全工程分形文档审计与补全。
   - 同步根目录 `.folder.md` 至 v4.3.3，整合 `CHECKLIST.md` 与 `.agent/` 说明。
   - 合并 `BehaviorSettings.jsx` 逻辑至 `GeneralSettings.jsx` 并删除废弃组件。
@@ -23,6 +26,7 @@
 ## [4.3.2] - 2026-02-11
 
 ### Refactored
+
 - **Frontend Components**: 对 `Dashboard.jsx` 和 `Statistics.jsx` 进行了大规模模块化拆分。
   - **Dashboard**: 分解为 `Header`, `StatsCards`, `ChartsSection` 和 `ActivityTable`，代码量减少 85%。
   - **Statistics**: 分解为 `TrendChart`, `TopAppsBar` 和 `HeatmapSection`，提升了热力图数据的加载效率。
@@ -33,6 +37,7 @@
 - **README Refactor**: 重构根目录 `README.md`，突出使用指南、产品/系统思维及 AI 辅助开发流程，弱化纯技术细节。
 
 ### Fixed
+
 - **Dashboard Usage**: 修复了“详细活动列表”按钮点击无效的潜在冒泡问题。
 - **Data Consistency**: 统一了 Dashboard 与 Statistics 之间的时间范围（timeRange）与锚点日期（selectedDate/statsDate）的处理逻辑。
 - **AI Settings**: 新增 AI 服务商下拉菜单，支持 DeepSeek、豆包等。
@@ -48,6 +53,7 @@
   - **Clarity**: 简化布局，移除多余装饰，让“离座记录”更加直观。
 
 ---
+
 ## [4.3.0] - 2026-02-09
 
 ### Added
@@ -63,6 +69,7 @@
 - **Build**: Fixed dependency linking issues for release builds.
 
 ---
+
 ## [2026-01-30] - Documentation Audit & Enhancement
 
 ### Changed

@@ -8,74 +8,84 @@ import React, { useEffect, useState } from "react";
 import { Sparkles, X } from "lucide-react";
 
 export default function AIToast() {
-    const [toasts, setToasts] = useState([]);
+  const [toasts, setToasts] = useState([]);
 
-    useEffect(() => {
-        const handleComplete = (e) => {
-            const key = e.detail?.key || "今日";
-            const newToast = {
-                id: Date.now(),
-                key,
-                message: `🌱 [${key}] 的日志已解析并生成复盘，快去看看吧！`,
-            };
-            setToasts((prev) => [...prev, newToast]);
+  useEffect(() => {
+    const handleComplete = (e) => {
+      const key = e.detail?.key || "今日";
+      const newToast = {
+        id: Date.now(),
+        key,
+        message: `🌱 [${key}] 的日志已解析并生成复盘，快去看看吧！`,
+      };
+      setToasts((prev) => [...prev, newToast]);
 
-            // Auto dismiss after 6 seconds
-            setTimeout(() => {
-                setToasts((prev) => prev.filter((t) => t.id !== newToast.id));
-            }, 6000);
-        };
+      // Auto dismiss after 6 seconds
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== newToast.id));
+      }, 6000);
+    };
 
-        const handleError = (e) => {
-            const key = e.detail?.key || "今日";
-            const newToast = {
-                id: Date.now(),
-                key,
-                isError: true,
-                message: `⚠️ [${key}] 的复盘因网络或 API 错误生成失败。`,
-            };
-            setToasts((prev) => [...prev, newToast]);
+    const handleError = (e) => {
+      const key = e.detail?.key || "今日";
+      const newToast = {
+        id: Date.now(),
+        key,
+        isError: true,
+        message: `⚠️ [${key}] 的复盘因网络或 API 错误生成失败。`,
+      };
+      setToasts((prev) => [...prev, newToast]);
 
-            setTimeout(() => {
-                setToasts((prev) => prev.filter((t) => t.id !== newToast.id));
-            }, 6000);
-        };
+      setTimeout(() => {
+        setToasts((prev) => prev.filter((t) => t.id !== newToast.id));
+      }, 6000);
+    };
 
-        window.addEventListener("ai_generation_complete", handleComplete);
-        window.addEventListener("ai_generation_error", handleError);
+    window.addEventListener("ai_generation_complete", handleComplete);
+    window.addEventListener("ai_generation_error", handleError);
 
-        return () => {
-            window.removeEventListener("ai_generation_complete", handleComplete);
-            window.removeEventListener("ai_generation_error", handleError);
-        };
-    }, []);
+    return () => {
+      window.removeEventListener("ai_generation_complete", handleComplete);
+      window.removeEventListener("ai_generation_error", handleError);
+    };
+  }, []);
 
-    if (toasts.length === 0) return null;
+  if (toasts.length === 0) return null;
 
-    return (
-        <div className="ai-toast-container">
-            {toasts.map((t) => (
-                <div key={t.id} className="brutalist-toast">
-                    <div className="toast-icon">
-                        {t.isError ? (
-                            <X size={16} strokeWidth={3} style={{ color: "var(--red-main)" }} />
-                        ) : (
-                            <Sparkles size={16} strokeWidth={2.5} style={{ color: "var(--color-mint)" }} />
-                        )}
-                    </div>
-                    <div className="toast-content">
-                        <span className="toast-text">{t.message}</span>
-                    </div>
-                    <button
-                        className="toast-close"
-                        onClick={() => setToasts((prev) => prev.filter((item) => item.id !== t.id))}
-                        title="Dismiss"
-                    >
-                        <X size={14} strokeWidth={3} />
-                    </button>
-                </div>
-            ))}
-            <style>{`
+  return (
+    <div className="ai-toast-container">
+      {toasts.map((t) => (
+        <div key={t.id} className="brutalist-toast">
+          <div className="toast-icon">
+            {t.isError ? (
+              <X
+                size={16}
+                strokeWidth={3}
+                style={{ color: "var(--red-main)" }}
+              />
+            ) : (
+              <Sparkles
+                size={16}
+                strokeWidth={2.5}
+                style={{ color: "var(--color-mint)" }}
+              />
+            )}
+          </div>
+          <div className="toast-content">
+            <span className="toast-text">{t.message}</span>
+          </div>
+          <button
+            className="toast-close"
+            onClick={() =>
+              setToasts((prev) => prev.filter((item) => item.id !== t.id))
+            }
+            title="Dismiss"
+          >
+            <X size={14} strokeWidth={3} />
+          </button>
+        </div>
+      ))}
+      <style>{`
         .ai-toast-container {
           position: fixed;
           bottom: 32px;
@@ -135,6 +145,6 @@ export default function AIToast() {
           to { opacity: 1; transform: translateX(0); }
         }
       `}</style>
-        </div>
-    );
+    </div>
+  );
 }

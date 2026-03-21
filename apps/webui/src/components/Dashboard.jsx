@@ -18,8 +18,8 @@ import { UIcolor } from "../UIcolor";
 // [FIX #11] 优先使用 source 字段判断（后端已正确设置 source='web'）
 // 备用启发式判断：如果 source 不存在，则回退到字符串匹配
 const isWeb = (item) => {
-  if (item.source === 'web') return true;  // 最可靠：直接用 source
-  if (item.source === 'desktop' || item.source === 'offline') return false;
+  if (item.source === "web") return true; // 最可靠：直接用 source
+  if (item.source === "desktop" || item.source === "offline") return false;
   // 备用判断（历史导入数据可能没有 source）
   const name = item.process_name || "";
   if (item.path) return false;
@@ -69,7 +69,7 @@ const Dashboard = ({
           if (parsed.general?.moreDisplayCount) {
             setDisplayCount(parsed.general.moreDisplayCount);
           }
-        } catch (e) { }
+        } catch (e) {}
       }
     };
     loadLimit();
@@ -78,7 +78,8 @@ const Dashboard = ({
   // 2. 数据计算 (Memoized)
   const dateStr = useMemo(() => {
     if (!selectedDate) return "";
-    const d = selectedDate instanceof Date ? selectedDate : new Date(selectedDate);
+    const d =
+      selectedDate instanceof Date ? selectedDate : new Date(selectedDate);
     const offset = d.getTimezoneOffset() * 60000;
     return new Date(d.getTime() - offset).toISOString().split("T")[0];
   }, [selectedDate]);
@@ -108,29 +109,61 @@ const Dashboard = ({
 
   const sortedStats = useMemo(() => {
     if (!stats.stats || !Array.isArray(stats.stats)) return [];
-    return [...stats.stats].sort((a, b) => (b.total_duration || 0) - (a.total_duration || 0));
+    return [...stats.stats].sort(
+      (a, b) => (b.total_duration || 0) - (a.total_duration || 0),
+    );
   }, [stats.stats]);
 
   const processedTrend = useMemo(() => {
     if (!stats.trend) return [];
     const weekdaysEn = [t.monday, t.tue, t.wed, t.thu, t.fri, t.sat, t.sun];
     const weekdaysZh = [t.mon, t.tue, t.wed, t.thu, t.fri, t.sat, t.sun];
-    const monthsEn = [t.jan, t.feb, t.mar, t.apr, t.may, t.jun, t.jul, t.aug, t.sep, t.oct, t.nov, t.dec];
-    const monthsZh = [t.jan, t.feb, t.mar, t.apr, t.may, t.jun, t.jul, t.aug, t.sep, t.oct, t.nov, t.dec];
+    const monthsEn = [
+      t.jan,
+      t.feb,
+      t.mar,
+      t.apr,
+      t.may,
+      t.jun,
+      t.jul,
+      t.aug,
+      t.sep,
+      t.oct,
+      t.nov,
+      t.dec,
+    ];
+    const monthsZh = [
+      t.jan,
+      t.feb,
+      t.mar,
+      t.apr,
+      t.may,
+      t.jun,
+      t.jul,
+      t.aug,
+      t.sep,
+      t.oct,
+      t.nov,
+      t.dec,
+    ];
 
     return stats.trend.map((item) => {
       const newItem = { ...item };
       const label = newItem.label || "";
       if (timeRange === "week") {
         const zhWeekIdx = weekdaysZh.indexOf(label);
-        if (zhWeekIdx !== -1) newItem.label = lang === "zh" ? weekdaysZh[zhWeekIdx] : weekdaysEn[zhWeekIdx];
+        if (zhWeekIdx !== -1)
+          newItem.label =
+            lang === "zh" ? weekdaysZh[zhWeekIdx] : weekdaysEn[zhWeekIdx];
       } else if (timeRange === "month" && /^\d+$/.test(label)) {
-        newItem.label = lang === "zh" ? `${parseInt(label)}${t.dayUnit}` : label;
+        newItem.label =
+          lang === "zh" ? `${parseInt(label)}${t.dayUnit}` : label;
       } else if (timeRange === "year") {
         const zhMonthMatch = label.match(/^(\d{1,2})月$/);
         if (zhMonthMatch) {
           const monthNum = parseInt(zhMonthMatch[1]) - 1;
-          newItem.label = lang === "zh" ? monthsZh[monthNum] : monthsEn[monthNum];
+          newItem.label =
+            lang === "zh" ? monthsZh[monthNum] : monthsEn[monthNum];
         }
       }
       return newItem;
@@ -144,15 +177,20 @@ const Dashboard = ({
     const estimatedHeight = 35 + catCount * 42 + 20;
     let x = e.clientX;
     let y = e.clientY;
-    if (y + estimatedHeight > window.innerHeight) y = e.clientY - estimatedHeight;
+    if (y + estimatedHeight > window.innerHeight)
+      y = e.clientY - estimatedHeight;
     const estimatedWidth = 180;
-    if (x + estimatedWidth > window.innerWidth) x = window.innerWidth - estimatedWidth - 10;
+    if (x + estimatedWidth > window.innerWidth)
+      x = window.innerWidth - estimatedWidth - 10;
     setContextMenu({ x, y, processName });
   };
 
   // 4. 渲染
   return (
-    <div className="dashboard-grid" onClick={() => setContextMenu && setContextMenu(null)}>
+    <div
+      className="dashboard-grid"
+      onClick={() => setContextMenu && setContextMenu(null)}
+    >
       {/* 顶部导航与日期控制 */}
       <Header
         t={t}
@@ -228,28 +266,79 @@ const Dashboard = ({
             zIndex: 9999,
           }}
         >
-          <div style={{ fontWeight: 700, fontSize: "0.75rem", padding: "8px", opacity: 0.6 }}>
+          <div
+            style={{
+              fontWeight: 700,
+              fontSize: "0.75rem",
+              padding: "8px",
+              opacity: 0.6,
+            }}
+          >
             {t.setCategory}
           </div>
           <button
-            onClick={() => onSetCategory(contextMenu.processName, "Unclassified")}
+            onClick={() =>
+              onSetCategory(contextMenu.processName, "Unclassified")
+            }
             className="context-menu-item"
-            style={{ width: "100%", textAlign: "left", padding: "10px 12px", border: "none", background: "transparent", color: "inherit", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}
+            style={{
+              width: "100%",
+              textAlign: "left",
+              padding: "10px 12px",
+              border: "none",
+              background: "transparent",
+              color: "inherit",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              fontWeight: 700,
+            }}
           >
-            <div style={{ width: 12, height: 12, borderRadius: "50%", background: "var(--gray-4)", border: `2px solid ${UIcolor.基础色.纯黑}` }} />
+            <div
+              style={{
+                width: 12,
+                height: 12,
+                borderRadius: "50%",
+                background: "var(--gray-4)",
+                border: `2px solid ${UIcolor.基础色.纯黑}`,
+              }}
+            />
             {t.unclassified}
           </button>
-          {categories?.filter(cat => cat.id !== "Unclassified").map(cat => (
-            <button
-              key={cat.id}
-              onClick={() => onSetCategory(contextMenu.processName, cat.id)}
-              className="context-menu-item"
-              style={{ width: "100%", textAlign: "left", padding: "10px 12px", border: "none", background: "transparent", color: "inherit", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px", fontWeight: 700 }}
-            >
-              <div style={{ width: 12, height: 12, borderRadius: "50%", background: cat.color, border: `2px solid ${UIcolor.基础色.纯黑}` }} />
-              {cat.name}
-            </button>
-          ))}
+          {categories
+            ?.filter((cat) => cat.id !== "Unclassified")
+            .map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => onSetCategory(contextMenu.processName, cat.id)}
+                className="context-menu-item"
+                style={{
+                  width: "100%",
+                  textAlign: "left",
+                  padding: "10px 12px",
+                  border: "none",
+                  background: "transparent",
+                  color: "inherit",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  fontWeight: 700,
+                }}
+              >
+                <div
+                  style={{
+                    width: 12,
+                    height: 12,
+                    borderRadius: "50%",
+                    background: cat.color,
+                    border: `2px solid ${UIcolor.基础色.纯黑}`,
+                  }}
+                />
+                {cat.name}
+              </button>
+            ))}
         </div>
       )}
 

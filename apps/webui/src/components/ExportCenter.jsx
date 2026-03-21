@@ -141,7 +141,9 @@ const ExportCenter = ({ t }) => {
     try {
       const jsonStr = await invoke("export_template");
       // 触发文件下载
-      const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+      const blob = new Blob([jsonStr], {
+        type: "application/json;charset=utf-8",
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
@@ -401,19 +403,54 @@ const ExportCenter = ({ t }) => {
             className="brutalist-card"
             style={{ padding: "24px" }}
           >
-            <h3 style={{ fontSize: "1.1rem", fontWeight: 700, marginBottom: "8px" }}>
+            <h3
+              style={{
+                fontSize: "1.1rem",
+                fontWeight: 700,
+                marginBottom: "8px",
+              }}
+            >
               📦 分类模板
             </h3>
-            <p style={{ fontSize: "0.85rem", color: "var(--text-secondary)", marginBottom: "24px", lineHeight: 1.6 }}>
-              将当前的分类、分类规则、离线标签导出为 JSON 文件，可在重装后或分享给他人时导入恢复。
+            <p
+              style={{
+                fontSize: "0.85rem",
+                color: "var(--text-secondary)",
+                marginBottom: "24px",
+                lineHeight: 1.6,
+              }}
+            >
+              将当前的分类、分类规则、离线标签导出为 JSON
+              文件，可在重装后或分享给他人时导入恢复。
             </p>
 
             {/* 导出区域 */}
-            <div style={{ marginBottom: "24px", padding: "16px", border: "2px solid var(--border-color)", background: "var(--bg-main)" }}>
-              <div style={{ fontWeight: 700, marginBottom: "8px", display: "flex", alignItems: "center", gap: "6px" }}>
+            <div
+              style={{
+                marginBottom: "24px",
+                padding: "16px",
+                border: "2px solid var(--border-color)",
+                background: "var(--bg-main)",
+              }}
+            >
+              <div
+                style={{
+                  fontWeight: 700,
+                  marginBottom: "8px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
                 <Download size={16} /> 导出模板
               </div>
-              <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", marginBottom: "12px" }}>
+              <p
+                style={{
+                  fontSize: "0.82rem",
+                  color: "var(--text-secondary)",
+                  marginBottom: "12px",
+                }}
+              >
                 导出当前所有分类配置（不含历史记录数据）
               </p>
               <button
@@ -422,17 +459,44 @@ const ExportCenter = ({ t }) => {
                 disabled={templateLoading}
                 style={{ width: "100%", justifyContent: "center" }}
               >
-                {templateLoading ? "处理中..." : <><Download size={18} /> 导出 seedo_template.json</>}
+                {templateLoading ? (
+                  "处理中..."
+                ) : (
+                  <>
+                    <Download size={18} /> 导出 seedo_template.json
+                  </>
+                )}
               </button>
             </div>
 
             {/* 导入区域 */}
-            <div style={{ padding: "16px", border: "2px solid var(--border-color)", background: "var(--bg-main)" }}>
-              <div style={{ fontWeight: 700, marginBottom: "8px", display: "flex", alignItems: "center", gap: "6px" }}>
+            <div
+              style={{
+                padding: "16px",
+                border: "2px solid var(--border-color)",
+                background: "var(--bg-main)",
+              }}
+            >
+              <div
+                style={{
+                  fontWeight: 700,
+                  marginBottom: "8px",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
                 <Upload size={16} /> 导入模板
               </div>
-              <p style={{ fontSize: "0.82rem", color: "var(--text-secondary)", marginBottom: "12px" }}>
-                选择 <code>.json</code> 模板文件，同名分类将被覆盖，系统分类（未分类/离座）不受影响
+              <p
+                style={{
+                  fontSize: "0.82rem",
+                  color: "var(--text-secondary)",
+                  marginBottom: "12px",
+                }}
+              >
+                选择 <code>.json</code>{" "}
+                模板文件，同名分类将被覆盖，系统分类（未分类/离座）不受影响
               </p>
               <label
                 style={{

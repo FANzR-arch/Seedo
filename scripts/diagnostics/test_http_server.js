@@ -41,7 +41,7 @@ const req = http.request(options, (res) => {
     console.log("  - 点击扩展图标,查看状态");
   }
 
-  res.on("data", () => { });
+  res.on("data", () => {});
 });
 
 req.on("error", (e) => {

@@ -21,7 +21,11 @@ const toLocalDate = (input) => {
     }
     const parsed = new Date(input);
     if (!Number.isNaN(parsed.getTime())) {
-      return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+      return new Date(
+        parsed.getFullYear(),
+        parsed.getMonth(),
+        parsed.getDate(),
+      );
     }
   }
   return null;
@@ -35,8 +39,10 @@ const formatDateYMD = (date) => {
 };
 
 const redactSensitiveUrl = (url) =>
-  String(url || "")
-    .replace(/([?&](?:key|api_key|apikey)=)[^&]+/gi, "$1***REDACTED***");
+  String(url || "").replace(
+    /([?&](?:key|api_key|apikey)=)[^&]+/gi,
+    "$1***REDACTED***",
+  );
 
 const getReviewPeriodLabel = (timeRange, anchorDate) => {
   const anchor = toLocalDate(anchorDate) || toLocalDate(new Date());
@@ -93,7 +99,12 @@ const inferProvider = (provider, baseURL) => {
   if (provider) return provider;
   const lowered = String(baseURL || "").toLowerCase();
   if (lowered.includes("generativelanguage.googleapis.com")) return "gemini";
-  if (lowered.includes("volces") || lowered.includes("volcengine") || lowered.includes("ark.")) return "doubao";
+  if (
+    lowered.includes("volces") ||
+    lowered.includes("volcengine") ||
+    lowered.includes("ark.")
+  )
+    return "doubao";
   if (lowered.includes("deepseek")) return "deepseek";
   if (lowered.includes("openai")) return "openai";
   return "custom";
@@ -101,7 +112,8 @@ const inferProvider = (provider, baseURL) => {
 
 const normalizeAIConfig = (config = {}) => {
   const provider = inferProvider(config.provider, config.baseURL);
-  const defaults = DEFAULT_PROVIDER_CONFIG[provider] || DEFAULT_PROVIDER_CONFIG.custom;
+  const defaults =
+    DEFAULT_PROVIDER_CONFIG[provider] || DEFAULT_PROVIDER_CONFIG.custom;
   return {
     ...config,
     provider,
@@ -218,11 +230,22 @@ export const AIService = {
     } catch (e) {
       console.warn("Failed to get AI weights, using default weights", e);
       // Fallback: Default common sense weights
-      const positive = ["Work", "Development", "Learning", "Research", "Coding", "Focus"];
+      const positive = [
+        "Work",
+        "Development",
+        "Learning",
+        "Research",
+        "Coding",
+        "Focus",
+      ];
       const negative = ["Entertainment", "Social", "Games", "Video", "Fun"];
       availableCategories.forEach((cat) => {
-        if (positive.some((p) => cat.toLowerCase().includes(p.toLowerCase()))) weights[cat] = 1.0;
-        else if (negative.some((n) => cat.toLowerCase().includes(n.toLowerCase()))) weights[cat] = -0.5;
+        if (positive.some((p) => cat.toLowerCase().includes(p.toLowerCase())))
+          weights[cat] = 1.0;
+        else if (
+          negative.some((n) => cat.toLowerCase().includes(n.toLowerCase()))
+        )
+          weights[cat] = -0.5;
         else weights[cat] = 0.0;
       });
     }
@@ -245,7 +268,9 @@ export const AIService = {
     // Top 3 Apps + Top 1 Category
     const localKeywords = [
       ...(stats.stats || []).slice(0, 3).map((a) => a.process_name),
-      availableCategories.sort((a, b) => (stats.categories[b] || 0) - (stats.categories[a] || 0))[0],
+      availableCategories.sort(
+        (a, b) => (stats.categories[b] || 0) - (stats.categories[a] || 0),
+      )[0],
     ]
       .filter(Boolean)
       .join(", ");
@@ -287,16 +312,18 @@ ${dataContext}
    - what is partially supported / uncertain,
    - one practical next step that respects both digital and offline intentions.
 `;
-    const isDoubaoModel = provider === "doubao" || (baseURL || "").includes("volces");
+    const isDoubaoModel =
+      provider === "doubao" || (baseURL || "").includes("volces");
 
     try {
       let result;
 
       if (isDoubaoModel) {
         // Doubao branch: keep instructions simple and style-focused.
-        const doubaoSystemPrompt = lang === "zh"
-          ? `你是一位热情友好的时间管理教练和复盘搭档。请基于“用户意图输入 + 软件统计数据 + 离线活动线索”进行联合复盘：先肯定亮点并真诚夸奖，再给出温和、可执行的建议。禁止批评、指责、讽刺、打击式表达。`
-          : `You are a warm, enthusiastic, and friendly productivity coach. Build a joint review from intention input + software stats + offline clues: praise concrete positives first, then provide gentle and actionable guidance. Never use blame, harsh criticism, or sarcasm.`;
+        const doubaoSystemPrompt =
+          lang === "zh"
+            ? `你是一位热情友好的时间管理教练和复盘搭档。请基于“用户意图输入 + 软件统计数据 + 离线活动线索”进行联合复盘：先肯定亮点并真诚夸奖，再给出温和、可执行的建议。禁止批评、指责、讽刺、打击式表达。`
+            : `You are a warm, enthusiastic, and friendly productivity coach. Build a joint review from intention input + software stats + offline clues: praise concrete positives first, then provide gentle and actionable guidance. Never use blame, harsh criticism, or sarcasm.`;
 
         const doubaoUserPrompt = [
           `复盘区间：${reviewPeriodLabel}`,
@@ -325,11 +352,18 @@ ${dataContext}
           ``,
           `提到应用名请使用反引号包裹（如 \`VS Code\`）。只输出 Markdown，不要输出其它格式。`,
         ].join("\n");
-        const markdownContent = await AIService.executeRequest(doubaoSystemPrompt, doubaoUserPrompt, normalizedConfig, false, 1);
+        const markdownContent = await AIService.executeRequest(
+          doubaoSystemPrompt,
+          doubaoUserPrompt,
+          normalizedConfig,
+          false,
+          1,
+        );
         // markdownContent should be a plain string
-        const textContent = typeof markdownContent === "object"
-          ? (markdownContent.content || JSON.stringify(markdownContent))
-          : String(markdownContent || "");
+        const textContent =
+          typeof markdownContent === "object"
+            ? markdownContent.content || JSON.stringify(markdownContent)
+            : String(markdownContent || "");
         result = {
           score: localScore,
           keywords: localKeywords,
@@ -337,7 +371,13 @@ ${dataContext}
         };
       } else {
         // 鏍囧噯 JSON 妯″紡锛圙PT-4, Gemini 绛夛級
-        result = await AIService.executeRequest(systemPrompt, userPrompt, normalizedConfig, true, 1);
+        result = await AIService.executeRequest(
+          systemPrompt,
+          userPrompt,
+          normalizedConfig,
+          true,
+          1,
+        );
       }
 
       return {
@@ -346,7 +386,10 @@ ${dataContext}
         keywords: localKeywords, // Always enforce local keywords
       };
     } catch (e) {
-      console.error("[AI Service] Generation Failed, using Safe Mode Fallback", e);
+      console.error(
+        "[AI Service] Generation Failed, using Safe Mode Fallback",
+        e,
+      );
 
       // [Reliability] 2. Safe Mode Fallback (Local Generation)
       // If AI fails, we generate a template-based summary so user tokens aren't wasted and flow isn't broken.
@@ -354,18 +397,24 @@ ${dataContext}
       const templates = [
         {
           title: "Warm Check-in",
-          intro: "AI is temporarily unavailable, but your effort and focus were still captured.",
-          suggestion: "Pick one tiny improvement for tomorrow and keep momentum steady.",
+          intro:
+            "AI is temporarily unavailable, but your effort and focus were still captured.",
+          suggestion:
+            "Pick one tiny improvement for tomorrow and keep momentum steady.",
         },
         {
           title: "Reliable Snapshot",
-          intro: "The cloud response failed for now, so here is a local summary to keep your review flow unblocked.",
-          suggestion: "You are doing better than you think. Keep one concrete next action simple and realistic.",
+          intro:
+            "The cloud response failed for now, so here is a local summary to keep your review flow unblocked.",
+          suggestion:
+            "You are doing better than you think. Keep one concrete next action simple and realistic.",
         },
         {
           title: "Quick Reflection",
-          intro: "No AI response this time, but your data is safe and useful for reflection right now.",
-          suggestion: "Review your top activity, keep what worked, and gently refine one thing tomorrow.",
+          intro:
+            "No AI response this time, but your data is safe and useful for reflection right now.",
+          suggestion:
+            "Review your top activity, keep what worked, and gently refine one thing tomorrow.",
         },
       ];
 
@@ -388,10 +437,10 @@ ${dataContext}
 #### What Went Well
 - You still showed up and kept tracking.
 - Main activity areas: ${dataContext
-          .split("\n")
-          .slice(0, 3)
-          .map((l) => l.replace("- ", ""))
-          .join(", ")} ...
+        .split("\n")
+        .slice(0, 3)
+        .map((l) => l.replace("- ", ""))
+        .join(", ")} ...
 
 #### Gentle Next Step
 ${tpl.suggestion}
@@ -401,7 +450,7 @@ ${tpl.suggestion}
       return {
         score: localScore,
         keywords: localKeywords,
-        content: safeContent.trim()
+        content: safeContent.trim(),
       };
     }
   },
@@ -416,7 +465,12 @@ ${tpl.suggestion}
 
     // Use a very low temperature for strict JSON
     const modifiedConfig = { ...normalizedConfig, temperature: 0.1 };
-    return AIService.executeRequest(systemPrompt, userPrompt, modifiedConfig, true);
+    return AIService.executeRequest(
+      systemPrompt,
+      userPrompt,
+      modifiedConfig,
+      true,
+    );
   },
 
   /**
@@ -461,7 +515,13 @@ ${tpl.suggestion}
   /**
    * Internal Helper to Execute LLM Request (Reusable)
    */
-  executeRequest: async (systemPrompt, userPrompt, config, jsonMode = true, retryCount = 0) => {
+  executeRequest: async (
+    systemPrompt,
+    userPrompt,
+    config,
+    jsonMode = true,
+    retryCount = 0,
+  ) => {
     const normalizedConfig = normalizeAIConfig(config);
     const {
       apiKey,
@@ -478,10 +538,13 @@ ${tpl.suggestion}
       throw new Error("Custom provider requires API Endpoint (Base URL).");
     }
     if (!model) {
-      throw new Error("Model is missing. Please configure Model ID in Settings.");
+      throw new Error(
+        "Model is missing. Please configure Model ID in Settings.",
+      );
     }
 
-    const resolvedTemperature = typeof temperature === "number" ? temperature : 0.5;
+    const resolvedTemperature =
+      typeof temperature === "number" ? temperature : 0.5;
 
     console.log(`[AI Service] Executing request model: ${model} (${provider})`);
 
@@ -520,19 +583,21 @@ ${tpl.suggestion}
         // Native Gemini Payload Structure
         // Docs: https://ai.google.dev/api/rest/v1beta/models/generateContent
         payload = {
-          contents: [{
-            role: "user",
-            parts: [{ text: userPrompt }] // Gemini doesn't strictly separate system prompt in contents list like OpenAI, but supports system_instruction
-          }],
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: userPrompt }], // Gemini doesn't strictly separate system prompt in contents list like OpenAI, but supports system_instruction
+            },
+          ],
           // Enable Google Search Grounding
           tools: [{ google_search_retrieval: {} }],
           system_instruction: {
-            parts: [{ text: systemPrompt }]
+            parts: [{ text: systemPrompt }],
           },
           generationConfig: {
             temperature: resolvedTemperature,
-            response_mime_type: jsonMode ? "application/json" : "text/plain"
-          }
+            response_mime_type: jsonMode ? "application/json" : "text/plain",
+          },
         };
       } else {
         payload.messages = [
@@ -578,7 +643,11 @@ ${tpl.suggestion}
         if (debugHeaders.Authorization) {
           debugHeaders.Authorization = "Bearer ***REDACTED***";
         }
-        console.log("[AI Proxy Debug] Payload:", { url: redactedTargetUrl, method: fetchOptions.method || "POST", headers: debugHeaders });
+        console.log("[AI Proxy Debug] Payload:", {
+          url: redactedTargetUrl,
+          method: fetchOptions.method || "POST",
+          headers: debugHeaders,
+        });
         if (window.__TAURI__?.core?.invoke) {
           rawResponseText = await window.__TAURI__.core.invoke("ai_proxy", {
             url: targetUrl,
@@ -594,8 +663,9 @@ ${tpl.suggestion}
             let errorMsg = `API Error: ${response.status} ${response.statusText}`;
             try {
               const errorJson = JSON.parse(rawResponseText);
-              errorMsg = errorJson.error?.message || errorJson.message || errorMsg;
-            } catch (e) { }
+              errorMsg =
+                errorJson.error?.message || errorJson.message || errorMsg;
+            } catch (e) {}
             throw new Error(`${errorMsg} (Target: ${redactedTargetUrl})`);
           }
         }
@@ -604,7 +674,9 @@ ${tpl.suggestion}
         let errorMsg = err?.message || String(err);
 
         // Parse the inner error response if it's Volcengine/OpenAI format but came as HTTP string
-        const httpErrorMatch = String(errorMsg).match(/^HTTP\s+\d+\s*:\s*([\s\S]+)$/);
+        const httpErrorMatch = String(errorMsg).match(
+          /^HTTP\s+\d+\s*:\s*([\s\S]+)$/,
+        );
         if (httpErrorMatch) {
           const bodyText = httpErrorMatch[1].trim();
           try {
@@ -617,7 +689,9 @@ ${tpl.suggestion}
           }
         }
 
-        throw new Error(`${errorMsg} (Target: ${redactSensitiveUrl(targetUrl)})`);
+        throw new Error(
+          `${errorMsg} (Target: ${redactSensitiveUrl(targetUrl)})`,
+        );
       }
 
       const data = JSON.parse(rawResponseText);
@@ -670,7 +744,10 @@ ${tpl.suggestion}
         try {
           return parseOrSanitize(cleanedContent);
         } catch (e) {
-          console.warn("[AI Service] JSON Parse Error - attempting rescue reformat", cleanedContent.substring(0, 100));
+          console.warn(
+            "[AI Service] JSON Parse Error - attempting rescue reformat",
+            cleanedContent.substring(0, 100),
+          );
 
           // [Rescue Pass] If AI returned plain text (e.g. from web search), ask it once more
           // to reformat the content into the required JSON structure.
@@ -680,35 +757,56 @@ ${tpl.suggestion}
 If score is missing, use 50. If keywords are missing, use an empty string.`;
             const rescueUserPrompt = `Convert the following text into strict JSON:\n\n${cleanedContent.substring(0, 2000)}`;
             try {
-              const rescued = await AIService.executeRequest(rescueSystemPrompt, rescueUserPrompt, normalizedConfig, true, 0);
+              const rescued = await AIService.executeRequest(
+                rescueSystemPrompt,
+                rescueUserPrompt,
+                normalizedConfig,
+                true,
+                0,
+              );
               console.log("[AI Service] Rescue reformat succeeded.");
               return rescued;
             } catch (rescueErr) {
-              console.warn("[AI Service] Rescue reformat also failed:", rescueErr.message);
+              console.warn(
+                "[AI Service] Rescue reformat also failed:",
+                rescueErr.message,
+              );
             }
           }
 
-          throw new Error("Invalid JSON from AI. Raw content: " + cleanedContent.substring(0, 80) + "...");
+          throw new Error(
+            "Invalid JSON from AI. Raw content: " +
+              cleanedContent.substring(0, 80) +
+              "...",
+          );
         }
       }
 
       return resultContent;
-
     } catch (e) {
       if (retryCount > 0) {
-        console.warn(`[AI Service] Error encountered, retrying... (${retryCount} left)`, e);
-        return AIService.executeRequest(systemPrompt, userPrompt, normalizedConfig, jsonMode, retryCount - 1);
+        console.warn(
+          `[AI Service] Error encountered, retrying... (${retryCount} left)`,
+          e,
+        );
+        return AIService.executeRequest(
+          systemPrompt,
+          userPrompt,
+          normalizedConfig,
+          jsonMode,
+          retryCount - 1,
+        );
       }
 
       // [Enhanced Error Reporting for 'Failed to fetch']
       if (e.message && e.message.includes("Failed to fetch")) {
         // Re-throw with more user-friendly context
-        throw new Error(`Network Connection Failed. Please check: 1. Internet connection. 2. Proxy settings. 3. Valid API Endpoint URL. (Target: ${normalizedConfig.baseURL})`);
+        throw new Error(
+          `Network Connection Failed. Please check: 1. Internet connection. 2. Proxy settings. 3. Valid API Endpoint URL. (Target: ${normalizedConfig.baseURL})`,
+        );
       }
 
       throw e;
     }
   },
 };
-
-

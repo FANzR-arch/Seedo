@@ -8,43 +8,47 @@ let tasks = {}; // { 'YYYY-MM-DD': 'loading' | 'success' | 'error:msg' }
 let listeners = new Set();
 
 export const aiStore = {
-    subscribe(listener) {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
-    },
+  subscribe(listener) {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
 
-    getSnapshot() {
-        return tasks;
-    },
+  getSnapshot() {
+    return tasks;
+  },
 
-    // Commands
-    setLoading(key) {
-        tasks = { ...tasks, [key]: "loading" };
-        listeners.forEach(l => l());
-    },
+  // Commands
+  setLoading(key) {
+    tasks = { ...tasks, [key]: "loading" };
+    listeners.forEach((l) => l());
+  },
 
-    setSuccess(key) {
-        tasks = { ...tasks, [key]: "success" };
-        listeners.forEach(l => l());
-        // Also dispatch a global event for Toast notifications
-        window.dispatchEvent(new CustomEvent("ai_generation_complete", { detail: { key } }));
+  setSuccess(key) {
+    tasks = { ...tasks, [key]: "success" };
+    listeners.forEach((l) => l());
+    // Also dispatch a global event for Toast notifications
+    window.dispatchEvent(
+      new CustomEvent("ai_generation_complete", { detail: { key } }),
+    );
 
-        // Auto clear success status after 5 seconds so it doesn't pollute ongoing state
-        setTimeout(() => {
-            aiStore.clearStatus(key);
-        }, 5000);
-    },
+    // Auto clear success status after 5 seconds so it doesn't pollute ongoing state
+    setTimeout(() => {
+      aiStore.clearStatus(key);
+    }, 5000);
+  },
 
-    setError(key, msg) {
-        tasks = { ...tasks, [key]: `error:${msg}` };
-        listeners.forEach(l => l());
-        window.dispatchEvent(new CustomEvent("ai_generation_error", { detail: { key, error: msg } }));
-    },
+  setError(key, msg) {
+    tasks = { ...tasks, [key]: `error:${msg}` };
+    listeners.forEach((l) => l());
+    window.dispatchEvent(
+      new CustomEvent("ai_generation_error", { detail: { key, error: msg } }),
+    );
+  },
 
-    clearStatus(key) {
-        const newTasks = { ...tasks };
-        delete newTasks[key];
-        tasks = newTasks;
-        listeners.forEach(l => l());
-    }
+  clearStatus(key) {
+    const newTasks = { ...tasks };
+    delete newTasks[key];
+    tasks = newTasks;
+    listeners.forEach((l) => l());
+  },
 };

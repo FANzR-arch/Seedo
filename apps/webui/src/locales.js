@@ -271,9 +271,11 @@ export const translations = {
     tipProvider: "Doubao (Recommended)",
     tipDoubao: "Fast & stable in China. Supports real-time search.",
     tipDeepseek: "DeepSeek",
-    tipDeepseekDesc: "High performance-price ratio, excellent code/logic analysis.",
+    tipDeepseekDesc:
+      "High performance-price ratio, excellent code/logic analysis.",
     tipCustom: "Other",
-    tipCustomDesc: "Compatible with OpenAI format endpoints (Claude, GPT, etc.)",
+    tipCustomDesc:
+      "Compatible with OpenAI format endpoints (Claude, GPT, etc.)",
 
     // History Review
     history: "History",
@@ -291,7 +293,8 @@ export const translations = {
     communityHelp: "Found a bug? Have an idea? Scan and join the group!",
     xhsName: "Formula Studio",
     xhsId: "Xiaohongshu: 537514547",
-    xhsBio: "Architecture -> AI Product (Practice Log)\nWelcome to connect~\nAI Assisted Dev: From 0 to MVP...",
+    xhsBio:
+      "Architecture -> AI Product (Practice Log)\nWelcome to connect~\nAI Assisted Dev: From 0 to MVP...",
     xhsScan: "Scan QR code\nFind me on Xiaohongshu",
     gotIt: "Got it",
   },
@@ -580,7 +583,8 @@ export const translations = {
     // Community Modal
     communityTitle: "欢迎进入共创群",
     communityDesc: "Seedo 由独立开发者用爱发电。",
-    communityHelp: "遇到 Bug 闪退？或者想许愿新功能？\n扫码进群加粉，直接提需求！",
+    communityHelp:
+      "遇到 Bug 闪退？或者想许愿新功能？\n扫码进群加粉，直接提需求！",
     xhsName: "Formula Studio",
     xhsId: "小红书号：537514547",
     xhsBio: "建筑→AI产品（实践记录）\n欢迎交流～\nAI辅助开发：从0到MVP...",

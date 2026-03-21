@@ -56,7 +56,10 @@ export const tauriAPI = {
   getStatsByRange: async (range, anchorDate) => {
     try {
       // [FIX #1] 传递 anchorDate 给后端，支持历史周/月/年查询
-      const result = await invoke("get_stats_by_range", { range, anchorDate: anchorDate || null });
+      const result = await invoke("get_stats_by_range", {
+        range,
+        anchorDate: anchorDate || null,
+      });
       console.log("[Tauri] get_stats_by_range result:", result);
       return result;
     } catch (err) {
@@ -101,7 +104,10 @@ export const tauriAPI = {
 
   saveSettings: async (key, value) => {
     try {
-      const result = await invoke("save_settings", { key, value: typeof value === 'string' ? value : JSON.stringify(value) });
+      const result = await invoke("save_settings", {
+        key,
+        value: typeof value === "string" ? value : JSON.stringify(value),
+      });
       return result;
     } catch (e) {
       console.error("[tauriAPI] saveSettings error:", e);
@@ -291,7 +297,10 @@ export const tauriAPI = {
 
   getActivitiesByRange: async (startTs, endTs) => {
     try {
-      const result = await invoke("get_activities_by_range", { startTs, endTs });
+      const result = await invoke("get_activities_by_range", {
+        startTs,
+        endTs,
+      });
       console.log(
         "[Tauri] get_activities_by_range result count:",
         result?.length || 0,
@@ -441,7 +450,9 @@ export const tauriAPI = {
 
   deleteOfflineActivity: async (id) => {
     try {
-      const result = await invoke("delete_offline_activity", { id: Number(id) });
+      const result = await invoke("delete_offline_activity", {
+        id: Number(id),
+      });
       return result;
     } catch (e) {
       console.error(e);
@@ -523,20 +534,20 @@ export const tauriAPI = {
   exportData: async (format) => {
     try {
       // Use standard export_data command
-      const date = new Date().toISOString().split('T')[0];
+      const date = new Date().toISOString().split("T")[0];
       const result = await invoke("export_data", {
         startTs: 0, // Export all for legacy
         endTs: Date.now(),
         level: "event",
-        format: format === 'xlsx' ? 'csv' : format,
-        redact: false
+        format: format === "xlsx" ? "csv" : format,
+        redact: false,
       });
 
       const blob = new Blob([result], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `seedo_legacy_export.${format === 'xlsx' ? 'csv' : format}`;
+      a.download = `seedo_legacy_export.${format === "xlsx" ? "csv" : format}`;
       a.click();
       URL.revokeObjectURL(url);
       return true;

@@ -87,7 +87,12 @@ function HistoryPage({ t, lang, categories }) {
                     {isCurrentMonth && (
                       <div className="indicators">
                         {stats?.has_summary ? (
-                          <Sprout size={14} color={UIcolor.基础色.纯黑} fill="var(--color-mint)" strokeWidth={2.5} />
+                          <Sprout
+                            size={14}
+                            color={UIcolor.基础色.纯黑}
+                            fill="var(--color-mint)"
+                            strokeWidth={2.5}
+                          />
                         ) : stats?.has_activity ? (
                           <div className="dot activity"></div>
                         ) : null}
@@ -103,7 +108,13 @@ function HistoryPage({ t, lang, categories }) {
                 {t.activityData || "Activity"}
               </div>
               <div className="legend-bit">
-                <Sprout size={14} color={UIcolor.基础色.纯黑} fill="var(--color-mint)" strokeWidth={2.5} /> {t.review || "Review"}
+                <Sprout
+                  size={14}
+                  color={UIcolor.基础色.纯黑}
+                  fill="var(--color-mint)"
+                  strokeWidth={2.5}
+                />{" "}
+                {t.review || "Review"}
               </div>
             </div>
           </div>
@@ -170,7 +181,9 @@ function HistoryPage({ t, lang, categories }) {
               {/* [FIX #4] Share 按钮暂时显示"功能开发中"，避免点击无反应 */}
               <button
                 className="brutalist-btn share-action-btn"
-                onClick={() => alert(t.featureComingSoon || "功能开发中，敬请期待 🌱")}
+                onClick={() =>
+                  alert(t.featureComingSoon || "功能开发中，敬请期待 🌱")
+                }
                 title={t.shareImage}
               >
                 <Share2 size={16} /> <span>{t.shareImage}</span>

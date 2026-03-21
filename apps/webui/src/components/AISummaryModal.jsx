@@ -44,7 +44,10 @@ export default function AISummaryModal({
   // Fallback if t is missing for some reason
   const text = t || {};
 
-  const globalTasks = useSyncExternalStore(aiStore.subscribe, aiStore.getSnapshot);
+  const globalTasks = useSyncExternalStore(
+    aiStore.subscribe,
+    aiStore.getSnapshot,
+  );
   const globalStatus = globalTasks[date];
 
   useEffect(() => {
@@ -132,7 +135,9 @@ export default function AISummaryModal({
         parsedData.keywords,
       );
       if (!savedSummary) {
-        throw new Error(text?.saveFailed || "Summary generated but failed to save.");
+        throw new Error(
+          text?.saveFailed || "Summary generated but failed to save.",
+        );
       }
 
       if (onSummarySaved) onSummarySaved();
@@ -142,8 +147,8 @@ export default function AISummaryModal({
       aiStore.setError(
         date,
         err.message ||
-        text.networkError ||
-        "Generation failed, check network/config"
+          text.networkError ||
+          "Generation failed, check network/config",
       );
     }
   };
@@ -514,7 +519,9 @@ export default function AISummaryModal({
                     height: "100%",
                   }}
                 >
-                  <SeedGrowthLoader text={text.analyzing || "正在解析数据..."} />
+                  <SeedGrowthLoader
+                    text={text.analyzing || "正在解析数据..."}
+                  />
                 </div>
               )}
 

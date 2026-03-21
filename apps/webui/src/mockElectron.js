@@ -205,9 +205,9 @@ export const setupMockElectron = async () => {
     setAutoStart: async () => true,
 
     // Window Controls
-    minimize: () => { },
-    maximize: () => { },
-    close: () => { },
+    minimize: () => {},
+    maximize: () => {},
+    close: () => {},
 
     // Events
     onDataUpdate: (cb) => {
@@ -215,7 +215,7 @@ export const setupMockElectron = async () => {
       setInterval(() => {
         cb({ ...MOCK_DATA, total: MOCK_DATA.total + 60 });
       }, 5000);
-      return () => { };
+      return () => {};
     },
     getAppIcon: async () => null, // Return null to trigger fallback
   };

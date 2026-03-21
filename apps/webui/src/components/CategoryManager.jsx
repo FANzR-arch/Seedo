@@ -159,7 +159,7 @@ const CategoryManager = ({ t, onUpdate }) => {
       try {
         const c = JSON.parse(rule.match_criteria);
         kw = c.keyword || c.process_name || "";
-      } catch (e) { }
+      } catch (e) {}
       if (!newKeywords.includes(kw)) {
         await tauriAPI.deleteRule(rule.id);
       }
@@ -234,7 +234,11 @@ const CategoryManager = ({ t, onUpdate }) => {
       );
     }
 
-    return <span style={{ fontSize: size, lineHeight: 1 }}>{cat.iconValue || "📦"}</span>;
+    return (
+      <span style={{ fontSize: size, lineHeight: 1 }}>
+        {cat.iconValue || "📦"}
+      </span>
+    );
   };
 
   return (
@@ -324,27 +328,27 @@ const CategoryManager = ({ t, onUpdate }) => {
               {!["Offline", "offline", "Unclassified", "unclassified"].includes(
                 cat.id,
               ) && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteCategory(cat.id);
-                    }}
-                    style={{
-                      width: 32,
-                      height: 32,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      background: "var(--bg-secondary)",
-                      border: `1px solid ${UIcolor.基础色.纯黑}`,
-                      cursor: "pointer",
-                      color: "#E64A2E",
-                      flexShrink: 0,
-                    }}
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                )}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    deleteCategory(cat.id);
+                  }}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    background: "var(--bg-secondary)",
+                    border: `1px solid ${UIcolor.基础色.纯黑}`,
+                    cursor: "pointer",
+                    color: "#E64A2E",
+                    flexShrink: 0,
+                  }}
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
             </div>
           );
         })}
@@ -586,7 +590,11 @@ const CategoryManager = ({ t, onUpdate }) => {
           {/* Keywords Section */}
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <div
-              style={{ fontWeight: 800, fontSize: "0.9rem", color: "var(--text-main)" }}
+              style={{
+                fontWeight: 800,
+                fontSize: "0.9rem",
+                color: "var(--text-main)",
+              }}
             >
               匹配关键词 (进程名)
             </div>

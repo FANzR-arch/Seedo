@@ -14,36 +14,36 @@ const PROVIDERS = {
     baseURL: "https://ark.cn-beijing.volces.com/api/v3",
     defaultModel: "doubao-seed-1-6-251015",
     placeholder: "doubao-seed-1-6-251015",
-    desc: "推荐国内用户。速度快，支持联网搜索。"
+    desc: "推荐国内用户。速度快，支持联网搜索。",
   },
   openai: {
     name: "OpenAI (官方)",
     baseURL: "https://api.openai.com/v1",
     defaultModel: "gpt-4o-mini",
     placeholder: "gpt-4o-mini",
-    desc: "标准 API 格式。需要科学上网。"
+    desc: "标准 API 格式。需要科学上网。",
   },
   gemini: {
     name: "Google Gemini (Native)",
     baseURL: "https://generativelanguage.googleapis.com",
     defaultModel: "gemini-2.0-flash",
     placeholder: "gemini-2.0-flash",
-    desc: "Google 原生 API 模式 (无需配置 Base URL，只需 Key)"
+    desc: "Google 原生 API 模式 (无需配置 Base URL，只需 Key)",
   },
   deepseek: {
     name: "DeepSeek (深度求索)",
     baseURL: "https://api.deepseek.com",
     defaultModel: "deepseek-chat",
     placeholder: "deepseek-chat",
-    desc: "国产之光。性价比极高，推理能力强。"
+    desc: "国产之光。性价比极高，推理能力强。",
   },
   custom: {
     name: "Custom (自定义)",
     baseURL: "",
     defaultModel: "",
     placeholder: "model-id",
-    desc: "兼容所有 OpenAI 格式的 API (如 OneAPI, Claude 等)。"
-  }
+    desc: "兼容所有 OpenAI 格式的 API (如 OneAPI, Claude 等)。",
+  },
 };
 
 const applyProviderDefaults = (rawConfig = {}) => {
@@ -80,7 +80,7 @@ const AISettings = ({ t, tauriAPI }) => {
           try {
             const parsed = JSON.parse(local);
             setConfig(applyProviderDefaults(parsed));
-          } catch (e) { }
+          } catch (e) {}
         }
       }
     };
@@ -116,7 +116,9 @@ const AISettings = ({ t, tauriAPI }) => {
     }
     if (cfg.provider === "custom") {
       if (!cfg.baseURL) {
-        return t?.aiEndpointRequired || "Please enter API Endpoint before saving.";
+        return (
+          t?.aiEndpointRequired || "Please enter API Endpoint before saving."
+        );
       }
       if (!cfg.model) {
         return t?.aiModelRequired || "Please enter Model ID before saving.";
@@ -126,7 +128,8 @@ const AISettings = ({ t, tauriAPI }) => {
   };
 
   const handleSave = async () => {
-    const providerConf = PROVIDERS[config.provider || "custom"] || PROVIDERS.custom;
+    const providerConf =
+      PROVIDERS[config.provider || "custom"] || PROVIDERS.custom;
     const normalizedConfig = applyProviderDefaults({
       ...config,
       apiKey: (config.apiKey || "").trim(),
@@ -141,7 +144,10 @@ const AISettings = ({ t, tauriAPI }) => {
     }
 
     try {
-      await tauriAPI.saveSettings("ai_config", JSON.stringify(normalizedConfig));
+      await tauriAPI.saveSettings(
+        "ai_config",
+        JSON.stringify(normalizedConfig),
+      );
       setConfig(normalizedConfig);
       setSaveError("");
       setSaved(true);
@@ -153,18 +159,43 @@ const AISettings = ({ t, tauriAPI }) => {
   };
 
   return (
-    <div className="settings-panel" style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%" }}>
+    <div
+      className="settings-panel"
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        width: "100%",
+      }}
+    >
       <div style={{ width: "100%", maxWidth: "600px" }}>
-        <h2 className="settings-title" style={{ justifyContent: "center", marginBottom: "32px", width: "100%" }}>
+        <h2
+          className="settings-title"
+          style={{
+            justifyContent: "center",
+            marginBottom: "32px",
+            width: "100%",
+          }}
+        >
           <Sparkles size={24} color={UIcolor.基础色.纯黑} strokeWidth={2.5} />
           {t?.aiSettingsTitle || "AI Intelligence"}
         </h2>
 
-        <div className="settings-section" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-
+        <div
+          className="settings-section"
+          style={{ display: "flex", flexDirection: "column", gap: "20px" }}
+        >
           {/* Provider Selector */}
           <div className="form-group">
-            <label style={{ display: "block", marginBottom: "8px", fontSize: "0.85rem", fontWeight: 800, color: "var(--text-main)" }}>
+            <label
+              style={{
+                display: "block",
+                marginBottom: "8px",
+                fontSize: "0.85rem",
+                fontWeight: 800,
+                color: "var(--text-main)",
+              }}
+            >
               {t?.aiProvider || "AI Service Provider"}
             </label>
             <div style={{ position: "relative" }}>
@@ -191,14 +222,28 @@ const AISettings = ({ t, tauriAPI }) => {
                 ))}
               </select>
             </div>
-            <p style={{ marginTop: "6px", fontSize: "0.8rem", color: "var(--text-dim)" }}>
+            <p
+              style={{
+                marginTop: "6px",
+                fontSize: "0.8rem",
+                color: "var(--text-dim)",
+              }}
+            >
               {PROVIDERS[config.provider || "custom"]?.desc}
             </p>
           </div>
 
           {/* API Endpoint */}
           <div className="form-group">
-            <label style={{ display: "block", marginBottom: "8px", fontSize: "0.85rem", fontWeight: 800, color: "var(--text-main)" }}>
+            <label
+              style={{
+                display: "block",
+                marginBottom: "8px",
+                fontSize: "0.85rem",
+                fontWeight: 800,
+                color: "var(--text-main)",
+              }}
+            >
               {t?.aiEndpointLabel || "API Endpoint (Base URL)"}
             </label>
             <input
@@ -213,14 +258,22 @@ const AISettings = ({ t, tauriAPI }) => {
                 backgroundColor: "var(--bg-secondary)",
                 color: "var(--text-main)",
                 fontSize: "0.95rem",
-                fontFamily: "monospace"
+                fontFamily: "monospace",
               }}
             />
           </div>
 
           {/* API Key */}
           <div className="form-group">
-            <label style={{ display: "block", marginBottom: "8px", fontSize: "0.85rem", fontWeight: 800, color: "var(--text-main)" }}>
+            <label
+              style={{
+                display: "block",
+                marginBottom: "8px",
+                fontSize: "0.85rem",
+                fontWeight: 800,
+                color: "var(--text-main)",
+              }}
+            >
               {t?.aiKeyCustom || "API Key"}
             </label>
             <input
@@ -235,24 +288,42 @@ const AISettings = ({ t, tauriAPI }) => {
                 backgroundColor: "var(--bg-secondary)",
                 color: "var(--text-main)",
                 fontSize: "0.95rem",
-                fontFamily: "monospace"
+                fontFamily: "monospace",
               }}
             />
-            <p style={{ marginTop: "6px", fontSize: "0.8rem", color: "var(--text-dim)" }}>
-              {t?.aiSimpleSetupTip || "只需选择 Provider + 填写 Key。Base URL 和 Model 会自动使用推荐值。"}
+            <p
+              style={{
+                marginTop: "6px",
+                fontSize: "0.8rem",
+                color: "var(--text-dim)",
+              }}
+            >
+              {t?.aiSimpleSetupTip ||
+                "只需选择 Provider + 填写 Key。Base URL 和 Model 会自动使用推荐值。"}
             </p>
           </div>
 
           {/* Model Name */}
           <div className="form-group">
-            <label style={{ display: "block", marginBottom: "8px", fontSize: "0.85rem", fontWeight: 800, color: "var(--text-main)" }}>
+            <label
+              style={{
+                display: "block",
+                marginBottom: "8px",
+                fontSize: "0.85rem",
+                fontWeight: 800,
+                color: "var(--text-main)",
+              }}
+            >
               {t?.aiModelCustom || "Model Name / ID"}
             </label>
             <input
               type="text"
               value={config.model}
               onChange={(e) => handleChange("model", e.target.value)}
-              placeholder={PROVIDERS[config.provider || "custom"]?.placeholder || "model-id"}
+              placeholder={
+                PROVIDERS[config.provider || "custom"]?.placeholder ||
+                "model-id"
+              }
               style={{
                 width: "100%",
                 padding: "12px",
@@ -260,12 +331,18 @@ const AISettings = ({ t, tauriAPI }) => {
                 backgroundColor: "var(--bg-secondary)",
                 color: "var(--text-main)",
                 fontSize: "0.95rem",
-                fontFamily: "monospace"
+                fontFamily: "monospace",
               }}
             />
           </div>
 
-          <div style={{ marginTop: "12px", display: "flex", justifyContent: "center" }}>
+          <div
+            style={{
+              marginTop: "12px",
+              display: "flex",
+              justifyContent: "center",
+            }}
+          >
             <button
               onClick={handleSave}
               style={{
@@ -289,27 +366,54 @@ const AISettings = ({ t, tauriAPI }) => {
             </button>
           </div>
           {saveError && (
-            <p style={{ margin: "10px 0 0 0", color: "var(--red-main)", fontSize: "0.85rem", fontWeight: 700 }}>
+            <p
+              style={{
+                margin: "10px 0 0 0",
+                color: "var(--red-main)",
+                fontSize: "0.85rem",
+                fontWeight: 700,
+              }}
+            >
               {saveError}
             </p>
           )}
 
           {/* Footer Tips */}
-          <div style={{
-            marginTop: "40px",
-            padding: "20px",
-            backgroundColor: "var(--bg-secondary)",
-            border: "2px solid var(--border-color)",
-            fontSize: "0.85rem",
-            lineHeight: "1.6",
-            color: "var(--text-dim)"
-          }}>
-            <p style={{ margin: "0 0 10px 0", fontWeight: 800, color: "var(--text-main)" }}>💡 {t?.aiTipsTitle || "Tips & Recommendations"}:</p>
+          <div
+            style={{
+              marginTop: "40px",
+              padding: "20px",
+              backgroundColor: "var(--bg-secondary)",
+              border: "2px solid var(--border-color)",
+              fontSize: "0.85rem",
+              lineHeight: "1.6",
+              color: "var(--text-dim)",
+            }}
+          >
+            <p
+              style={{
+                margin: "0 0 10px 0",
+                fontWeight: 800,
+                color: "var(--text-main)",
+              }}
+            >
+              💡 {t?.aiTipsTitle || "Tips & Recommendations"}:
+            </p>
             <ul style={{ margin: 0, paddingLeft: "18px" }}>
-              <li><strong>Google Gemini</strong>: 切换为 Google 原生 API 模式，更稳定。</li>
-              <li><strong>DeepSeek / OpenAI</strong>: 标准兼容模式。</li>
-              <li><strong>Doubao</strong>: 豆包专用模式 (支持搜索)。</li>
-              <li><strong>Custom</strong>: 可配置任意兼容 OpenAI 格式的接口 (如 OneAPI)。</li>
+              <li>
+                <strong>Google Gemini</strong>: 切换为 Google 原生 API
+                模式，更稳定。
+              </li>
+              <li>
+                <strong>DeepSeek / OpenAI</strong>: 标准兼容模式。
+              </li>
+              <li>
+                <strong>Doubao</strong>: 豆包专用模式 (支持搜索)。
+              </li>
+              <li>
+                <strong>Custom</strong>: 可配置任意兼容 OpenAI 格式的接口 (如
+                OneAPI)。
+              </li>
             </ul>
           </div>
         </div>

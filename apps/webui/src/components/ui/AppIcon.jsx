@@ -13,8 +13,11 @@ const iconCache = new Map(); // Global cache for base64 icons
 const ICON_CACHE_MAX = 200;
 const pruneIconCache = () => {
   if (iconCache.size >= ICON_CACHE_MAX) {
-    const keysToDelete = [...iconCache.keys()].slice(0, Math.floor(ICON_CACHE_MAX / 2));
-    keysToDelete.forEach(k => iconCache.delete(k));
+    const keysToDelete = [...iconCache.keys()].slice(
+      0,
+      Math.floor(ICON_CACHE_MAX / 2),
+    );
+    keysToDelete.forEach((k) => iconCache.delete(k));
   }
 };
 

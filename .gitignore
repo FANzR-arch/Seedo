@@ -17,3 +17,16 @@ apps/desktop/src-tauri/target/
 
 # User Data
 userdata/
+
+# Release artifacts
+*.msi
+Release_*/
+
+# Local environment & Agent
+.agent/
+.vscode/
+
+# Local test feedback
+测试反馈/
+docs/
+UXdesign/

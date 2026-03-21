@@ -53,7 +53,8 @@ function App() {
   const [activeTab, setActiveTab] = useState("dashboard");
 
   // Check for Popup Mode (Standalone Window)
-  const isPopupMode = new URLSearchParams(window.location.search).get("mode") === "popup";
+  const isPopupMode =
+    new URLSearchParams(window.location.search).get("mode") === "popup";
 
   const [timeRange, setTimeRange] = useState("day");
   // Removed redundant heatmapMode state - unified to timeRange
@@ -256,7 +257,8 @@ function App() {
         const offset = d.getTimezoneOffset() * 60000;
         return new Date(d.getTime() - offset).toISOString().split("T")[0];
       };
-      const isToday = toLocalDateStr(selectedDate) === toLocalDateStr(new Date());
+      const isToday =
+        toLocalDateStr(selectedDate) === toLocalDateStr(new Date());
       if (isToday && timeRange === "day") {
         return setInterval(fetchData, 10000); // 每10秒更新一次
       }
@@ -453,7 +455,7 @@ function App() {
       >
         <button
           onClick={() => setShowCommunityModal(true)}
-          style={{ color: '#FF2442' }}
+          style={{ color: "#FF2442" }}
           title={t.communityTitle}
         >
           <MessageCircleHeart size={20} />
@@ -472,9 +474,9 @@ function App() {
     // Extract data from URL if available, fallback to state
     const params = new URLSearchParams(window.location.search);
     const urlIdleData = {
-      start_ts: Number(params.get('start')),
-      end_ts: Number(params.get('end')),
-      duration_secs: Number(params.get('duration')),
+      start_ts: Number(params.get("start")),
+      end_ts: Number(params.get("end")),
+      duration_secs: Number(params.get("duration")),
     };
     // Use state idleData if event triggered, else use URL data
     const data = idleData || urlIdleData;
@@ -483,7 +485,7 @@ function App() {
       <ReturnPopup
         isOpen={true}
         onClose={() => {
-          import('@tauri-apps/api/window').then(({ getCurrentWindow }) => {
+          import("@tauri-apps/api/window").then(({ getCurrentWindow }) => {
             getCurrentWindow().close();
           });
         }}
@@ -492,7 +494,6 @@ function App() {
         tags={offlineTags} // Might be empty initially, fetch offlineTags effect still runs
         isStandalone={true}
         onTagSelect={async (tag, data) => {
-
           if (window.tauriAPI && data) {
             try {
               // [BUG FIX] 必须传 duration_secs（秒数），而非 end_ts（毫秒时间戳）
@@ -500,9 +501,11 @@ function App() {
               await window.tauriAPI.submitOfflineActivity(
                 Number(data.start_ts),
                 Number(data.duration_secs),
-                tag.id
+                tag.id,
               );
-            } catch (e) { console.error(e); }
+            } catch (e) {
+              console.error(e);
+            }
           }
         }}
       />
