@@ -1,6 +1,6 @@
 [package]
 name = "seedo-desktop"
-version = "4.3.3"
+version = "4.3.4"
 description = "Seedo Desktop Backend"
 authors = ["You"]
 edition = "2021"
@@ -39,4 +39,3 @@ windows = { version = "0.58", features = [
     "Win32_UI_Controls",
     "Win32_Storage_FileSystem",
 ] }
-
