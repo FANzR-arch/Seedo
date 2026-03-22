@@ -192,10 +192,17 @@ function App() {
           console.warn("getStatsByDate returned null/undefined");
           data = { stats: [], total: 0, hourly: [], categories: {} };
         }
-        data.trend = (data.hourly || []).map((h) => ({
-          label: h.hour.toString().padStart(2, "0") + ":00",
-          ...h,
-        }));
+        data.trend = (data.hourly || []).map((h, index) => {
+          const hour = Number.isInteger(h?.hour) ? h.hour : index;
+          return {
+            ...h,
+            hour,
+            label:
+              typeof h?.label === "string" && h.label.length > 0
+                ? h.label
+                : `${hour}:00`,
+          };
+        });
       } else {
         // For ranges (week/month/year), pass anchor date
         data = await tauriAPI.getStatsByRange(

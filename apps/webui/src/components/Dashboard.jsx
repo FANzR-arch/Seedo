@@ -15,6 +15,20 @@ import ActivityTable from "./dashboard/ActivityTable";
 
 import { UIcolor } from "../UIcolor";
 
+const DISTRIBUTION_META_KEYS = new Set([
+  "label",
+  "hour",
+  "total",
+  "bucket_key",
+  "bucket_start_ts",
+  "bucket_end_ts",
+  "bucket_capacity_sec",
+  "bucketCapacitySec",
+  "bucketTotalSec",
+  "bucketOccupancyRatio",
+  "rawValues",
+]);
+
 // [FIX #11] 优先使用 source 字段判断（后端已正确设置 source='web'）
 // 备用启发式判断：如果 source 不存在，则回退到字符串匹配
 const isWeb = (item) => {
@@ -170,6 +184,100 @@ const Dashboard = ({
     });
   }, [stats.trend, lang, timeRange, t]);
 
+  const distributionCategories = useMemo(() => {
+    const keys = new Set(["Offline", "Unclassified"]);
+
+    (categories || []).forEach((cat) => {
+      if (cat?.id) keys.add(cat.id);
+    });
+
+    (processedTrend || []).forEach((item) => {
+      Object.entries(item || {}).forEach(([key, value]) => {
+        if (!DISTRIBUTION_META_KEYS.has(key) && typeof value === "number") {
+          keys.add(key);
+        }
+      });
+    });
+
+    return Array.from(keys).map((id) => {
+      const matched = categories?.find((cat) => cat.id === id);
+      if (matched) return matched;
+
+      if (id === "Offline") {
+        return {
+          id,
+          name: t.offlineActivities || "Offline",
+          color: COLORS.Offline || "#9CA3AF",
+        };
+      }
+
+      if (id === "Unclassified") {
+        return {
+          id,
+          name: t.unclassified || "Unclassified",
+          color: COLORS.Unclassified || "var(--gray-4)",
+        };
+      }
+
+      return {
+        id,
+        name: id,
+        color: COLORS[id] || "var(--gray-7)",
+      };
+    });
+  }, [categories, processedTrend, t, COLORS]);
+
+  const distributionDisplayData = useMemo(() => {
+    const getFallbackCapacitySec = (item) => {
+      if (timeRange === "day") return 3600;
+      if (timeRange === "week" || timeRange === "month") return 86400;
+
+      const bucketStartTs = Number(item?.bucket_start_ts);
+      if (!Number.isNaN(bucketStartTs) && bucketStartTs > 0) {
+        const bucketStartDate = new Date(bucketStartTs);
+        return (
+          new Date(
+            bucketStartDate.getFullYear(),
+            bucketStartDate.getMonth() + 1,
+            0,
+          ).getDate() * 86400
+        );
+      }
+
+      return 31 * 86400;
+    };
+
+    return (processedTrend || []).map((item) => {
+      const rawValues = {};
+      distributionCategories.forEach((cat) => {
+        rawValues[cat.id] = Number(item?.[cat.id]) || 0;
+      });
+
+      const bucketCapacitySec =
+        Number(item?.bucket_capacity_sec) > 0
+          ? Number(item.bucket_capacity_sec)
+          : getFallbackCapacitySec(item);
+      const rawTotalSec =
+        Number(item?.total) ||
+        Object.values(rawValues).reduce((sum, value) => sum + value, 0);
+      const normalizedItem = {
+        ...item,
+        rawValues,
+        bucketCapacitySec,
+        bucketTotalSec: rawTotalSec,
+        bucketOccupancyRatio:
+          bucketCapacitySec > 0 ? rawTotalSec / bucketCapacitySec : 0,
+      };
+
+      distributionCategories.forEach((cat) => {
+        normalizedItem[cat.id] =
+          bucketCapacitySec > 0 ? rawValues[cat.id] / bucketCapacitySec : 0;
+      });
+
+      return normalizedItem;
+    });
+  }, [distributionCategories, processedTrend, timeRange]);
+
   // 3. 事件处理器
   const handleContextMenu = (e, processName) => {
     e.preventDefault();
@@ -225,7 +333,8 @@ const Dashboard = ({
 
       {/* 图表展示区 */}
       <ChartsSection
-        processedTrend={processedTrend}
+        distributionData={distributionDisplayData}
+        distributionCategories={distributionCategories}
         categories={categories}
         COLORS={COLORS}
         stats={stats}

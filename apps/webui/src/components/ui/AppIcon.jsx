@@ -27,16 +27,20 @@ const AppIcon = memo(
     const [useNetworkIcon, setUseNetworkIcon] = useState(false);
     const [imageError, setImageError] = useState(false);
 
-    // Reset error state when processName changes
+    // Keep the resolved app icon while category changes, otherwise
+    // reclassification blanks the icon and the component falls back to a letter.
     useEffect(() => {
-      setImageError(false);
       setIconSrc(null);
       setUseNetworkIcon(false);
-    }, [processName, category]);
+    }, [processName, path]);
 
     // Check for custom category icon
     const customCategoryIcon =
       categories && categories.find((c) => c.id === category)?.iconImage;
+
+    useEffect(() => {
+      setImageError(false);
+    }, [processName, path, customCategoryIcon]);
 
     useEffect(() => {
       const loadIcon = async () => {

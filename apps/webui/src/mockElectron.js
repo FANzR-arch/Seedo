@@ -1,3 +1,162 @@
+const HOUR_CAPACITY_SEC = 3600;
+const DAY_CAPACITY_SEC = 86400;
+
+const formatDateKey = (date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
+    date.getDate(),
+  ).padStart(2, "0")}`;
+
+const buildHourBucket = (baseDate, hour, values = {}) => {
+  const bucketStart = new Date(
+    baseDate.getFullYear(),
+    baseDate.getMonth(),
+    baseDate.getDate(),
+    hour,
+    0,
+    0,
+    0,
+  );
+  const bucketEnd = new Date(bucketStart.getTime() + HOUR_CAPACITY_SEC * 1000);
+  const total = Object.values(values).reduce((sum, value) => sum + value, 0);
+
+  return {
+    hour,
+    label: `${hour}:00`,
+    bucket_key: `${formatDateKey(bucketStart)}T${String(hour).padStart(2, "0")}`,
+    bucket_start_ts: bucketStart.getTime(),
+    bucket_end_ts: bucketEnd.getTime(),
+    bucket_capacity_sec: HOUR_CAPACITY_SEC,
+    total,
+    ...values,
+  };
+};
+
+const buildDayBucket = (date, values = {}) => {
+  const bucketStart = new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+    0,
+    0,
+    0,
+    0,
+  );
+  const bucketEnd = new Date(bucketStart.getTime() + DAY_CAPACITY_SEC * 1000);
+  const total = Object.values(values).reduce((sum, value) => sum + value, 0);
+
+  return {
+    label: formatDateKey(bucketStart),
+    bucket_key: formatDateKey(bucketStart),
+    bucket_start_ts: bucketStart.getTime(),
+    bucket_end_ts: bucketEnd.getTime(),
+    bucket_capacity_sec: DAY_CAPACITY_SEC,
+    total,
+    ...values,
+  };
+};
+
+const buildMonthBucket = (year, monthIndex, values = {}) => {
+  const bucketStart = new Date(year, monthIndex, 1, 0, 0, 0, 0);
+  const bucketEnd = new Date(year, monthIndex + 1, 1, 0, 0, 0, 0);
+  const total = Object.values(values).reduce((sum, value) => sum + value, 0);
+
+  return {
+    label: `${monthIndex + 1}月`,
+    bucket_key: `${year}-${String(monthIndex + 1).padStart(2, "0")}`,
+    bucket_start_ts: bucketStart.getTime(),
+    bucket_end_ts: bucketEnd.getTime(),
+    bucket_capacity_sec: Math.round((bucketEnd.getTime() - bucketStart.getTime()) / 1000),
+    total,
+    ...values,
+  };
+};
+
+const buildMockHourly = () => {
+  const baseDate = new Date(2026, 0, 15);
+  const hourly = Array.from({ length: 24 }, (_, hour) =>
+    buildHourBucket(baseDate, hour),
+  );
+
+  hourly[9] = buildHourBucket(baseDate, 9, { dev: 600 });
+  hourly[10] = buildHourBucket(baseDate, 10, { dev: 1200, work: 600 });
+  hourly[11] = buildHourBucket(baseDate, 11, { dev: 1800, work: 600 });
+  hourly[12] = buildHourBucket(baseDate, 12, {
+    work: 600,
+    entertainment: 1200,
+  });
+
+  return hourly;
+};
+
+const buildWeeklyTrend = () => {
+  const today = new Date();
+  const mondayOffset = (today.getDay() + 6) % 7;
+  const monday = new Date(
+    today.getFullYear(),
+    today.getMonth(),
+    today.getDate() - mondayOffset,
+  );
+
+  return Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(
+      monday.getFullYear(),
+      monday.getMonth(),
+      monday.getDate() + index,
+    );
+    const work = (4 + (index % 3)) * 3600;
+    const dev = (2 + (index % 2)) * 3600;
+    const entertainment = index === 5 ? 3 * 3600 : index === 6 ? 4 * 3600 : 0;
+    return buildDayBucket(date, {
+      dev,
+      work,
+      entertainment,
+    });
+  });
+};
+
+const buildMonthlyTrend = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  return Array.from({ length: daysInMonth }, (_, index) => {
+    const date = new Date(year, month, index + 1);
+    const work = ((index % 5) + 3) * 3600;
+    const dev = ((index % 4) + 1) * 1800;
+    const entertainment = index % 7 === 5 ? 2 * 3600 : 0;
+    return buildDayBucket(date, {
+      dev,
+      work,
+      entertainment,
+    });
+  });
+};
+
+const buildYearlyTrend = () => {
+  const year = new Date().getFullYear();
+  return Array.from({ length: 12 }, (_, monthIndex) => {
+    const workPerDay = monthIndex === 1 || monthIndex === 2 ? 14 * 3600 : 8 * 3600;
+    const monthStart = new Date(year, monthIndex, 1);
+    const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
+    const dev = Math.round(daysInMonth * 2.5 * 3600);
+    const work = workPerDay * daysInMonth;
+    const entertainment = monthIndex >= 5 && monthIndex <= 7 ? daysInMonth * 3600 : 0;
+    return buildMonthBucket(year, monthIndex, {
+      dev,
+      work,
+      entertainment,
+    });
+  });
+};
+
+const buildMockTrend = (range) => {
+  if (range === "week") return buildWeeklyTrend();
+  if (range === "month") return buildMonthlyTrend();
+  if (range === "year") return buildYearlyTrend();
+  return [];
+};
+
 // Mock Data for consistent UI testing
 const MOCK_DATA = {
   stats: [
@@ -29,9 +188,7 @@ const MOCK_DATA = {
     general: { language: "zh", theme: "light", autoStart: false },
     behavior: { idleThreshold: 300, minimizeToTray: true },
   },
-  hourly: Array(24)
-    .fill(0)
-    .map((_, i) => ({ hour: i, dev: i * 60, work: i * 30, entertainment: 0 })),
+  hourly: buildMockHourly(),
 };
 
 export const setupMockElectron = async () => {
@@ -141,7 +298,7 @@ export const setupMockElectron = async () => {
     getStatsByRange: async (range) => ({
       stats: MOCK_DATA.stats,
       categories: MOCK_DATA.categories,
-      trend: [],
+      trend: buildMockTrend(range),
       total: 6600,
     }),
     getStatsByDate: async (date) => ({

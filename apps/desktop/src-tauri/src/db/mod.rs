@@ -21,6 +21,7 @@ mod categories;
 mod aggregation;
 mod review;
 mod settings;
+mod time_buckets;
 
 // ---- 公共结构体定义 ----
 

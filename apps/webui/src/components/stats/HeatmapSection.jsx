@@ -6,6 +6,47 @@
 */
 import React, { useState, useEffect, useMemo } from "react";
 
+const HOURLY_META_KEYS = new Set([
+  "hour",
+  "label",
+  "total",
+  "bucket_key",
+  "bucket_start_ts",
+  "bucket_end_ts",
+  "bucket_capacity_sec",
+  "bucketCapacitySec",
+  "bucketTotalSec",
+  "bucketOccupancyRatio",
+  "rawValues",
+]);
+
+const getHourIndex = (bucket, fallbackIndex) => {
+  if (Number.isInteger(bucket?.hour)) return bucket.hour;
+
+  const label = typeof bucket?.label === "string" ? bucket.label : "";
+  const labelMatch = label.match(/^(\d{1,2}):00$/);
+  if (labelMatch) return Number(labelMatch[1]);
+
+  const bucketStartTs = Number(bucket?.bucket_start_ts);
+  if (Number.isFinite(bucketStartTs) && bucketStartTs > 0) {
+    return new Date(bucketStartTs).getHours();
+  }
+
+  return fallbackIndex;
+};
+
+const getHourTotal = (bucket) => {
+  const explicitTotal = Number(bucket?.total);
+  if (Number.isFinite(explicitTotal) && explicitTotal >= 0) {
+    return explicitTotal;
+  }
+
+  return Object.keys(bucket || {}).reduce((sum, key) => {
+    if (HOURLY_META_KEYS.has(key)) return sum;
+    return typeof bucket[key] === "number" ? sum + bucket[key] : sum;
+  }, 0);
+};
+
 const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
   const [heatmapData, setHeatmapData] = useState({});
   const [dayData, setDayData] = useState([]);
@@ -55,19 +96,10 @@ const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
         const res = await tauriAPI.getStatsByDate(targetDate);
         const hours = new Array(24).fill(0);
         if (res && res.hourly) {
-          res.hourly.forEach((h) => {
-            if (h.hour >= 0 && h.hour < 24) {
-              let total = 0;
-              for (const key of Object.keys(h)) {
-                if (
-                  key !== "hour" &&
-                  key !== "label" &&
-                  typeof h[key] === "number"
-                ) {
-                  total += h[key];
-                }
-              }
-              hours[h.hour] = total;
+          res.hourly.forEach((h, index) => {
+            const hour = getHourIndex(h, index);
+            if (hour >= 0 && hour < 24) {
+              hours[hour] = getHourTotal(h);
             }
           });
         }
@@ -98,19 +130,11 @@ const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
             const res = await tauriAPI.getStatsByDate(dateStr);
             const periods = [0, 0, 0];
             if (res && res.hourly) {
-              res.hourly.forEach((h) => {
-                let hourTotal = 0;
-                for (const key of Object.keys(h)) {
-                  if (
-                    key !== "hour" &&
-                    key !== "label" &&
-                    typeof h[key] === "number"
-                  ) {
-                    hourTotal += h[key];
-                  }
-                }
-                if (h.hour < 8) periods[0] += hourTotal;
-                else if (h.hour < 16) periods[1] += hourTotal;
+              res.hourly.forEach((h, index) => {
+                const hour = getHourIndex(h, index);
+                const hourTotal = getHourTotal(h);
+                if (hour < 8) periods[0] += hourTotal;
+                else if (hour < 16) periods[1] += hourTotal;
                 else periods[2] += hourTotal;
               });
             }

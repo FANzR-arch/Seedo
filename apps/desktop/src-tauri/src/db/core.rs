@@ -26,6 +26,20 @@ impl DbManager {
         manager
     }
 
+    #[cfg(test)]
+    pub(crate) fn new_for_test(path: String) -> Self {
+        let path_buf = std::path::PathBuf::from(&path);
+        if let Some(parent) = path_buf.parent() {
+            if !parent.exists() {
+                std::fs::create_dir_all(parent).expect("failed to create test db dir");
+            }
+        }
+
+        let manager = Self { path };
+        manager.init().expect("failed to init test db");
+        manager
+    }
+
     /// 获取数据库连接
     /// 功能：打开 SQLite 文件并返回连接
     /// 输入：无

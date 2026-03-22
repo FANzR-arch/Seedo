@@ -1,8 +1,8 @@
 /*
-[INPUT]  processedTrend (calculated in Dashboard), categories, COLORS, stats, t, lang, isResizing
-[OUTPUT] includes time distribution chart, energy radar chart, and pie chart section
+[INPUT]  distributionData, distributionCategories, stats, t
+[OUTPUT] normalized time distribution chart, radar chart, and pie chart
 [POS]    Dashboard child component
-[DECISION] keep Recharts container stable to avoid flicker during updates
+[DECISION] chart always uses a fixed 0-100% occupancy axis
 */
 import React from "react";
 import {
@@ -21,18 +21,133 @@ import {
   CHART_ANIMATION_EASING,
 } from "../../styles/motion";
 
-const formatDurationTooltip = (minutes) => {
-  if (!minutes) return "0m";
-  const h = Math.floor(minutes / 60);
-  const m = Math.floor(minutes % 60);
-  if (h === 0) return `${m}m`;
-  return `${h}h ${m}m`;
+const formatDuration = (seconds) => {
+  if (!seconds) return "0m";
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (hours === 0) return `${minutes}m`;
+  return `${hours}h ${minutes}m`;
+};
+
+const formatPercent = (ratio) => `${Math.round((ratio || 0) * 100)}%`;
+
+const DistributionTooltip = ({
+  active,
+  payload,
+  distributionCategories,
+  lang,
+}) => {
+  if (!active || !payload?.length) return null;
+
+  const bucketData = payload[0].payload;
+  const bucketRows = distributionCategories
+    .map((cat) => ({
+      ...cat,
+      rawSeconds: bucketData?.rawValues?.[cat.id] || 0,
+    }))
+    .filter((row) => row.rawSeconds > 0)
+    .sort((a, b) => b.rawSeconds - a.rawSeconds);
+
+  const labels =
+    lang === "zh"
+      ? {
+          ratio: "比例",
+          total: "总时长",
+          capacity: "容量",
+        }
+      : {
+          ratio: "Share",
+          total: "Total",
+          capacity: "Capacity",
+        };
+
+  return (
+    <div
+      style={{
+        background: "var(--bg-secondary)",
+        borderRadius: "8px",
+        border: "2px solid var(--border-color)",
+        boxShadow: "4px 4px 0 var(--border-color)",
+        padding: "10px 12px",
+        minWidth: "220px",
+      }}
+    >
+      <div
+        style={{
+          fontWeight: 900,
+          marginBottom: "8px",
+          color: "var(--text-main)",
+        }}
+      >
+        {bucketData?.label}
+      </div>
+
+      <div
+        style={{
+          display: "grid",
+          gap: "6px",
+          marginBottom: "10px",
+        }}
+      >
+        {bucketRows.map((row) => (
+          <div
+            key={row.id}
+            style={{
+              display: "grid",
+              gridTemplateColumns: "10px 1fr auto auto",
+              gap: "8px",
+              alignItems: "center",
+              fontSize: "0.78rem",
+              fontWeight: 700,
+            }}
+          >
+            <span
+              style={{
+                width: 10,
+                height: 10,
+                borderRadius: "999px",
+                background: row.color,
+                border: "1px solid var(--border-color)",
+              }}
+            />
+            <span>{row.name}</span>
+            <span>{formatDuration(row.rawSeconds)}</span>
+            <span style={{ opacity: 0.7 }}>
+              {formatPercent(
+                row.rawSeconds / (bucketData?.bucketCapacitySec || 1),
+              )}
+            </span>
+          </div>
+        ))}
+      </div>
+
+      <div
+        style={{
+          borderTop: "1px solid var(--border-color)",
+          paddingTop: "8px",
+          display: "grid",
+          gap: "4px",
+          fontSize: "0.75rem",
+          fontWeight: 700,
+        }}
+      >
+        <div>
+          {labels.ratio}: {formatPercent(bucketData?.bucketOccupancyRatio || 0)}
+        </div>
+        <div>
+          {labels.total}: {formatDuration(bucketData?.bucketTotalSec || 0)}
+        </div>
+        <div>
+          {labels.capacity}: {formatDuration(bucketData?.bucketCapacitySec || 0)}
+        </div>
+      </div>
+    </div>
+  );
 };
 
 const ChartsSection = ({
-  processedTrend,
-  categories,
-  COLORS,
+  distributionData,
+  distributionCategories,
   stats,
   isLoading,
   t,
@@ -40,10 +155,9 @@ const ChartsSection = ({
   isResizing,
   timeRange,
 }) => {
-  const yAxisDomain = [0, "auto"];
   const displayData = React.useMemo(
-    () => processedTrend || [],
-    [processedTrend],
+    () => distributionData || [],
+    [distributionData],
   );
   const hasPlayedRangeAnimationRef = React.useRef(false);
   const prevTimeRangeRef = React.useRef(timeRange);
@@ -100,7 +214,7 @@ const ChartsSection = ({
               barSize={32}
             >
               <CartesianGrid
-                vertical={true}
+                vertical
                 horizontal={false}
                 stroke="var(--text-main)"
                 strokeOpacity={0.05}
@@ -116,25 +230,26 @@ const ChartsSection = ({
                 height={30}
                 interval="preserveStartEnd"
               />
-              <YAxis width={0} stroke="none" domain={yAxisDomain} />
-              <Tooltip
-                contentStyle={{
-                  background: "var(--bg-secondary)",
-                  borderRadius: "8px",
-                  border: "2px solid var(--border-color)",
-                  boxShadow: "4px 4px 0 var(--border-color)",
-                }}
-                itemStyle={{ fontWeight: 700 }}
-                formatter={(value, name) => {
-                  const cat = categories?.find((c) => c.id === name);
-                  return [
-                    formatDurationTooltip(Math.floor(value / 60)),
-                    cat?.name ||
-                      (name === "Unclassified" ? t.unclassified : name),
-                  ];
-                }}
+              <YAxis
+                width={40}
+                stroke="var(--text-dim)"
+                fontSize={10}
+                tickLine={false}
+                axisLine={false}
+                domain={[0, 1]}
+                tickFormatter={formatPercent}
+                tickCount={4}
               />
-              {categories?.map((cat) => (
+              <Tooltip
+                cursor={{ fill: "rgba(0, 0, 0, 0.04)" }}
+                content={
+                  <DistributionTooltip
+                    distributionCategories={distributionCategories || []}
+                    lang={lang}
+                  />
+                }
+              />
+              {(distributionCategories || []).map((cat) => (
                 <Bar
                   key={cat.id}
                   dataKey={cat.id}
@@ -145,22 +260,6 @@ const ChartsSection = ({
                   animationEasing={CHART_ANIMATION_EASING}
                 />
               ))}
-              <Bar
-                dataKey="Offline"
-                stackId="a"
-                fill={COLORS.Offline || "#9CA3AF"}
-                isAnimationActive={shouldAnimateCharts}
-                animationDuration={CHART_ANIMATION_DURATION}
-                animationEasing={CHART_ANIMATION_EASING}
-              />
-              <Bar
-                dataKey="Unclassified"
-                stackId="a"
-                fill={COLORS.Unclassified || "var(--gray-4)"}
-                isAnimationActive={shouldAnimateCharts}
-                animationDuration={CHART_ANIMATION_DURATION}
-                animationEasing={CHART_ANIMATION_EASING}
-              />
             </BarChart>
           </ResponsiveContainer>
         )}
@@ -174,7 +273,7 @@ const ChartsSection = ({
         <ResponsiveContainer width="100%" height={280}>
           <CategoryRadarChart
             stats={stats}
-            categories={categories}
+            categories={distributionCategories}
             t={t}
             isResizing={isResizing}
             isAnimationActive={shouldAnimateCharts}
@@ -191,7 +290,7 @@ const ChartsSection = ({
         <div style={{ height: "280px" }}>
           <CategoryPieChart
             stats={stats}
-            categories={categories}
+            categories={distributionCategories}
             t={t}
             lang={lang}
             isAnimationActive={shouldAnimateCharts}
