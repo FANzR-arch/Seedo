@@ -65,7 +65,9 @@ const buildMonthBucket = (year, monthIndex, values = {}) => {
     bucket_key: `${year}-${String(monthIndex + 1).padStart(2, "0")}`,
     bucket_start_ts: bucketStart.getTime(),
     bucket_end_ts: bucketEnd.getTime(),
-    bucket_capacity_sec: Math.round((bucketEnd.getTime() - bucketStart.getTime()) / 1000),
+    bucket_capacity_sec: Math.round(
+      (bucketEnd.getTime() - bucketStart.getTime()) / 1000,
+    ),
     total,
     ...values,
   };
@@ -136,12 +138,14 @@ const buildMonthlyTrend = () => {
 const buildYearlyTrend = () => {
   const year = new Date().getFullYear();
   return Array.from({ length: 12 }, (_, monthIndex) => {
-    const workPerDay = monthIndex === 1 || monthIndex === 2 ? 14 * 3600 : 8 * 3600;
+    const workPerDay =
+      monthIndex === 1 || monthIndex === 2 ? 14 * 3600 : 8 * 3600;
     const monthStart = new Date(year, monthIndex, 1);
     const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
     const dev = Math.round(daysInMonth * 2.5 * 3600);
     const work = workPerDay * daysInMonth;
-    const entertainment = monthIndex >= 5 && monthIndex <= 7 ? daysInMonth * 3600 : 0;
+    const entertainment =
+      monthIndex >= 5 && monthIndex <= 7 ? daysInMonth * 3600 : 0;
     return buildMonthBucket(year, monthIndex, {
       dev,
       work,
@@ -192,13 +196,11 @@ const MOCK_DATA = {
 };
 
 export const setupMockElectron = async () => {
-  // Check if running in Tauri - test by attempting import
-  let isTauri = false;
-  try {
-    await import("@tauri-apps/api");
-    isTauri = true;
+  // Preview builds can still import @tauri-apps/api, so detect the runtime bridge instead.
+  const isTauri = Boolean(window.__TAURI__?.core?.invoke);
+  if (isTauri) {
     console.log("[Seedo] Running in Tauri environment");
-  } catch {
+  } else {
     console.log("[Seedo] Not in Tauri, checking for Electron...");
   }
 

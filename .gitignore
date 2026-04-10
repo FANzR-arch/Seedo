@@ -25,6 +25,13 @@ Release_*/
 # Local environment & Agent
 .agent/
 .vscode/
+.npm-cache/
+.playwright-browsers/
+.playwright-daemon/
+/person.png
+artifacts/*.png
+artifacts/*.log
+artifacts/*-audit/
 
 # Local test feedback
 测试反馈/

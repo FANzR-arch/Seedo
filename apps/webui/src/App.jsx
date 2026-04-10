@@ -16,9 +16,6 @@ import {
   Minus,
   Square,
   X,
-  Database,
-  Download,
-  Upload,
   LayoutGrid,
   PieChart,
   PauseCircle,
@@ -38,7 +35,6 @@ import CommunityModal from "./components/CommunityModal";
 import AIToast from "./components/ui/AIToast";
 
 import DatePicker from "./components/ui/DatePicker";
-import Modal from "./components/ui/Modal";
 import { AnimatePresence } from "framer-motion";
 import AnimateLayout from "./components/AnimateLayout";
 import { tauriAPI } from "./tauriAPI";
@@ -78,9 +74,6 @@ function App() {
   );
   const [lang, setLang] = useState(localStorage.getItem("seedo-lang") || "zh");
   const t = translations[lang];
-
-  const [exporting, setExporting] = useState(false);
-  const [importing, setImporting] = useState(false);
 
   // AFK Return Popup State
   const [showReturnPopup, setShowReturnPopup] = useState(false);
@@ -312,51 +305,6 @@ function App() {
         console.error(`[Frontend] Failed to set category:`, error);
         alert(`设置分类失败: ${error.message || error}`);
       }
-    }
-  };
-
-  const handleExport = async (format = "xlsx") => {
-    setExporting(true);
-    try {
-      // Future: implement export in tauriAPI
-      const result = await tauriAPI.exportData(format);
-      if (result) alert(`${t.exportSuccess}!`);
-    } catch (e) {
-      alert(e.message);
-    } finally {
-      setExporting(false);
-    }
-  };
-
-  const [showImportConfirm, setShowImportConfirm] = useState(false);
-
-  const handleImportClick = () => {
-    setShowImportConfirm(true);
-  };
-
-  const confirmImport = async () => {
-    setShowImportConfirm(false);
-    setImporting(true);
-    try {
-      // This path is mocked for now in backend, but call the API correctly
-      const result = await tauriAPI.importData();
-      if (result !== null) {
-        alert(`${t.importSuccess}!`);
-        fetchData();
-      }
-    } catch (e) {
-      alert(e.message);
-    } finally {
-      setImporting(false);
-    }
-  };
-
-  const handleBackup = async () => {
-    const result = await tauriAPI.createBackup();
-    if (result) {
-      alert(`${t.backupSuccess}: ${result}`);
-    } else {
-      alert(t.backupFailed);
     }
   };
 
@@ -753,66 +701,10 @@ function App() {
               )}
 
               {activeTab === "settings" && (
-                <Settings
-                  t={t}
-                  onExport={handleExport}
-                  onImport={handleImportClick}
-                  onBackup={handleBackup}
-                />
+                <Settings t={t} />
               )}
             </AnimateLayout>
           </AnimatePresence>
-
-          {/* Import Confirmation Modal */}
-          <Modal
-            isOpen={showImportConfirm}
-            onClose={() => setShowImportConfirm(false)}
-            showCloseIcon={false}
-            style={{ width: "360px", textAlign: "center" }}
-          >
-            <Upload
-              size={48}
-              style={{ color: "#3b82f6", marginBottom: "16px" }}
-            />
-            <h3
-              style={{
-                marginBottom: "12px",
-                fontWeight: 800,
-                fontSize: "1.2rem",
-              }}
-            >
-              {t.importConfirmTitle || "Import Data"}
-            </h3>
-            <p
-              style={{
-                marginBottom: "24px",
-                fontWeight: 600,
-                opacity: 0.7,
-                fontSize: "0.9rem",
-              }}
-            >
-              {t.importConfirm ||
-                "This will merge external data into your current database. Continue?"}
-            </p>
-            <div
-              style={{ display: "flex", gap: "12px", justifyContent: "center" }}
-            >
-              <button
-                className="brutalist-btn"
-                style={{ background: "#fff", flex: 1 }}
-                onClick={() => setShowImportConfirm(false)}
-              >
-                {t.cancel || "Cancel"}
-              </button>
-              <button
-                className="brutalist-btn"
-                style={{ background: "#3b82f6", color: "#fff", flex: 1 }}
-                onClick={confirmImport}
-              >
-                {t.confirmImport || "Import"}
-              </button>
-            </div>
-          </Modal>
         </main>
       </div>
 

@@ -135,18 +135,7 @@ export const translations = {
       "Stop tracking when away from computer. Takes effect after restart. (Not recommended to disable)",
 
     // Data Settings
-    importHistory: "Import History",
-    importDesc:
-      "Import historical data from Seedo (CSV/Excel). Duplicates will be skipped automatically.",
-    selectFileImport: "Select File to Import",
-    supportedFormats: "Supported: .xlsx, .csv",
-    exportExcelBtn: "Export Excel",
     backupDb: "Backup DB",
-    importSuccessMsg: "Import Successful!",
-    importedCount: "Imported",
-    skippedCount: "Skipped (Duplicate)",
-    importFailedMsg: "Import Failed",
-    importError: "Import Error",
 
     // About Settings
     appSlogan: "Time Seed · Every drop counts, nurturing your growth",
@@ -155,31 +144,36 @@ export const translations = {
 
     // Export Center
     exportCenter: "Export Center",
-    reportMode: "AI Report",
-    rawMode: "Raw Data",
+    standardizedExport: "Standardized Export",
+    standardizedExportDesc:
+      "Export one stable JSON package for AI workflows, analysis, and open-source tooling.",
+    exportStandardJson: "Export Standard JSON",
+    standardExportSuccess: "Standard JSON exported successfully.",
+    classificationBundle: "Classification Bundle",
+    classificationBundleDesc:
+      "Export or import custom categories and rules only. History data is not included.",
+    exportBundle: "Export Bundle",
+    exportBundleDesc:
+      "Save custom categories, category rules, task rules, and offline tags as JSON.",
+    exportBundleAction: "Export Classification Bundle",
+    classificationBundleExportSuccess:
+      "Classification bundle exported successfully.",
+    importBundle: "Import Bundle",
+    importBundleDesc:
+      "Restore custom categories and rules from a classification bundle JSON file.",
+    importBundleAction: "Choose JSON File",
+    classificationBundleImportSuccess: "Classification bundle imported:",
+    databaseBackupTitle: "Database Backup",
+    databaseBackupDesc:
+      "Create a full SQLite backup for archive, migration, or recovery.",
+    pathSuffix: ":",
     timeRange: "Time Range",
     redactInfo: "Redact Sensitive Info",
-    exportLevel: "Level",
-    format: "Format",
-    eventLevel: "Events (Raw)",
-    segmentLevel: "Segments (Tasks)",
-    downloadMarkdown: "Download Markdown",
-    copyPrompt: "Copy Prompt + Data",
-    exportFile: "Export File",
-    promptLibrary: "AI Prompt Library",
-    prompt_daily: "Daily Report",
-    prompt_weekly: "Weekly Review",
-    prompt_deep: "Deep Work Analysis",
-    prompt_daily_desc: "Daily summary with core achievements & flow analysis.",
-    prompt_weekly_desc: "Weekly focus trends & goal tracking.",
-    prompt_deep_desc: "Fragmentation vs. Deep Work analysis.",
     range_today: "Today",
     range_yesterday: "Yesterday",
     range_week: "This Week",
     range_last7: "Last 7 Days",
-    copySuccess: "Prompt copied! Ready to paste into AI.",
     downloadSuccess: "Export downloaded successfully!",
-    segmentCsvNa: "CSV not supported for Segments yet",
 
     // v4.4 New Features
     dailyIntent_title: "DAILY INTENT",
@@ -297,6 +291,78 @@ export const translations = {
       "Architecture -> AI Product (Practice Log)\nWelcome to connect~\nAI Assisted Dev: From 0 to MVP...",
     xhsScan: "Scan QR code\nFind me on Xiaohongshu",
     gotIt: "Got it",
+    tabAI: "AI",
+    startPageDesc: "Pick the first view you want to see after Seedo launches.",
+    moreDisplayCountDesc:
+      "Control how many activity rows are shown before expanding the list.",
+    displayCountHint: "5-50",
+    generalStartupSection: "Startup & Display",
+    generalStartupSectionDesc:
+      "Choose how Seedo opens and how much activity detail it shows by default.",
+    generalTrackingSection: "Tracking Preferences",
+    generalTrackingSectionDesc:
+      "Keep collection behavior predictable without introducing extra management tools here.",
+    settingsSaved: "Settings updated.",
+    settingsSaveFailed: "Failed to save settings.",
+    autoStartSaved: "Startup preference updated.",
+    displayCountSaved: "Display count updated.",
+    standardizedExportDesc:
+      "Export one clean JSON package for AI workflows, analysis, and external tooling.",
+    standardExportRangeDesc:
+      "Choose the date window that should be included in this export package.",
+    classificationBundleDesc:
+      "Move your categories, rules, and offline tags without exporting history data.",
+    exportBundleDesc:
+      "Save your custom categories, category rules, task rules, and offline tags as one JSON bundle.",
+    redactInfoDesc:
+      "Hide titles and URLs in the exported file while keeping structure and duration data.",
+    aiSettingsDesc:
+      "These notes only help you pick a provider. They do not change any runtime behavior.",
+    aiBasicSection: "Basic Setup",
+    aiBasicSectionDesc:
+      "Choose your AI provider and API key first. That is enough for most setups.",
+    aiAdvancedSection: "Advanced Settings",
+    aiAdvancedSectionDesc:
+      "Keep the default endpoint and model unless you know the provider needs a custom value.",
+    aiProvider: "Provider",
+    aiProviderDoubaoDesc:
+      "Recommended for mainland China with a fast, stable OpenAI-compatible endpoint.",
+    aiProviderOpenaiDesc:
+      "Standard OpenAI endpoint for users who already manage an official API key.",
+    aiProviderGeminiDesc:
+      "Native Gemini API path. Base URL and model are filled automatically.",
+    aiProviderDeepseekDesc:
+      "A cost-effective OpenAI-compatible option for daily summaries and review generation.",
+    aiProviderCustomDesc:
+      "Use any provider that supports the OpenAI-compatible API shape.",
+    aiEndpointDesc:
+      "Built-in providers already fill this value. Custom providers must set their own endpoint.",
+    aiModelDesc:
+      "Leave the recommended model as-is unless you want to point Seedo at a different compatible model.",
+    aiKeyDesc:
+      "Your key stays local and is only used when Seedo calls the selected provider.",
+    aiShowAdvanced: "Show",
+    aiHideAdvanced: "Hide",
+    aiOpenEcosystemTip:
+      "Use these when you already manage official keys and want the provider defaults.",
+    aiKeyRequired: "Please enter an API key before saving.",
+    aiEndpointRequired: "Please enter an API endpoint before saving.",
+    aiModelRequired: "Please enter a model ID before saving.",
+    aboutSectionTitle: "About",
+    aboutSectionDesc: "Current build info, logs, and direct author links.",
+    productNameLabel: "Product",
+    supportSectionTitle: "Support",
+    supportSectionDesc: "Check logs first, then reach out if you need help.",
+    openLogs: "View Logs",
+    contactAction: "Contact Me",
+    contactPhotoAlt: "Author portrait",
+    contactModalTitle: "Find Me Here",
+    contactModalDesc:
+      "Reach out through X or the personal site. Both links open in a new tab.",
+    contactXAction: "X / @Formulasearch",
+    contactXActionUrl: "x.com/Formulasearch",
+    contactSiteAction: "Personal Site / rzcthink.top",
+    contactSiteActionUrl: "rzcthink.top",
   },
   zh: {
     dashboard: "概 览",
@@ -428,17 +494,7 @@ export const translations = {
       "离开电脑时自动停止统计，重启后软件生效。（一般情况不建议关闭）",
 
     // Data Settings
-    importHistory: "导入历史",
-    importDesc: "从 Seedo 导入历史数据（CSV/Excel）。重复数据将自动跳过。",
-    selectFileImport: "选择文件导入",
-    supportedFormats: "支持格式: .xlsx, .csv",
-    exportExcelBtn: "导出 Excel",
     backupDb: "备份数据库",
-    importSuccessMsg: "导入成功！",
-    importedCount: "已导入",
-    skippedCount: "已跳过（重复）",
-    importFailedMsg: "导入失败",
-    importError: "导入错误",
 
     // About Settings
     appSlogan: "时间种子 · 点滴记录，皆为成长的养分",
@@ -447,31 +503,35 @@ export const translations = {
 
     // Export Center
     exportCenter: "导出中心",
-    reportMode: "AI 报表",
-    rawMode: "原始数据",
+    standardizedExport: "标准化导出",
+    standardizedExportDesc:
+      "导出一个稳定的 JSON 数据包，便于 AI 工作流、数据分析与开源工具消费。",
+    exportStandardJson: "导出标准 JSON",
+    standardExportSuccess: "标准 JSON 导出成功。",
+    classificationBundle: "分类配置包",
+    classificationBundleDesc:
+      "仅导出或导入自定义分类与规则，不包含历史行为数据。",
+    exportBundle: "导出配置包",
+    exportBundleDesc:
+      "将自定义分类、分类规则、任务规则和离线标签导出为 JSON。",
+    exportBundleAction: "导出分类配置包",
+    classificationBundleExportSuccess: "分类配置包导出成功。",
+    importBundle: "导入配置包",
+    importBundleDesc:
+      "从分类配置包 JSON 文件恢复自定义分类与规则。",
+    importBundleAction: "选择 JSON 文件",
+    classificationBundleImportSuccess: "分类配置包导入成功：",
+    databaseBackupTitle: "数据库备份",
+    databaseBackupDesc:
+      "创建完整的 SQLite 备份，便于归档、迁移或恢复。",
+    pathSuffix: "：",
     timeRange: "时间范围",
     redactInfo: "隐私脱敏",
-    exportLevel: "导出粒度",
-    format: "文件格式",
-    eventLevel: "原始事件 (Events)",
-    segmentLevel: "聚合任务 (Segments)",
-    downloadMarkdown: "仅下载 Markdown",
-    copyPrompt: "复制 Prompt + 数据",
-    exportFile: "导出文件",
-    promptLibrary: "选择 AI 分析模板",
-    prompt_daily: "日报生成",
-    prompt_weekly: "周报复盘",
-    prompt_deep: "深度工作分析",
-    prompt_daily_desc: "生成包含核心产出、时间分布的日报。",
-    prompt_weekly_desc: "分析本周工作重心、效率趋势及目标。",
-    prompt_deep_desc: "分析碎片化时间与深度工作比例。",
     range_today: "今天",
     range_yesterday: "昨天",
     range_week: "本周",
     range_last7: "近7天",
-    copySuccess: "已复制 Prompt！可直接发送给 AI。",
     downloadSuccess: "文件导出成功！",
-    segmentCsvNa: "Segments暂不支持CSV格式",
 
     // v4.4 New Features
     dailyIntent_title: "今日意图",
@@ -590,5 +650,56 @@ export const translations = {
     xhsBio: "建筑→AI产品（实践记录）\n欢迎交流～\nAI辅助开发：从0到MVP...",
     xhsScan: "扫描二维码\n在小红书找到我",
     gotIt: "我知道了",
+    tabAI: "AI",
+    startPageDesc: "选择 Seedo 启动后默认进入的页面。",
+    moreDisplayCountDesc: "控制活动列表默认展示的条数，超出后再展开查看更多。",
+    displayCountHint: "5-50",
+    generalStartupSection: "启动与显示",
+    generalStartupSectionDesc: "决定 Seedo 怎么打开，以及默认展示多少活动信息。",
+    generalTrackingSection: "采集偏好",
+    generalTrackingSectionDesc: "只保留与记录行为直接相关的设置，不在这里扩展额外管理功能。",
+    settingsSaved: "设置已更新。",
+    settingsSaveFailed: "设置保存失败。",
+    autoStartSaved: "启动设置已更新。",
+    displayCountSaved: "显示条数已更新。",
+    standardizedExportDesc: "导出一个清晰稳定的 JSON 数据包，便于 AI 工作流、数据分析与外部工具使用。",
+    standardExportRangeDesc: "选择这次导出要包含的时间范围。",
+    classificationBundleDesc: "迁移分类、规则和离线标签，不包含历史行为数据。",
+    exportBundleDesc: "将自定义分类、分类规则、任务规则和离线标签打包导出为一个 JSON 文件。",
+    redactInfoDesc: "导出时隐藏标题和 URL，只保留结构和时长信息。",
+    aiSettingsDesc: "这些说明只帮助你选择服务商，不会改变当前功能逻辑。",
+    aiBasicSection: "基础配置",
+    aiBasicSectionDesc: "先选择 Provider 并填写 API Key，大多数场景下这就够了。",
+    aiAdvancedSection: "高级配置",
+    aiAdvancedSectionDesc: "除非你明确知道需要自定义，否则直接保留默认的 Endpoint 和 Model。",
+    aiProvider: "服务商",
+    aiProviderDoubaoDesc: "适合国内环境，兼容 OpenAI 风格接口，默认配置可直接使用。",
+    aiProviderOpenaiDesc: "适合已经使用官方 OpenAI Key 的用户。",
+    aiProviderGeminiDesc: "Gemini 原生接口模式，Base URL 和 Model 会自动填充。",
+    aiProviderDeepseekDesc: "适合日常复盘，性价比较高。",
+    aiProviderCustomDesc: "可接入任意兼容 OpenAI 协议的服务。",
+    aiEndpointDesc: "内置 Provider 会自动带出默认值；自定义 Provider 需要完整填写。",
+    aiModelDesc: "保持推荐模型即可，除非你明确想切换到其他兼容模型。",
+    aiKeyDesc: "Key 只保存在本地，仅在 Seedo 请求对应服务商时使用。",
+    aiShowAdvanced: "展开",
+    aiHideAdvanced: "收起",
+    aiOpenEcosystemTip: "如果你已经在使用官方 Key，保留默认配置即可开始使用。",
+    aiKeyRequired: "请先填写 API Key。",
+    aiEndpointRequired: "请先填写 API 端点。",
+    aiModelRequired: "请先填写模型 ID。",
+    aboutSectionTitle: "关于",
+    aboutSectionDesc: "只保留当前版本、日志入口和作者链接。",
+    productNameLabel: "产品",
+    supportSectionTitle: "支持",
+    supportSectionDesc: "先看日志，再联系作者。",
+    openLogs: "查看运行日志",
+    contactAction: "联系作者",
+    contactPhotoAlt: "作者头像",
+    contactModalTitle: "欢迎联系我",
+    contactModalDesc: "可以通过 X 或个人站找到我。",
+    contactXAction: "X / @Formulasearch",
+    contactXActionUrl: "x.com/Formulasearch",
+    contactSiteAction: "个人站 / rzcthink.top",
+    contactSiteActionUrl: "rzcthink.top",
   },
 };

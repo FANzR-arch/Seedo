@@ -18,7 +18,6 @@ mod events;
 mod stats;
 mod offline;
 mod categories;
-mod aggregation;
 mod review;
 mod settings;
 mod time_buckets;
@@ -38,30 +37,6 @@ pub struct Event {
     pub path: Option<String>,
     pub page_type: Option<String>,
     pub is_redacted: bool,
-}
-
-/// 聚合段落（多个 Event 合并为一个任务段）
-#[derive(Debug, Serialize, Deserialize)]
-pub struct Segment {
-    pub id: Option<i64>,
-    pub start_ts: i64,
-    pub end_ts: i64,
-    pub title: String,
-    pub category_id: Option<String>,
-    pub confidence: f32,
-    pub attribution_rule: Option<String>,
-    pub event_ids: Vec<i64>,
-}
-
-/// 任务归因规则（聚合引擎使用）
-#[derive(Debug, Clone)]
-pub struct TaskRule {
-    pub id: i64,
-    pub rule_type: String,
-    pub pattern: String,
-    pub task_title: String,
-    pub category_id: Option<String>,
-    pub priority: i32,
 }
 
 /// 离线活动标签

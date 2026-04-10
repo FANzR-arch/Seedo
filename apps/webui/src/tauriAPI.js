@@ -530,43 +530,57 @@ export const tauriAPI = {
     }
   },
 
-  // Compatibility for older components
-  exportData: async (format) => {
+  exportStandardPackage: async ({ startTs, endTs, rangePreset, redact }) => {
     try {
-      // Use standard export_data command
-      const date = new Date().toISOString().split("T")[0];
-      const result = await invoke("export_data", {
-        startTs: 0, // Export all for legacy
-        endTs: Date.now(),
-        level: "event",
-        format: format === "xlsx" ? "csv" : format,
-        redact: false,
+      return await invoke("export_standard_package", {
+        startTs,
+        endTs,
+        rangePreset,
+        redact,
       });
-
-      const blob = new Blob([result], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `seedo_legacy_export.${format === "xlsx" ? "csv" : format}`;
-      a.click();
-      URL.revokeObjectURL(url);
-      return true;
     } catch (err) {
-      console.error("[Tauri] exportData compat error:", err);
-      return false;
+      console.error("[Tauri] export_standard_package error:", err);
+      throw new Error(
+        typeof err === "string"
+          ? err
+          : err?.toString?.() || "Standard export failed",
+      );
     }
   },
 
-  importData: async () => {
+  createBackup: async () => {
     try {
-      // Placeholder for v2 dialog - requires plugin
-      console.warn("[Tauri] importData requires tauri-plugin-dialog in v2");
-      // For now, call the backend command which might be implemented later
-      await invoke("import_data", { path: "" });
-      return true;
+      const result = await invoke("create_backup");
+      return result;
     } catch (err) {
-      console.error("[Tauri] importData error:", err);
-      return false;
+      console.error("[Tauri] create_backup error:", err);
+      return null;
+    }
+  },
+
+  exportClassificationBundle: async () => {
+    try {
+      return await invoke("export_classification_bundle");
+    } catch (err) {
+      console.error("[Tauri] export_classification_bundle error:", err);
+      throw new Error(
+        typeof err === "string"
+          ? err
+          : err?.toString?.() || "Classification bundle export failed",
+      );
+    }
+  },
+
+  importClassificationBundle: async (jsonStr) => {
+    try {
+      return await invoke("import_classification_bundle", { jsonStr });
+    } catch (err) {
+      console.error("[Tauri] import_classification_bundle error:", err);
+      throw new Error(
+        typeof err === "string"
+          ? err
+          : err?.toString?.() || "Classification bundle import failed",
+      );
     }
   },
 };

@@ -1,152 +1,510 @@
-/* 
-[INPUT]  ：全局颜色变量 (--bg-tertiary, --accent-primary 等), 全局边框变量
-[OUTPUT] ：设置页面的布局与交互样式
-[POS]    ：src/components/settings/Settings.jsx 的专属样式表
-[DECISION]：采用 Neubrutalism (新野性主义) 风格，强调粗边框、硬阴影与色块对比
-*/
-
-/* 设置页面主容器 */
 .settings-container {
-    max-width: 900px;
-    margin: 0 auto;
+  max-width: 920px;
+  margin: 0 auto;
 }
 
-/* 顶部导航标签栏 */
+.settings-content {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+
+.settings-page-grid {
+  display: grid;
+  gap: 24px;
+}
+
 .settings-nav {
-    display: flex;
-    justify-content: center;
-    gap: 16px;
-    margin-bottom: 24px;
-    flex-wrap: wrap;
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
 }
 
-/* 导航按钮基础样式 */
 .settings-tab-btn {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 20px;
-    background: transparent;
-    color: var(--text-main);
-    border: 2px solid var(--border-color);
-    border-radius: 0px;
-    font-weight: 700;
-    cursor: pointer;
-    transition:
-        transform 0.15s ease,
-        box-shadow 0.15s ease,
-        background-color 0.15s ease,
-        color 0.15s ease,
-        border-color 0.15s ease;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: transparent;
+  color: var(--text-main);
+  border: 2px solid var(--border-color);
+  border-radius: 0;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
-/* 导航按钮悬停状态：轻微位移与阴影增强 */
 .settings-tab-btn:hover {
-    background: var(--bg-tertiary);
-    transform: translate(-1px, -1px);
-    box-shadow: var(--shadow-hover);
+  background: var(--bg-tertiary);
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-hover);
 }
 
-/* 导航按钮激活状态：主色调背景与硬阴影 */
 .settings-tab-btn.active {
-    background: var(--accent-primary);
-    color: var(--color-black);
-    box-shadow: var(--shadow-hard);
-    transform: translate(-2px, -2px);
+  background: var(--accent-primary);
+  color: var(--color-black);
+  box-shadow: var(--shadow-hard);
+  transform: translate(-2px, -2px);
 }
 
-/* 设置项分组行：标题与开关两端对齐 */
-.settings-group {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16px;
+.settings-card {
+  padding: 24px;
+  display: grid;
+  gap: 18px;
 }
 
-/* 设置项标题 */
+.settings-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.settings-section-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.settings-section-lead {
+  margin: 8px 0 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--text-dim);
+  max-width: 66ch;
+}
+
+.settings-stack {
+  display: grid;
+  gap: 14px;
+}
+
+.settings-item {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+
+.settings-item-split {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.settings-copy {
+  min-width: 0;
+}
+
 .settings-label {
-    font-weight: 700;
-    display: block;
-    margin-bottom: 8px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
 }
 
-/* 设置项辅助描述文字 */
 .settings-desc {
-    font-size: 0.85rem;
-    color: var(--text-dim);
-    margin-top: 4px;
+  margin-top: 6px;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--text-dim);
 }
 
-/* 输入框与选择框通用样式 */
+.settings-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.settings-control-fill {
+  width: min(320px, 100%);
+}
+
+.settings-control-compact {
+  flex-wrap: wrap;
+}
+
+.settings-hint {
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  font-weight: 700;
+}
+
 .settings-input {
-    width: 100%;
-    padding: 12px;
-    background: var(--bg-primary);
-    color: var(--text-main);
-    border: 2px solid var(--border-color);
-    border-radius: 0px;
-    font-weight: 700;
+  width: 100%;
+  padding: 12px;
+  background: var(--bg-primary);
+  color: var(--text-main);
+  border: 2px solid var(--border-color);
+  border-radius: 0;
+  font-weight: 700;
 }
 
-/* 
-   Neubrutalism 风格开关 (Toggle Switch) 
-   采用三层视觉结构：外框(slider)、内凹轨道(inset shadow)、滑块(before)
-*/
+.settings-monospace {
+  font-family: monospace;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+.settings-actions-stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.settings-primary-action,
+.settings-success-action,
+.settings-secondary-action,
+.settings-secondary-upload {
+  width: 100%;
+  justify-content: center;
+}
+
+.settings-primary-action {
+  background: var(--color-mint);
+  color: var(--color-black) !important;
+  box-shadow: 4px 4px 0 var(--border-color);
+}
+
+.settings-primary-action:hover {
+  background: var(--green-highlight);
+}
+
+.settings-success-action {
+  background: var(--green-main);
+  color: var(--color-black) !important;
+  box-shadow: 4px 4px 0 var(--border-color);
+}
+
+.settings-secondary-action,
+.settings-secondary-upload {
+  background: var(--bg-secondary);
+  color: var(--text-main) !important;
+  border: 2px solid var(--border-color);
+  box-shadow: 4px 4px 0 var(--border-color);
+  padding: 12px 16px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.settings-secondary-upload {
+  border-style: dashed;
+}
+
+.settings-status {
+  padding: 14px 18px;
+  border: 2px solid var(--border-color);
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.settings-status.success {
+  background: var(--color-mint);
+  color: var(--color-black);
+}
+
+.settings-status.error {
+  background: var(--red-muted);
+  color: var(--red-main);
+}
+
+.settings-accent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 2px solid var(--border-color);
+  background: var(--color-mint);
+  font-weight: 800;
+  color: var(--color-black);
+}
+
+.settings-inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-main);
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0;
+}
+
+.settings-collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.22s ease;
+}
+
+.settings-collapsible.open {
+  grid-template-rows: 1fr;
+}
+
+.settings-collapsible-inner {
+  overflow: hidden;
+  padding-top: 4px;
+}
+
+.settings-support-list {
+  display: grid;
+  gap: 12px;
+}
+
+.settings-support-item {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 2px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+
+.settings-support-item span,
+.settings-support-copy {
+  color: var(--text-dim);
+  line-height: 1.6;
+}
+
+.settings-meta-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+}
+
+.settings-meta-item {
+  padding: 14px 16px;
+  border: 2px solid var(--border-color);
+  background: var(--bg-secondary);
+  display: grid;
+  gap: 6px;
+}
+
+.settings-meta-label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.settings-about-hero {
+  justify-items: center;
+  text-align: center;
+  padding: 32px 24px;
+}
+
+.settings-about-title {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 2.6rem);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.settings-about-slogan {
+  margin: 0;
+  color: var(--text-dim);
+  line-height: 1.7;
+  font-size: 1rem;
+}
+
+.settings-about-version {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.settings-about-actions {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-top: 4px;
+}
+
+.settings-about-log-btn {
+  min-width: 180px;
+  justify-content: center;
+  background: var(--bg-secondary);
+  color: var(--text-main) !important;
+}
+
+.settings-about-contact-link {
+  border: none;
+  background: transparent;
+  color: var(--accent-primary);
+  font-size: 1rem;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 0;
+}
+
 .toggle-switch {
-    position: relative;
-    display: inline-block;
-    width: 82px;
-    height: 42px;
+  position: relative;
+  display: inline-block;
+  width: 82px;
+  height: 42px;
+  flex-shrink: 0;
 }
 
-/* 隐藏原生 checkbox */
 .toggle-switch input {
-    opacity: 0;
-    width: 0;
-    height: 0;
+  opacity: 0;
+  width: 0;
+  height: 0;
 }
 
-/* 开关轨道：模拟厚实的内凹黑框 */
 .slider {
-    position: absolute;
-    cursor: pointer;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: var(--bg-tertiary);
-    /* 默认关闭状态颜色 */
-    transition: .25s cubic-bezier(0.4, 0, 0.2, 1);
-    border-radius: 0px;
-    border: 2px solid var(--color-black);
-    box-shadow: 4px 4px 0px var(--color-black) inset;
-    /* 关键：模拟内凹深度感 */
-    overflow: hidden;
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background-color: var(--bg-tertiary);
+  transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 0;
+  border: 2px solid var(--color-black);
+  box-shadow: 4px 4px 0 var(--color-black) inset;
+  overflow: hidden;
 }
 
-/* 开关滑块：白色圆角矩形，带硬阴影 */
-.slider:before {
-    position: absolute;
-    content: "";
-    z-index: 2;
-    height: 26px;
-    width: 26px;
-    left: 4px;
-    top: 5px;
-    background-color: var(--color-white);
-    transition: .25s cubic-bezier(0.4, 0, 0.2, 1);
-    border-radius: 0px;
-    border: 1px solid var(--color-black);
-    box-shadow: 2px 2px 0px var(--color-black);
-    /* 滑块的 Neubrutalism 硬阴影 */
+.slider::before {
+  position: absolute;
+  content: "";
+  z-index: 2;
+  height: 26px;
+  width: 26px;
+  left: 4px;
+  top: 5px;
+  background-color: var(--color-white);
+  transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 0;
+  border: 1px solid var(--color-black);
+  box-shadow: 2px 2px 0 var(--color-black);
 }
 
-/* 开启状态：背景色切换为薄荷绿 */
-input:checked+.slider {
-    background-color: var(--green-main);
+input:checked + .slider {
+  background-color: var(--green-main);
 }
 
-/* 开启状态：滑块平滑横移 */
-input:checked+.slider:before {
-    transform: translateX(40px);
+input:checked + .slider::before {
+  transform: translateX(40px);
+}
+
+.settings-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: color-mix(in srgb, var(--bg-primary) 52%, transparent);
+}
+
+.settings-modal-card {
+  width: min(100%, 380px);
+  display: grid;
+  gap: 14px;
+  padding: 14px;
+  border: 2px solid var(--border-color);
+  background: var(--bg-primary);
+  box-shadow: 5px 5px 0 var(--border-color);
+}
+
+.settings-modal-media {
+  overflow: hidden;
+  border: 2px solid var(--border-color);
+}
+
+.settings-modal-copy {
+  display: grid;
+  gap: 4px;
+}
+
+.settings-modal-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.settings-contact-modal {
+  width: min(100%, 420px);
+}
+
+.settings-contact-photo {
+  border: none;
+  max-height: none;
+  overflow: visible;
+}
+
+.settings-contact-photo img {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.settings-contact-desc {
+  margin-top: 0;
+}
+
+.settings-contact-links {
+  display: grid;
+  gap: 12px;
+}
+
+.settings-modal-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 2px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: var(--text-main);
+  text-decoration: none;
+  box-shadow: 4px 4px 0 var(--border-color);
+}
+
+.settings-modal-link:hover {
+  transform: translate(-1px, -1px);
+}
+
+.settings-modal-link-url {
+  grid-column: 1 / 2;
+  color: var(--text-dim);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+@media (max-width: 720px) {
+  .settings-item-split {
+    grid-template-columns: 1fr;
+  }
+
+  .settings-control,
+  .settings-actions {
+    justify-content: stretch;
+  }
+
+  .settings-control-fill {
+    width: 100%;
+  }
+
+  .settings-accent-chip {
+    display: none;
+  }
 }

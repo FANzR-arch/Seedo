@@ -1,18 +1,19 @@
 /*
-[INPUT]  ：DbManager, serde_json, tauri::AppHandle (用于访问 autolaunch 插件)
-[OUTPUT] ：Tauri Commands for Settings, Backup, Template Import/Export
-[POS]    ：Rust Backend - Data Service Layer
-[DECISION]：分类模板使用 JSON 格式，包含 categories/category_rules/offline_tags 三张表。
-            导入时使用 INSERT OR REPLACE 覆盖同名分类，但保留系统保留分类（Unclassified/Offline）。
-            save_settings 在 key=="launch_at_startup" 时同步写入 Windows 注册表（tauri_plugin_autostart.enable/disable）。
+[INPUT]  : DbManager, serde_json, tauri::AppHandle
+[OUTPUT] : Tauri commands for settings, backup, and classification bundle import/export
+[POS]    : Rust Backend - Data Service Layer
+[DECISION]: Keep configuration migration separate from raw event export and make the bundle reflect the real rule model.
 */
-use tauri::Manager;
+use crate::db::DbManager;
+use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
+use tauri::Manager;
 
-// ─── 分类模板数据结构 ───────────────────────────────────────────────────────
+fn default_bundle_version() -> u32 {
+    1
+}
 
-/// 单条分类记录
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct CategoryRecord {
     pub id: String,
     pub name: String,
@@ -21,16 +22,23 @@ pub struct CategoryRecord {
     pub icon_value: String,
 }
 
-/// 单条分类规则记录
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct CategoryRuleRecord {
     pub app_or_domain: String,
     pub category_id: String,
     pub is_user_defined: i64,
 }
 
-/// 单条离线标签记录
-#[derive(Serialize, Deserialize, Debug)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
+pub struct TaskRuleRecord {
+    pub rule_type: String,
+    pub pattern: String,
+    pub task_title: String,
+    pub category_id: Option<String>,
+    pub priority: i32,
+}
+
+#[derive(Serialize, Deserialize, Debug, Clone)]
 pub struct OfflineTagRecord {
     pub id: String,
     pub label: String,
@@ -39,22 +47,301 @@ pub struct OfflineTagRecord {
     pub is_builtin: i64,
 }
 
-/// 完整的分类模板（导入导出格式）
-#[derive(Serialize, Deserialize, Debug)]
-pub struct CategoryTemplate {
-    /// 格式版本号，用于未来兼容性检查
+#[derive(Serialize, Deserialize, Debug, Default)]
+pub struct ClassificationBundle {
+    #[serde(default = "default_bundle_version")]
     pub version: u32,
-    /// 导出时间（ISO 8601 字符串）
+    #[serde(default)]
     pub exported_at: String,
+    #[serde(default)]
     pub categories: Vec<CategoryRecord>,
+    #[serde(default)]
     pub category_rules: Vec<CategoryRuleRecord>,
+    #[serde(default)]
+    pub task_rules: Vec<TaskRuleRecord>,
+    #[serde(default)]
     pub offline_tags: Vec<OfflineTagRecord>,
 }
 
-// ─── 设置相关命令 ────────────────────────────────────────────────────────────
+fn build_classification_bundle(manager: &DbManager) -> Result<String, String> {
+    let conn = manager.connect().map_err(|e| e.to_string())?;
+
+    let mut category_stmt = conn
+        .prepare(
+            "SELECT id, name, color, icon_type, icon_value
+             FROM categories
+             WHERE id NOT IN ('Unclassified', 'Offline')
+               AND id NOT IN (
+                   SELECT DISTINCT category_id
+                   FROM category_rules
+                   WHERE is_user_defined = 0
+               )
+             ORDER BY name ASC",
+        )
+        .map_err(|e| e.to_string())?;
+    let categories: Vec<CategoryRecord> = category_stmt
+        .query_map([], |row| {
+            Ok(CategoryRecord {
+                id: row.get(0)?,
+                name: row.get(1)?,
+                color: row.get(2)?,
+                icon_type: row.get(3).unwrap_or_else(|_| "emoji".to_string()),
+                icon_value: row.get(4).unwrap_or_else(|_| "?".to_string()),
+            })
+        })
+        .map_err(|e| e.to_string())?
+        .filter_map(|row| row.ok())
+        .collect();
+
+    let mut category_rule_stmt = conn
+        .prepare(
+            "SELECT app_or_domain, category_id, is_user_defined
+             FROM category_rules
+             WHERE is_user_defined = 1
+             ORDER BY app_or_domain ASC",
+        )
+        .map_err(|e| e.to_string())?;
+    let category_rules: Vec<CategoryRuleRecord> = category_rule_stmt
+        .query_map([], |row| {
+            Ok(CategoryRuleRecord {
+                app_or_domain: row.get(0)?,
+                category_id: row.get(1)?,
+                is_user_defined: row.get(2).unwrap_or(1),
+            })
+        })
+        .map_err(|e| e.to_string())?
+        .filter_map(|row| row.ok())
+        .collect();
+
+    let mut task_rule_stmt = conn
+        .prepare(
+            "SELECT rule_type, pattern, task_title, category_id, priority
+             FROM task_rules
+             WHERE created_by = 'user'
+             ORDER BY priority DESC, id DESC",
+        )
+        .map_err(|e| e.to_string())?;
+    let task_rules: Vec<TaskRuleRecord> = task_rule_stmt
+        .query_map([], |row| {
+            Ok(TaskRuleRecord {
+                rule_type: row.get(0)?,
+                pattern: row.get(1)?,
+                task_title: row.get(2)?,
+                category_id: row.get(3)?,
+                priority: row.get(4)?,
+            })
+        })
+        .map_err(|e| e.to_string())?
+        .filter_map(|row| row.ok())
+        .collect();
+
+    let mut offline_tag_stmt = conn
+        .prepare(
+            "SELECT id, label, emoji, color, is_builtin
+             FROM offline_tags
+             WHERE is_builtin = 0
+             ORDER BY created_at ASC, id ASC",
+        )
+        .map_err(|e| e.to_string())?;
+    let offline_tags: Vec<OfflineTagRecord> = offline_tag_stmt
+        .query_map([], |row| {
+            Ok(OfflineTagRecord {
+                id: row.get(0)?,
+                label: row.get(1)?,
+                emoji: row.get(2)?,
+                color: row.get(3)?,
+                is_builtin: row.get(4).unwrap_or(0),
+            })
+        })
+        .map_err(|e| e.to_string())?
+        .filter_map(|row| row.ok())
+        .collect();
+
+    let bundle = ClassificationBundle {
+        version: 2,
+        exported_at: chrono::Local::now().to_rfc3339(),
+        categories,
+        category_rules,
+        task_rules,
+        offline_tags,
+    };
+
+    serde_json::to_string_pretty(&bundle).map_err(|e| e.to_string())
+}
+
+fn import_classification_bundle_impl(manager: &DbManager, json_str: &str) -> Result<u32, String> {
+    let bundle: ClassificationBundle = serde_json::from_str(json_str)
+        .map_err(|e| format!("Invalid classification bundle JSON: {}", e))?;
+
+    if bundle.version == 0 || bundle.version > 2 {
+        return Err(format!(
+            "Unsupported classification bundle version {}. Supported versions: 1 and 2.",
+            bundle.version
+        ));
+    }
+
+    let mut conn = manager.connect().map_err(|e| e.to_string())?;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
+    let mut imported_categories = 0_u32;
+
+    for category in &bundle.categories {
+        let is_system_category = matches!(category.id.as_str(), "Unclassified" | "Offline")
+            || tx
+                .query_row(
+                    "SELECT EXISTS(
+                        SELECT 1
+                        FROM category_rules
+                        WHERE category_id = ?1
+                          AND is_user_defined = 0
+                    )",
+                    params![category.id],
+                    |row| row.get::<_, i64>(0),
+                )
+                .map_err(|e| e.to_string())?
+                != 0;
+
+        if is_system_category {
+            continue;
+        }
+
+        tx.execute(
+            "INSERT INTO categories (id, name, color, icon_type, icon_value)
+             VALUES (?1, ?2, ?3, ?4, ?5)
+             ON CONFLICT(id) DO UPDATE SET
+               name = excluded.name,
+               color = excluded.color,
+               icon_type = excluded.icon_type,
+               icon_value = excluded.icon_value",
+            params![
+                category.id,
+                category.name,
+                category.color,
+                category.icon_type,
+                category.icon_value
+            ],
+        )
+        .map_err(|e| format!("Failed to import category {}: {}", category.id, e))?;
+        imported_categories += 1;
+    }
+
+    for rule in &bundle.category_rules {
+        let is_system_rule = tx
+            .query_row(
+                "SELECT EXISTS(
+                    SELECT 1
+                    FROM category_rules
+                    WHERE app_or_domain = ?1
+                      AND is_user_defined = 0
+                )",
+                params![rule.app_or_domain],
+                |row| row.get::<_, i64>(0),
+            )
+            .map_err(|e| e.to_string())?
+            != 0;
+
+        if is_system_rule {
+            continue;
+        }
+
+        tx.execute(
+            "INSERT INTO category_rules (app_or_domain, category_id, is_user_defined)
+             VALUES (?1, ?2, 1)
+             ON CONFLICT(app_or_domain) DO UPDATE SET
+               category_id = excluded.category_id,
+               is_user_defined = 1",
+            params![rule.app_or_domain, rule.category_id],
+        )
+        .map_err(|e| format!("Failed to import category rule {}: {}", rule.app_or_domain, e))?;
+    }
+
+    if bundle.version >= 2 {
+        for task_rule in &bundle.task_rules {
+            let existing_id: Option<i64> = tx
+                .query_row(
+                    "SELECT id
+                     FROM task_rules
+                     WHERE created_by = 'user'
+                       AND rule_type = ?1
+                       AND pattern = ?2
+                       AND task_title = ?3
+                     LIMIT 1",
+                    params![task_rule.rule_type, task_rule.pattern, task_rule.task_title],
+                    |row| row.get(0),
+                )
+                .optional()
+                .map_err(|e| e.to_string())?;
+
+            if let Some(rule_id) = existing_id {
+                tx.execute(
+                    "UPDATE task_rules
+                     SET category_id = ?1, priority = ?2
+                     WHERE id = ?3",
+                    params![task_rule.category_id, task_rule.priority, rule_id],
+                )
+                .map_err(|e| format!("Failed to update task rule {}: {}", task_rule.task_title, e))?;
+            } else {
+                tx.execute(
+                    "INSERT INTO task_rules (rule_type, pattern, task_title, category_id, priority, created_by)
+                     VALUES (?1, ?2, ?3, ?4, ?5, 'user')",
+                    params![
+                        task_rule.rule_type,
+                        task_rule.pattern,
+                        task_rule.task_title,
+                        task_rule.category_id,
+                        task_rule.priority
+                    ],
+                )
+                .map_err(|e| format!("Failed to import task rule {}: {}", task_rule.task_title, e))?;
+            }
+        }
+    }
+
+    for offline_tag in &bundle.offline_tags {
+        if offline_tag.is_builtin != 0 {
+            continue;
+        }
+
+        let conflicts_with_builtin = tx
+            .query_row(
+                "SELECT EXISTS(
+                    SELECT 1
+                    FROM offline_tags
+                    WHERE id = ?1
+                      AND is_builtin = 1
+                )",
+                params![offline_tag.id],
+                |row| row.get::<_, i64>(0),
+            )
+            .map_err(|e| e.to_string())?
+            != 0;
+
+        if conflicts_with_builtin {
+            continue;
+        }
+
+        tx.execute(
+            "INSERT INTO offline_tags (id, label, emoji, color, is_builtin)
+             VALUES (?1, ?2, ?3, ?4, 0)
+             ON CONFLICT(id) DO UPDATE SET
+               label = excluded.label,
+               emoji = excluded.emoji,
+               color = excluded.color,
+               is_builtin = 0",
+            params![offline_tag.id, offline_tag.label, offline_tag.emoji, offline_tag.color],
+        )
+        .map_err(|e| format!("Failed to import offline tag {}: {}", offline_tag.id, e))?;
+    }
+
+    tx.commit().map_err(|e| e.to_string())?;
+
+    Ok(imported_categories)
+}
 
 #[tauri::command]
-pub async fn get_settings(db: tauri::State<'_, crate::AppState>, key: String) -> Result<Option<String>, String> {
+pub async fn get_settings(
+    db: tauri::State<'_, crate::AppState>,
+    key: String,
+) -> Result<Option<String>, String> {
     let db_lock = db.db.lock().map_err(|e| e.to_string())?;
     if let Some(manager) = db_lock.as_ref() {
         manager.get_settings(&key).map_err(|e| e.to_string())
@@ -70,27 +357,28 @@ pub async fn save_settings(
     key: String,
     value: String,
 ) -> Result<(), String> {
-    // 1. 原有逻辑：将设置值持久化到 SQLite
     let db_lock = db.db.lock().map_err(|e| e.to_string())?;
     if let Some(manager) = db_lock.as_ref() {
-        manager.save_settings(key.clone(), value.clone()).map_err(|e| e.to_string())?;
+        manager
+            .save_settings(key.clone(), value.clone())
+            .map_err(|e| e.to_string())?;
     } else {
         return Err("DB not initialized".to_string());
     }
     drop(db_lock);
 
-    // 2. [FIX] 如果是开机自启设置，同步写入 Windows 注册表
-    // 原因：tauri_plugin_autostart 才是真正控制注册表的 API，
-    //       单纯存数据库不会让系统在开机时启动应用
     if key == "launch_at_startup" {
         use tauri_plugin_autostart::ManagerExt;
+
         let autolaunch = app.autolaunch();
         if value == "true" {
-            autolaunch.enable().map_err(|e| format!("写入注册表失败（开启自启）：{}", e))?;
-            log::info!("[Autostart] 已启用开机自启（注册表已写入）");
+            autolaunch
+                .enable()
+                .map_err(|e| format!("Failed to enable launch at startup: {}", e))?;
         } else {
-            autolaunch.disable().map_err(|e| format!("写入注册表失败（关闭自启）：{}", e))?;
-            log::info!("[Autostart] 已关闭开机自启（注册表条目已删除）");
+            autolaunch
+                .disable()
+                .map_err(|e| format!("Failed to disable launch at startup: {}", e))?;
         }
     }
 
@@ -98,7 +386,10 @@ pub async fn save_settings(
 }
 
 #[tauri::command]
-pub async fn delete_category(db: tauri::State<'_, crate::AppState>, id: String) -> Result<(), String> {
+pub async fn delete_category(
+    db: tauri::State<'_, crate::AppState>,
+    id: String,
+) -> Result<(), String> {
     let db_lock = db.db.lock().map_err(|e| e.to_string())?;
     if let Some(manager) = db_lock.as_ref() {
         manager.delete_category(id).map_err(|e| e.to_string())
@@ -108,158 +399,202 @@ pub async fn delete_category(db: tauri::State<'_, crate::AppState>, id: String) 
 }
 
 #[tauri::command]
-pub async fn create_backup(_app: tauri::AppHandle, _db: tauri::State<'_, crate::AppState>) -> Result<String, String> {
-    let app_dir = _app.path().app_data_dir().map_err(|e: tauri::Error| e.to_string())?;
-    let backup_path = app_dir.join(format!("seedo_backup_{}.json", chrono::Local::now().format("%Y%m%d_%H%M%S")));
+pub async fn create_backup(
+    app: tauri::AppHandle,
+    db: tauri::State<'_, crate::AppState>,
+) -> Result<String, String> {
+    let app_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e: tauri::Error| e.to_string())?;
+    let backup_dir = app_dir.join("backups");
+    std::fs::create_dir_all(&backup_dir).map_err(|e| e.to_string())?;
+
+    let backup_path = backup_dir.join(format!(
+        "seedo_backup_{}.sqlite3",
+        chrono::Local::now().format("%Y%m%d_%H%M%S")
+    ));
+
+    let db_lock = db.db.lock().map_err(|e| e.to_string())?;
+    let manager = db_lock.as_ref().ok_or("DB not initialized")?;
+    let conn = manager.connect().map_err(|e| e.to_string())?;
+    let escaped_path = backup_path.to_string_lossy().replace('\'', "''");
+
+    conn.execute_batch(&format!("VACUUM INTO '{}';", escaped_path))
+        .map_err(|e| format!("Failed to create backup: {}", e))?;
+
     Ok(backup_path.to_string_lossy().to_string())
 }
 
 #[tauri::command]
-pub async fn import_data(_app: tauri::AppHandle, _db: tauri::State<'_, crate::AppState>, _path: String) -> Result<u32, String> {
-    Ok(0)
-}
-
-// ─── 分类模板导出 ─────────────────────────────────────────────────────────────
-
-/// 导出分类模板
-/// 功能：将 categories/category_rules/offline_tags 三张表序列化为 JSON 字符串
-/// 输入：无
-/// 输出：JSON 字符串（前端负责触发文件下载）
-/// 常见错误：数据库未初始化 → 返回 Err
-#[tauri::command]
-pub async fn export_template(db: tauri::State<'_, crate::AppState>) -> Result<String, String> {
+pub async fn export_classification_bundle(
+    db: tauri::State<'_, crate::AppState>,
+) -> Result<String, String> {
     let db_lock = db.db.lock().map_err(|e| e.to_string())?;
     let manager = db_lock.as_ref().ok_or("DB not initialized")?;
-    let conn = manager.connect().map_err(|e| e.to_string())?;
-
-    // 读取所有分类（排除系统保留分类）
-    let mut stmt = conn.prepare(
-        "SELECT id, name, color, icon_type, icon_value FROM categories WHERE id NOT IN ('Unclassified', 'Offline')"
-    ).map_err(|e| e.to_string())?;
-    let categories: Vec<CategoryRecord> = stmt.query_map([], |row| {
-        Ok(CategoryRecord {
-            id: row.get(0)?,
-            name: row.get(1)?,
-            color: row.get(2)?,
-            icon_type: row.get(3).unwrap_or_else(|_| "emoji".to_string()),
-            icon_value: row.get(4).unwrap_or_else(|_| "📦".to_string()),
-        })
-    }).map_err(|e| e.to_string())?
-    .filter_map(|r| r.ok())
-    .collect();
-
-    // 读取所有分类规则
-    let mut stmt = conn.prepare(
-        "SELECT app_or_domain, category_id, is_user_defined FROM category_rules"
-    ).map_err(|e| e.to_string())?;
-    let category_rules: Vec<CategoryRuleRecord> = stmt.query_map([], |row| {
-        Ok(CategoryRuleRecord {
-            app_or_domain: row.get(0)?,
-            category_id: row.get(1)?,
-            is_user_defined: row.get(2).unwrap_or(1),
-        })
-    }).map_err(|e| e.to_string())?
-    .filter_map(|r| r.ok())
-    .collect();
-
-    // 读取所有离线标签
-    let mut stmt = conn.prepare(
-        "SELECT id, label, emoji, color, is_builtin FROM offline_tags"
-    ).map_err(|e| e.to_string())?;
-    let offline_tags: Vec<OfflineTagRecord> = stmt.query_map([], |row| {
-        Ok(OfflineTagRecord {
-            id: row.get(0)?,
-            label: row.get(1)?,
-            emoji: row.get(2)?,
-            color: row.get(3)?,
-            is_builtin: row.get(4).unwrap_or(0),
-        })
-    }).map_err(|e| e.to_string())?
-    .filter_map(|r| r.ok())
-    .collect();
-
-    let template = CategoryTemplate {
-        version: 1,
-        exported_at: chrono::Local::now().format("%Y-%m-%dT%H:%M:%S").to_string(),
-        categories,
-        category_rules,
-        offline_tags,
-    };
-
-    serde_json::to_string_pretty(&template).map_err(|e| e.to_string())
+    build_classification_bundle(manager)
 }
 
-// ─── 分类模板导入 ─────────────────────────────────────────────────────────────
-
-/// 导入分类模板
-/// 功能：解析 JSON 字符串，将分类/规则/离线标签 UPSERT 到数据库
-/// 输入：json_str（前端读取文件后传入的字符串）
-/// 输出：导入的分类数量
-/// 常见错误：JSON 格式错误 → 返回 Err；版本不兼容 → 返回 Err
 #[tauri::command]
-pub async fn import_template(db: tauri::State<'_, crate::AppState>, json_str: String) -> Result<u32, String> {
-    // 解析 JSON
-    let template: CategoryTemplate = serde_json::from_str(&json_str)
-        .map_err(|e| format!("JSON 格式错误，无法解析模板：{}", e))?;
-
-    // 版本兼容性检查
-    if template.version > 1 {
-        return Err(format!("模板版本 {} 不兼容，当前支持版本 1", template.version));
-    }
-
+pub async fn import_classification_bundle(
+    db: tauri::State<'_, crate::AppState>,
+    json_str: String,
+) -> Result<u32, String> {
     let db_lock = db.db.lock().map_err(|e| e.to_string())?;
     let manager = db_lock.as_ref().ok_or("DB not initialized")?;
-    let conn = manager.connect().map_err(|e| e.to_string())?;
-
-    let mut imported_count = 0u32;
-
-    // 导入分类（跳过系统保留分类）
-    for cat in &template.categories {
-        if cat.id == "Unclassified" || cat.id == "Offline" {
-            continue; // 保护系统分类不被覆盖
-        }
-        conn.execute(
-            "INSERT INTO categories (id, name, color, icon_type, icon_value)
-             VALUES (?1, ?2, ?3, ?4, ?5)
-             ON CONFLICT(id) DO UPDATE SET
-               name=excluded.name,
-               color=excluded.color,
-               icon_type=excluded.icon_type,
-               icon_value=excluded.icon_value",
-            rusqlite::params![cat.id, cat.name, cat.color, cat.icon_type, cat.icon_value],
-        ).map_err(|e| format!("导入分类 {} 失败：{}", cat.id, e))?;
-        imported_count += 1;
-    }
-
-    // 导入分类规则
-    for rule in &template.category_rules {
-        conn.execute(
-            "INSERT INTO category_rules (app_or_domain, category_id, is_user_defined)
-             VALUES (?1, ?2, ?3)
-             ON CONFLICT(app_or_domain) DO UPDATE SET
-               category_id=excluded.category_id,
-               is_user_defined=excluded.is_user_defined",
-            rusqlite::params![rule.app_or_domain, rule.category_id, rule.is_user_defined],
-        ).map_err(|e| format!("导入规则 {} 失败：{}", rule.app_or_domain, e))?;
-    }
-
-    // 导入离线标签
-    for tag in &template.offline_tags {
-        conn.execute(
-            "INSERT INTO offline_tags (id, label, emoji, color, is_builtin)
-             VALUES (?1, ?2, ?3, ?4, ?5)
-             ON CONFLICT(id) DO UPDATE SET
-               label=excluded.label,
-               emoji=excluded.emoji,
-               color=excluded.color,
-               is_builtin=excluded.is_builtin",
-            rusqlite::params![tag.id, tag.label, tag.emoji, tag.color, tag.is_builtin],
-        ).map_err(|e| format!("导入离线标签 {} 失败：{}", tag.id, e))?;
-    }
-
-    println!("[ImportTemplate] 导入完成：{} 个分类，{} 条规则，{} 个离线标签",
-        template.categories.len(), template.category_rules.len(), template.offline_tags.len());
-
-    Ok(imported_count)
+    import_classification_bundle_impl(manager, &json_str)
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn v2_classification_bundle_round_trips_user_config() {
+        let source_db = std::env::temp_dir()
+            .join(format!("seedo-bundle-source-{}.db", uuid::Uuid::new_v4()))
+            .to_string_lossy()
+            .to_string();
+        let target_db = std::env::temp_dir()
+            .join(format!("seedo-bundle-target-{}.db", uuid::Uuid::new_v4()))
+            .to_string_lossy()
+            .to_string();
+
+        let source_manager = DbManager::new_for_test(source_db.clone());
+        let source_conn = source_manager.connect().unwrap();
+        source_conn
+            .execute(
+                "INSERT INTO categories (id, name, color, icon_type, icon_value)
+                 VALUES ('Research', 'Research', '#123456', 'emoji', '?')",
+                [],
+            )
+            .unwrap();
+        source_conn
+            .execute(
+                "INSERT INTO category_rules (app_or_domain, category_id, is_user_defined)
+                 VALUES ('obsidian.exe', 'Research', 1)",
+                [],
+            )
+            .unwrap();
+        source_conn
+            .execute(
+                "INSERT INTO task_rules (rule_type, pattern, task_title, category_id, priority, created_by)
+                 VALUES ('keyword', 'paper', 'Read Papers', 'Research', 20, 'user')",
+                [],
+            )
+            .unwrap();
+        source_conn
+            .execute(
+                "INSERT INTO offline_tags (id, label, emoji, color, is_builtin)
+                 VALUES ('walk', 'Walk', '?', '#abcdef', 0)",
+                [],
+            )
+            .unwrap();
+        drop(source_conn);
+
+        let bundle_json = build_classification_bundle(&source_manager).unwrap();
+        let imported_count = import_classification_bundle_impl(
+            &DbManager::new_for_test(target_db.clone()),
+            &bundle_json,
+        )
+        .unwrap();
+
+        assert_eq!(imported_count, 1);
+
+        let target_manager = DbManager::new_for_test(target_db.clone());
+        let target_conn = target_manager.connect().unwrap();
+        let category_count: i64 = target_conn
+            .query_row(
+                "SELECT COUNT(*) FROM categories WHERE id = 'Research'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let rule_count: i64 = target_conn
+            .query_row(
+                "SELECT COUNT(*) FROM category_rules WHERE app_or_domain = 'obsidian.exe' AND category_id = 'Research'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let task_rule_count: i64 = target_conn
+            .query_row(
+                "SELECT COUNT(*) FROM task_rules WHERE created_by = 'user' AND task_title = 'Read Papers'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let tag_count: i64 = target_conn
+            .query_row(
+                "SELECT COUNT(*) FROM offline_tags WHERE id = 'walk' AND is_builtin = 0",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+
+        assert_eq!(category_count, 1);
+        assert_eq!(rule_count, 1);
+        assert_eq!(task_rule_count, 1);
+        assert_eq!(tag_count, 1);
+
+        let _ = std::fs::remove_file(source_db);
+        let _ = std::fs::remove_file(target_db);
+    }
+
+    #[test]
+    fn v1_bundle_import_remains_supported() {
+        let db_path = std::env::temp_dir()
+            .join(format!("seedo-bundle-v1-{}.db", uuid::Uuid::new_v4()))
+            .to_string_lossy()
+            .to_string();
+        let manager = DbManager::new_for_test(db_path.clone());
+
+        let json = r##"{
+            "version": 1,
+            "exported_at": "2026-04-08T12:34:56+08:00",
+            "categories": [
+                {
+                    "id": "Writing",
+                    "name": "Writing",
+                    "color": "#654321",
+                    "icon_type": "emoji",
+                    "icon_value": "?"
+                }
+            ],
+            "category_rules": [
+                {
+                    "app_or_domain": "ulysses.exe",
+                    "category_id": "Writing",
+                    "is_user_defined": 1
+                }
+            ],
+            "offline_tags": [
+                {
+                    "id": "stretch",
+                    "label": "Stretch",
+                    "emoji": "?",
+                    "color": "#111111",
+                    "is_builtin": 0
+                }
+            ]
+        }"##;
+
+        let imported = import_classification_bundle_impl(&manager, json).unwrap();
+        assert_eq!(imported, 1);
+
+        let conn = manager.connect().unwrap();
+        let task_rule_count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM task_rules WHERE created_by = 'user'", [], |row| {
+                row.get(0)
+            })
+            .unwrap();
+        let category_count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM categories WHERE id = 'Writing'", [], |row| row.get(0))
+            .unwrap();
+
+        assert_eq!(task_rule_count, 0);
+        assert_eq!(category_count, 1);
+
+        let _ = std::fs::remove_file(db_path);
+    }
+}

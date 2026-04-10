@@ -1,48 +1,46 @@
-/*
-[INPUT]  : t (翻译函数)
-[OUTPUT] : UI 组件 - AI 设置面板 (配置 Provider/API Key)
-[POS]    : 设置页面 > AI 子模块
-[DECISION]: 针对豆包(Doubao)提供专用配置 UI，使用 LocalStorage 存储敏感信息(API Key)。
-*/
-import React, { useState, useEffect } from "react";
-import { Sparkles, Save, Check } from "lucide-react";
-import { UIcolor } from "../../UIcolor";
+import React, { useEffect, useMemo, useState } from "react";
+import { Check, ChevronDown, ChevronUp, Save, Sparkles } from "lucide-react";
 
 const PROVIDERS = {
   doubao: {
-    name: "豆包 (Doubao)",
+    name: "Doubao",
     baseURL: "https://ark.cn-beijing.volces.com/api/v3",
     defaultModel: "doubao-seed-1-6-251015",
     placeholder: "doubao-seed-1-6-251015",
-    desc: "推荐国内用户。速度快，支持联网搜索。",
+    defaultDesc:
+      "Recommended for mainland China with a fast, stable OpenAI-compatible endpoint.",
   },
   openai: {
-    name: "OpenAI (官方)",
+    name: "OpenAI",
     baseURL: "https://api.openai.com/v1",
     defaultModel: "gpt-4o-mini",
     placeholder: "gpt-4o-mini",
-    desc: "标准 API 格式。需要科学上网。",
+    defaultDesc:
+      "Standard OpenAI endpoint for users who already manage an official API key.",
   },
   gemini: {
-    name: "Google Gemini (Native)",
+    name: "Google Gemini",
     baseURL: "https://generativelanguage.googleapis.com",
     defaultModel: "gemini-2.0-flash",
     placeholder: "gemini-2.0-flash",
-    desc: "Google 原生 API 模式 (无需配置 Base URL，只需 Key)",
+    defaultDesc:
+      "Native Gemini API path. Base URL and model are filled automatically.",
   },
   deepseek: {
-    name: "DeepSeek (深度求索)",
+    name: "DeepSeek",
     baseURL: "https://api.deepseek.com",
     defaultModel: "deepseek-chat",
     placeholder: "deepseek-chat",
-    desc: "国产之光。性价比极高，推理能力强。",
+    defaultDesc:
+      "A cost-effective OpenAI-compatible option for daily summaries and review generation.",
   },
   custom: {
-    name: "Custom (自定义)",
+    name: "Custom",
     baseURL: "",
     defaultModel: "",
     placeholder: "model-id",
-    desc: "兼容所有 OpenAI 格式的 API (如 OneAPI, Claude 等)。",
+    defaultDesc:
+      "Use any provider that supports the OpenAI-compatible API shape.",
   },
 };
 
@@ -59,365 +57,282 @@ const applyProviderDefaults = (rawConfig = {}) => {
 
 const AISettings = ({ t, tauriAPI }) => {
   const [config, setConfig] = useState(applyProviderDefaults());
-  const [saved, setSaved] = useState(false);
-  const [saveError, setSaveError] = useState("");
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [feedback, setFeedback] = useState(null);
 
   useEffect(() => {
     const load = async () => {
-      // Try backend first
       const savedConfig = await tauriAPI.getSettings("ai_config");
       if (savedConfig) {
         try {
-          const parsed = JSON.parse(savedConfig);
-          setConfig(applyProviderDefaults(parsed));
-        } catch (e) {
-          console.error("Failed to parse backend AI config:", e);
+          setConfig(applyProviderDefaults(JSON.parse(savedConfig)));
+          return;
+        } catch (error) {
+          console.error("Failed to parse backend AI config:", error);
         }
-      } else {
-        // Fallback to local
-        const local = localStorage.getItem("seedo_ai_config");
-        if (local) {
-          try {
-            const parsed = JSON.parse(local);
-            setConfig(applyProviderDefaults(parsed));
-          } catch (e) {}
+      }
+
+      const local = localStorage.getItem("seedo_ai_config");
+      if (local) {
+        try {
+          setConfig(applyProviderDefaults(JSON.parse(local)));
+        } catch (error) {
+          console.error("Failed to parse local AI config:", error);
         }
       }
     };
+
     load();
-  }, []);
+  }, [tauriAPI]);
+
+  useEffect(() => {
+    if (config.provider === "custom") {
+      setShowAdvanced(true);
+    }
+  }, [config.provider]);
+
+  const providerInfo = useMemo(() => {
+    const provider = PROVIDERS[config.provider] || PROVIDERS.custom;
+    const descMap = {
+      doubao: t?.aiProviderDoubaoDesc,
+      openai: t?.aiProviderOpenaiDesc,
+      gemini: t?.aiProviderGeminiDesc,
+      deepseek: t?.aiProviderDeepseekDesc,
+      custom: t?.aiProviderCustomDesc,
+    };
+    return {
+      ...provider,
+      desc: descMap[config.provider] || provider.defaultDesc,
+    };
+  }, [config.provider, t]);
+
+  const setStatus = (type, message) => setFeedback({ type, message });
 
   const handleChange = (field, value) => {
     setConfig((prev) => {
-      // Create new config object
-      let newConfig = { ...prev, [field]: value };
-
-      // Auto-configure when provider changes
+      const next = { ...prev, [field]: value };
       if (field === "provider") {
-        const providerKey = value;
-        const providerConf = PROVIDERS[providerKey];
-        if (providerConf) {
-          newConfig.baseURL = providerConf.baseURL || "";
-          // Always reset model: use default if available, otherwise clear it to avoid confusion
-          newConfig.model = providerConf.defaultModel || "";
-          // Always clear API Key as it is provider-specific
-          newConfig.apiKey = "";
-        }
+        const providerConf = PROVIDERS[value] || PROVIDERS.custom;
+        next.baseURL = providerConf.baseURL || "";
+        next.model = providerConf.defaultModel || "";
+        next.apiKey = "";
       }
-      return newConfig;
+      return next;
     });
-    setSaveError("");
-    setSaved(false);
+    setFeedback(null);
   };
 
   const validateConfig = (cfg) => {
     if (!cfg.apiKey) {
-      return t?.aiKeyRequired || "Please enter API Key before saving.";
+      return t?.aiKeyRequired || "Please enter an API key before saving.";
     }
-    if (cfg.provider === "custom") {
-      if (!cfg.baseURL) {
-        return (
-          t?.aiEndpointRequired || "Please enter API Endpoint before saving."
-        );
-      }
-      if (!cfg.model) {
-        return t?.aiModelRequired || "Please enter Model ID before saving.";
-      }
+    if (cfg.provider === "custom" && !cfg.baseURL) {
+      return (
+        t?.aiEndpointRequired || "Please enter an API endpoint before saving."
+      );
+    }
+    if (cfg.provider === "custom" && !cfg.model) {
+      return t?.aiModelRequired || "Please enter a model ID before saving.";
     }
     return "";
   };
 
   const handleSave = async () => {
-    const providerConf =
-      PROVIDERS[config.provider || "custom"] || PROVIDERS.custom;
+    const providerConf = PROVIDERS[config.provider] || PROVIDERS.custom;
     const normalizedConfig = applyProviderDefaults({
       ...config,
       apiKey: (config.apiKey || "").trim(),
       baseURL: (config.baseURL || providerConf.baseURL || "").trim(),
       model: (config.model || providerConf.defaultModel || "").trim(),
     });
+
     const validationError = validateConfig(normalizedConfig);
     if (validationError) {
-      setSaveError(validationError);
-      setSaved(false);
+      setStatus("error", validationError);
       return;
     }
 
+    setIsSaving(true);
     try {
-      await tauriAPI.saveSettings(
+      const result = await tauriAPI.saveSettings(
         "ai_config",
         JSON.stringify(normalizedConfig),
       );
+
+      if (result === null) {
+        throw new Error(t?.saveFailed || "Failed to save AI settings.");
+      }
+
       setConfig(normalizedConfig);
-      setSaveError("");
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2000);
-    } catch (e) {
-      setSaved(false);
-      setSaveError(t?.saveFailed || "Failed to save AI settings.");
+      setStatus("success", t?.settingsSaved || t?.saved || "Saved.");
+    } catch (error) {
+      setStatus(
+        "error",
+        error?.message || t?.saveFailed || "Failed to save AI settings.",
+      );
+    } finally {
+      setIsSaving(false);
     }
   };
 
   return (
-    <div
-      className="settings-panel"
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        width: "100%",
-      }}
-    >
-      <div style={{ width: "100%", maxWidth: "600px" }}>
-        <h2
-          className="settings-title"
-          style={{
-            justifyContent: "center",
-            marginBottom: "32px",
-            width: "100%",
-          }}
-        >
-          <Sparkles size={24} color={UIcolor.基础色.纯黑} strokeWidth={2.5} />
-          {t?.aiSettingsTitle || "AI Intelligence"}
-        </h2>
+    <div className="settings-page-grid">
+      <section className="brutalist-card settings-card">
+        <div className="settings-card-header">
+          <div>
+            <h3 className="settings-section-title">
+              {t?.aiBasicSection || "Basic Setup"}
+            </h3>
+            <p className="settings-section-lead">
+              {t?.aiBasicSectionDesc ||
+                "Choose your AI provider and API key first. That is enough for most setups."}
+            </p>
+          </div>
+          <div className="settings-accent-chip">
+            <Sparkles size={16} />
+            {t?.tabAI || "AI"}
+          </div>
+        </div>
 
-        <div
-          className="settings-section"
-          style={{ display: "flex", flexDirection: "column", gap: "20px" }}
-        >
-          {/* Provider Selector */}
-          <div className="form-group">
-            <label
-              style={{
-                display: "block",
-                marginBottom: "8px",
-                fontSize: "0.85rem",
-                fontWeight: 800,
-                color: "var(--text-main)",
-              }}
-            >
-              {t?.aiProvider || "AI Service Provider"}
-            </label>
-            <div style={{ position: "relative" }}>
+        <div className="settings-stack">
+          <div className="settings-item">
+            <div className="settings-copy">
+              <div className="settings-label">
+                {t?.aiProvider || t?.aiProviderLabel || "Provider"}
+              </div>
+              <div className="settings-desc">{providerInfo.desc}</div>
+            </div>
+            <div className="settings-control">
               <select
-                value={config.provider || "custom"}
-                onChange={(e) => handleChange("provider", e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "12px",
-                  border: "2px solid var(--border-color)",
-                  backgroundColor: "var(--bg-secondary)",
-                  color: "var(--text-main)",
-                  fontSize: "1rem",
-                  fontWeight: 600,
-                  appearance: "none",
-                  cursor: "pointer",
-                  borderRadius: "0",
-                }}
+                value={config.provider}
+                onChange={(event) => handleChange("provider", event.target.value)}
+                className="settings-input settings-control-fill"
               >
-                {Object.entries(PROVIDERS).map(([key, p]) => (
+                {Object.entries(PROVIDERS).map(([key, provider]) => (
                   <option key={key} value={key}>
-                    {p.name}
+                    {provider.name}
                   </option>
                 ))}
               </select>
             </div>
-            <p
-              style={{
-                marginTop: "6px",
-                fontSize: "0.8rem",
-                color: "var(--text-dim)",
-              }}
-            >
-              {PROVIDERS[config.provider || "custom"]?.desc}
-            </p>
           </div>
 
-          {/* API Endpoint */}
-          <div className="form-group">
-            <label
-              style={{
-                display: "block",
-                marginBottom: "8px",
-                fontSize: "0.85rem",
-                fontWeight: 800,
-                color: "var(--text-main)",
-              }}
-            >
-              {t?.aiEndpointLabel || "API Endpoint (Base URL)"}
-            </label>
-            <input
-              type="text"
-              value={config.baseURL}
-              onChange={(e) => handleChange("baseURL", e.target.value)}
-              placeholder="https://api.openai.com/v1"
-              style={{
-                width: "100%",
-                padding: "12px",
-                border: "2px solid var(--border-color)",
-                backgroundColor: "var(--bg-secondary)",
-                color: "var(--text-main)",
-                fontSize: "0.95rem",
-                fontFamily: "monospace",
-              }}
-            />
-          </div>
-
-          {/* API Key */}
-          <div className="form-group">
-            <label
-              style={{
-                display: "block",
-                marginBottom: "8px",
-                fontSize: "0.85rem",
-                fontWeight: 800,
-                color: "var(--text-main)",
-              }}
-            >
-              {t?.aiKeyCustom || "API Key"}
-            </label>
-            <input
-              type="password"
-              value={config.apiKey}
-              onChange={(e) => handleChange("apiKey", e.target.value)}
-              placeholder="sk-..."
-              style={{
-                width: "100%",
-                padding: "12px",
-                border: "2px solid var(--border-color)",
-                backgroundColor: "var(--bg-secondary)",
-                color: "var(--text-main)",
-                fontSize: "0.95rem",
-                fontFamily: "monospace",
-              }}
-            />
-            <p
-              style={{
-                marginTop: "6px",
-                fontSize: "0.8rem",
-                color: "var(--text-dim)",
-              }}
-            >
-              {t?.aiSimpleSetupTip ||
-                "只需选择 Provider + 填写 Key。Base URL 和 Model 会自动使用推荐值。"}
-            </p>
-          </div>
-
-          {/* Model Name */}
-          <div className="form-group">
-            <label
-              style={{
-                display: "block",
-                marginBottom: "8px",
-                fontSize: "0.85rem",
-                fontWeight: 800,
-                color: "var(--text-main)",
-              }}
-            >
-              {t?.aiModelCustom || "Model Name / ID"}
-            </label>
-            <input
-              type="text"
-              value={config.model}
-              onChange={(e) => handleChange("model", e.target.value)}
-              placeholder={
-                PROVIDERS[config.provider || "custom"]?.placeholder ||
-                "model-id"
-              }
-              style={{
-                width: "100%",
-                padding: "12px",
-                border: "2px solid var(--border-color)",
-                backgroundColor: "var(--bg-secondary)",
-                color: "var(--text-main)",
-                fontSize: "0.95rem",
-                fontFamily: "monospace",
-              }}
-            />
-          </div>
-
-          <div
-            style={{
-              marginTop: "12px",
-              display: "flex",
-              justifyContent: "center",
-            }}
-          >
-            <button
-              onClick={handleSave}
-              style={{
-                padding: "12px 60px",
-                background: saved ? UIcolor.基础色.绿.主 : UIcolor.基础色.绿.主,
-                color: UIcolor.基础色.纯黑,
-                border: `2px solid ${UIcolor.基础色.纯黑}`,
-                boxShadow: saved ? "none" : "4px 4px 0 var(--border-color)",
-                fontWeight: 900,
-                fontSize: "1rem",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-                transition: "all 0.2s",
-                opacity: saved ? 0.85 : 1,
-              }}
-            >
-              {saved ? <Check size={20} /> : <Save size={20} />}
-              {saved ? t?.saved || "Saved" : t?.save || "Save"}
-            </button>
-          </div>
-          {saveError && (
-            <p
-              style={{
-                margin: "10px 0 0 0",
-                color: "var(--red-main)",
-                fontSize: "0.85rem",
-                fontWeight: 700,
-              }}
-            >
-              {saveError}
-            </p>
-          )}
-
-          {/* Footer Tips */}
-          <div
-            style={{
-              marginTop: "40px",
-              padding: "20px",
-              backgroundColor: "var(--bg-secondary)",
-              border: "2px solid var(--border-color)",
-              fontSize: "0.85rem",
-              lineHeight: "1.6",
-              color: "var(--text-dim)",
-            }}
-          >
-            <p
-              style={{
-                margin: "0 0 10px 0",
-                fontWeight: 800,
-                color: "var(--text-main)",
-              }}
-            >
-              💡 {t?.aiTipsTitle || "Tips & Recommendations"}:
-            </p>
-            <ul style={{ margin: 0, paddingLeft: "18px" }}>
-              <li>
-                <strong>Google Gemini</strong>: 切换为 Google 原生 API
-                模式，更稳定。
-              </li>
-              <li>
-                <strong>DeepSeek / OpenAI</strong>: 标准兼容模式。
-              </li>
-              <li>
-                <strong>Doubao</strong>: 豆包专用模式 (支持搜索)。
-              </li>
-              <li>
-                <strong>Custom</strong>: 可配置任意兼容 OpenAI 格式的接口 (如
-                OneAPI)。
-              </li>
-            </ul>
+          <div className="settings-item">
+            <div className="settings-copy">
+              <div className="settings-label">
+                {t?.aiKeyCustom || "API Key"}
+              </div>
+              <div className="settings-desc">
+                {t?.aiKeyDesc ||
+                  "Your key stays local and is only used when Seedo calls the selected provider."}
+              </div>
+            </div>
+            <div className="settings-control">
+              <input
+                type="password"
+                value={config.apiKey}
+                onChange={(event) => handleChange("apiKey", event.target.value)}
+                placeholder="sk-..."
+                className="settings-input settings-control-fill settings-monospace"
+              />
+            </div>
           </div>
         </div>
-      </div>
+      </section>
+
+      <section className="brutalist-card settings-card">
+        <div className="settings-card-header">
+          <div>
+            <h3 className="settings-section-title">
+              {t?.aiAdvancedSection || "Advanced Settings"}
+            </h3>
+            <p className="settings-section-lead">
+              {t?.aiAdvancedSectionDesc ||
+                "Keep the default endpoint and model unless you know the provider needs a custom value."}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="settings-inline-link"
+            onClick={() => setShowAdvanced((current) => !current)}
+          >
+            {showAdvanced
+              ? t?.aiHideAdvanced || "Hide"
+              : t?.aiShowAdvanced || "Show"}
+            {showAdvanced ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
+        </div>
+
+        <div className={`settings-collapsible ${showAdvanced ? "open" : ""}`}>
+          <div className="settings-collapsible-inner">
+            <div className="settings-stack">
+              <div className="settings-item">
+                <div className="settings-copy">
+                  <div className="settings-label">
+                    {t?.aiEndpointLabel || "API Endpoint"}
+                  </div>
+                  <div className="settings-desc">
+                    {t?.aiEndpointDesc ||
+                      "Built-in providers already fill this value. Custom providers must set their own endpoint."}
+                  </div>
+                </div>
+                <div className="settings-control">
+                  <input
+                    type="text"
+                    value={config.baseURL}
+                    onChange={(event) =>
+                      handleChange("baseURL", event.target.value)
+                    }
+                    placeholder="https://api.openai.com/v1"
+                    className="settings-input settings-control-fill settings-monospace"
+                  />
+                </div>
+              </div>
+
+              <div className="settings-item">
+                <div className="settings-copy">
+                  <div className="settings-label">
+                    {t?.aiModelCustom || "Model Name / ID"}
+                  </div>
+                  <div className="settings-desc">
+                    {t?.aiModelDesc ||
+                      "Leave the recommended model as-is unless you want to point Seedo at a different compatible model."}
+                  </div>
+                </div>
+                <div className="settings-control">
+                  <input
+                    type="text"
+                    value={config.model}
+                    onChange={(event) => handleChange("model", event.target.value)}
+                    placeholder={providerInfo.placeholder || "model-id"}
+                    className="settings-input settings-control-fill settings-monospace"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="settings-actions">
+          <button
+            className="brutalist-btn settings-primary-action"
+            onClick={handleSave}
+            disabled={isSaving}
+          >
+            {feedback?.type === "success" ? <Check size={18} /> : <Save size={18} />}
+            {isSaving
+              ? t?.saving || "Saving..."
+              : feedback?.type === "success"
+                ? t?.saved || "Saved"
+                : t?.save || "Save"}
+          </button>
+        </div>
+      </section>
+
+      {feedback ? (
+        <div className={`settings-status ${feedback.type}`}>{feedback.message}</div>
+      ) : null}
     </div>
   );
 };

@@ -148,7 +148,7 @@ Do NOT include any markdown or text. Only raw JSON.`;
 /**
  * Legacy Copy-Paste Prompts (For Export Center)
  */
-export const PROMPTS = {
+const LEGACY_EXPORT_CENTER_TEMPLATES = {
   daily_report: {
     title: "日报生成 (Daily Report)",
     description: "生成包含核心产出、时间分布和改进建议的每日工作总结。",

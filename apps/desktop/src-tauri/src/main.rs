@@ -21,7 +21,6 @@ mod import_export; // [NEW] v4.5
 use crate::db::DbManager;
 use crate::collector::start_collector;
 use crate::http_server::BrowserState; // [NEW]
-use crate::export::{ExportFormat, ExportLevel}; // [NEW]
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, TrayIconBuilder, TrayIconEvent},
@@ -200,29 +199,23 @@ fn submit_offline_activity(state: State<AppState>, start_ts: i64, duration_secs:
     }
 }
 
-// [NEW] v4.3 Aggregation
 #[tauri::command]
-fn get_segments(state: State<AppState>, start_ts: i64, end_ts: i64) -> Result<Vec<db::Segment>, String> {
-    let db = state.db.lock().unwrap();
-    if let Some(manager) = db.as_ref() {
-        manager.aggregate_segments(start_ts, end_ts).map_err(|e| e.to_string())
-    } else {
-        Err("DB not initialized".to_string())
-    }
-}
-
-#[tauri::command]
-fn export_data(
-    state: State<AppState>, 
-    start_ts: i64, 
-    end_ts: i64, 
-    level: ExportLevel, 
-    format: ExportFormat, 
-    redact: bool
+fn export_standard_package(
+    state: State<AppState>,
+    start_ts: i64,
+    end_ts: i64,
+    range_preset: String,
+    redact: bool,
 ) -> Result<String, String> {
     let db = state.db.lock().unwrap();
     if let Some(manager) = db.as_ref() {
-        crate::export::export_data(manager, start_ts, end_ts, level, format, redact)
+        crate::export::export_standard_package(
+            manager,
+            start_ts,
+            end_ts,
+            &range_preset,
+            redact,
+        )
     } else {
         Err("DB not initialized".to_string())
     }
@@ -565,8 +558,7 @@ fn main() {
             get_heatmap_data,
 
             submit_offline_activity,
-            get_segments,
-            export_data,
+            export_standard_package,
             icon::get_app_icon,
 
             // [NEW] Settings & Control
@@ -574,9 +566,8 @@ fn main() {
             import_export::save_settings,
             import_export::delete_category,
             import_export::create_backup,
-            import_export::import_data,
-            import_export::export_template,
-            import_export::import_template,
+            import_export::export_classification_bundle,
+            import_export::import_classification_bundle,
 
             // v4.4
             save_daily_plan,

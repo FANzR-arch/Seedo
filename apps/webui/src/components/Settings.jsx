@@ -13,7 +13,7 @@ import AISettings from "./settings/AISettings";
 import { tauriAPI } from "../tauriAPI";
 import "./settings/Settings.css";
 
-const Settings = ({ t, onExport, onImport, onBackup }) => {
+const Settings = ({ t }) => {
   const [activeTab, setActiveTab] = useState("general");
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -48,9 +48,16 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
         }
       }
 
-      // 3. Autostart sync
+      // 3. Autostart sync: the plugin state is the effective source of truth.
+      const storedAutoStart = await tauriAPI.getSettings("launch_at_startup");
       const autoStartEnabled = await tauriAPI.isEnabledAutostart();
       data.general.autoStart = autoStartEnabled;
+      if (storedAutoStart !== String(autoStartEnabled)) {
+        await tauriAPI.saveSettings(
+          "launch_at_startup",
+          String(autoStartEnabled),
+        );
+      }
 
       setSettings(data);
     } catch (e) {
@@ -69,23 +76,46 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
   };
 
   const saveSettings = async (newSettings) => {
+    const previousSettings = settings;
     setSettings(newSettings);
-    await tauriAPI.saveSettings("app_settings", JSON.stringify(newSettings));
+    try {
+      const result = await tauriAPI.saveSettings(
+        "app_settings",
+        JSON.stringify(newSettings),
+      );
+      if (result === null) {
+        throw new Error(t.settingsSaveFailed || "Failed to save settings.");
+      }
+      return true;
+    } catch (error) {
+      setSettings(previousSettings);
+      throw error;
+    }
   };
 
   const handleAutoStartToggle = async () => {
-    const newValue = !settings.general.autoStart;
-    if (newValue) {
-      await tauriAPI.enableAutostart();
-    } else {
-      await tauriAPI.disableAutostart();
+    const previousValue = settings.general.autoStart;
+    const newValue = !previousValue;
+    const result = await tauriAPI.saveSettings(
+      "launch_at_startup",
+      String(newValue),
+    );
+    if (result === null) {
+      throw new Error(t.settingsSaveFailed || "Failed to save settings.");
     }
 
     const updated = {
       ...settings,
       general: { ...settings.general, autoStart: newValue },
     };
-    saveSettings(updated);
+
+    try {
+      await saveSettings(updated);
+      return true;
+    } catch (error) {
+      await tauriAPI.saveSettings("launch_at_startup", String(previousValue));
+      throw error;
+    }
   };
 
   if (loading || !settings) {
@@ -102,14 +132,7 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
       <SettingsNav activeTab={activeTab} setActiveTab={setActiveTab} t={t} />
 
       {/* Tab Content */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr",
-          gap: "24px",
-          alignContent: "start",
-        }}
-      >
+      <div className="settings-content">
         {activeTab === "general" && (
           <GeneralSettings
             settings={settings}
@@ -119,14 +142,7 @@ const Settings = ({ t, onExport, onImport, onBackup }) => {
           />
         )}
 
-        {activeTab === "data" && (
-          <DataSettings
-            onExport={onExport}
-            onImport={onImport}
-            onBackup={onBackup}
-            t={t}
-          />
-        )}
+        {activeTab === "data" && <DataSettings t={t} />}
 
         {activeTab === "ai" && <AISettings t={t} tauriAPI={tauriAPI} />}
 
