@@ -9,7 +9,13 @@
     "active": true,
     "targets": "all",
     "icon": ["icons/icon.ico"],
-    "resources": ["resources/seedo-extension.zip"],
+    "resources": {
+      "resources/seedo-extension.zip": "resources/seedo-extension.zip",
+      "../../../integrations/agent-kit/install.mjs": "agent-kit/install.mjs",
+      "../../../integrations/agent-kit/uninstall.mjs": "agent-kit/uninstall.mjs",
+      "../../../integrations/agent-kit/README.md": "agent-kit/README.md",
+      "../../../integrations/agent-kit/skills/": "agent-kit/skills/"
+    },
     "windows": {
       "nsis": {
         "installerIcon": "icons/icon.ico",
