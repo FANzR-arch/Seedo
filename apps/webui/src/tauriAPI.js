@@ -12,6 +12,15 @@ export const tauriAPI = {
   getAgentApiConfig: async () => {
     try { return await invoke("get_agent_api_config"); } catch { return null; }
   },
+  clearAgentRecords: async () => {
+    try { return await invoke("clear_agent_records"); } catch { return null; }
+  },
+  getAgentSummary: async (date) => {
+    try { return await invoke("get_agent_summary", { date }); } catch { return null; }
+  },
+  getAgentSummaryRange: async (startDate, endDate) => {
+    try { return await invoke("get_agent_summary_range", { startDate, endDate }); } catch { return null; }
+  },
   setAgentApiConfig: async (patch) => {
     try { return await invoke("set_agent_api_config", { patch }); } catch { return null; }
   },

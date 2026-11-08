@@ -495,6 +495,8 @@ fn main() {
             crate::migration::check_and_migrate_legacy_data(app.handle(), &db_manager);
             let agent_api = Arc::new(agent_api::AgentApi::new(db_manager.clone(), app.path().app_data_dir()?, app.package_info().version.to_string()));
             agent_api.refresh_discovery_file().map_err(std::io::Error::other)?;
+            let agent_config = agent_api.settings().map_err(std::io::Error::other)?;
+            agent_api.db.prune_agent_records(agent_config["agentlog_retention_days"].as_u64().unwrap_or(180) as u32,chrono::Local::now().timestamp_millis())?;
             let api_context = http::context(agent_api.clone());
             app.manage(agent_api);
             
@@ -596,6 +598,9 @@ fn main() {
             agent_api::commands::copy_agent_token,
             agent_api::commands::get_agent_api_log,
             agent_api::commands::open_agent_kit_dir,
+            agent_api::commands::clear_agent_records,
+            agent_api::commands::get_agent_summary,
+            agent_api::commands::get_agent_summary_range,
             list_events, 
             debug_insert_fake_data, 
             debug_clear_offline_data,

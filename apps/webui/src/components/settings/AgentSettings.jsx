@@ -60,6 +60,11 @@ export default function AgentSettings({ t }) {
       <div className="agent-actions"><button disabled={busy || !config.token_exists} onClick={async () => { if (await tauriAPI.copyAgentToken()) toast.success(t.agentCopied); else toast.error(t.agentSaveFailed); }}>{t.agentCopyToken}</button><button disabled={busy} onClick={regenerate}>{t.agentRegenerate}</button></div>
     </section>
     <section className="settings-card"><h3>{t.agentRecords}</h3><p>{t.agentRecordsDescription}</p>
+      <button disabled={busy} onClick={async () => {
+        if (!await confirmDialog({ title: t.agentClear, message: t.agentClearConsent, danger: true, confirmText: t.confirm, cancelText: t.cancel })) return;
+        setBusy(true); const count = await tauriAPI.clearAgentRecords(); setBusy(false);
+        if (count === null) toast.error(t.agentSaveFailed); else { toast.success(`${t.agentCleared} ${count}`); window.dispatchEvent(new Event("agent_config_changed")); }
+      }}>{t.agentClear}</button>
       {toggle(t.agentRecordsEnable, "agentlog_enabled")}
       {choice(t.agentCapture, "agentlog_capture", [["metadata", t.agentMetadata], ["title", t.agentTitleCapture]])}
       <label className="agent-field">{t.agentExclude}<textarea disabled={busy} rows={3} value={exclude} onChange={(e) => setExclude(e.target.value)} onBlur={() => { const value = exclude.split(/\r?\n/).map((s) => s.trim()).filter(Boolean); if (JSON.stringify(value) !== JSON.stringify(config.agentlog_exclude)) save({ agentlog_exclude: value }); }} /></label>

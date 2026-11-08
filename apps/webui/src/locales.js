@@ -7,6 +7,9 @@
 export const translations = {
   en: {
     tabAgent: "Local Agent",
+    agentClear: "Clear all Agent records",
+    agentClearConsent: "Delete all Agent sessions and events?",
+    agentCleared: "Deleted events",
     agentReadTitle: "Read access",
     agentReadEnable: "Allow local Agents to read Seedo data",
     agentReadConsent: "Programs on this computer holding the token can read your time records. The token is saved in %APPDATA%\\com.seedo.desktop\\.",
@@ -489,6 +492,9 @@ export const translations = {
   },
   zh: {
     tabAgent: "本地 Agent",
+    agentClear: "清除全部 Agent 记录",
+    agentClearConsent: "确定删除全部 Agent 会话和事件？",
+    agentCleared: "已删除事件数",
     agentReadTitle: "读取接口",
     agentReadEnable: "允许本地 Agent 读取 Seedo 数据",
     agentReadConsent: "开启后，本机上持有令牌的程序可以读取你的时间记录。令牌保存在 %APPDATA%\\com.seedo.desktop\\。",

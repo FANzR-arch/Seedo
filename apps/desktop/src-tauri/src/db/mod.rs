@@ -22,6 +22,7 @@ mod review;
 mod settings;
 mod time_buckets;
 mod classifier;
+pub mod agent;
 
 pub(crate) use stats::local_midnight_ms;
 

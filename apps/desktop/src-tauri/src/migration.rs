@@ -185,6 +185,27 @@ pub fn upgrade_db(conn: &mut Connection) -> rusqlite::Result<()> {
         println!("[Database] Upgrade to version 6 successful.");
     }
 
+    if version < 7 {
+        let tx = conn.transaction()?;
+        tx.execute_batch(r#"
+            CREATE TABLE IF NOT EXISTS agent_sessions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, agent TEXT NOT NULL, session_key TEXT NOT NULL,
+                cwd TEXT, project TEXT, title TEXT, model TEXT, started_at INTEGER NOT NULL,
+                last_event_at INTEGER NOT NULL, ended_at INTEGER, prompt_count INTEGER NOT NULL DEFAULT 0,
+                source TEXT NOT NULL DEFAULT 'worklog-sync', UNIQUE(agent,session_key)
+            );
+            CREATE INDEX IF NOT EXISTS idx_agent_sessions_last ON agent_sessions(last_event_at);
+            CREATE TABLE IF NOT EXISTS agent_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT, event_id TEXT NOT NULL UNIQUE,
+                session_id INTEGER NOT NULL REFERENCES agent_sessions(id) ON DELETE CASCADE,
+                kind TEXT NOT NULL, ts INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_agent_events_session_ts ON agent_events(session_id,ts);
+            CREATE INDEX IF NOT EXISTS idx_agent_events_ts ON agent_events(ts);
+            PRAGMA user_version = 7;
+        "#)?;
+        tx.commit()?;
+    }
     Ok(())
 }
 
