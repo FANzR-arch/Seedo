@@ -8,6 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 pub mod commands;
+pub mod sync;
 
 pub struct AgentApi {
     pub db: DbManager,
@@ -16,6 +17,8 @@ pub struct AgentApi {
     pub(crate) cache: Mutex<Option<(Instant, Value)>>,
     pub log: Mutex<VecDeque<Value>>,
     pub files: Mutex<()>,
+    pub sync_status: Mutex<Value>,
+    pub syncing: std::sync::atomic::AtomicBool,
 }
 
 pub const DEFAULTS: &[(&str, &str)] = &[
@@ -39,6 +42,10 @@ impl AgentApi {
             cache: Mutex::new(None),
             log: Mutex::new(VecDeque::new()),
             files: Mutex::new(()),
+            sync_status: Mutex::new(
+                json!({"running":false,"last_sync_at":null,"exit_code":null,"summary":null}),
+            ),
+            syncing: std::sync::atomic::AtomicBool::new(false),
         }
     }
 

@@ -23,6 +23,16 @@ pub fn get_agent_api_config(
     cfg["token_last4"] = json!(token.map(|s| s[s.len() - 4..].to_string()));
     cfg["kit_dir"] = json!(kit_dir(&app)?);
     cfg["discovery_file"] = json!(api.dir.join("agent_api.json"));
+    if cfg["agent_worklog_dir"] == "" {
+        cfg["agent_worklog_dir"] = json!(super::sync::detect_dir()
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_default());
+    }
+    cfg["sync_script_found"] = json!(PathBuf::from(
+        cfg["agent_worklog_dir"].as_str().unwrap_or("")
+    )
+    .join("scripts/sync_seedo.py")
+    .is_file());
     Ok(cfg)
 }
 #[tauri::command]
@@ -106,4 +116,16 @@ pub fn get_agent_summary_range(
             chrono::Local::now().timestamp_millis(),
         )
         .map_err(|_| "无法读取 Agent 记录".into())
+}
+
+#[tauri::command]
+pub async fn run_agent_worklog_sync(api: State<'_, Arc<AgentApi>>) -> Result<Value, String> {
+    let api = api.inner().clone();
+    tauri::async_runtime::spawn_blocking(move || super::sync::run(api))
+        .await
+        .map_err(|_| "同步线程失败".to_string())?
+}
+#[tauri::command]
+pub fn get_agent_worklog_sync_status(api: State<Arc<AgentApi>>) -> Value {
+    super::sync::status(&api)
 }

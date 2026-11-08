@@ -9,6 +9,12 @@ import { enable, disable, isEnabled } from "@tauri-apps/plugin-autostart";
 
 // Tauri Command Adapter
 export const tauriAPI = {
+  runAgentWorklogSync: async () => {
+    try { return await invoke("run_agent_worklog_sync"); } catch { return null; }
+  },
+  getAgentWorklogSyncStatus: async () => {
+    try { return await invoke("get_agent_worklog_sync_status"); } catch { return null; }
+  },
   getAgentApiConfig: async () => {
     try { return await invoke("get_agent_api_config"); } catch { return null; }
   },

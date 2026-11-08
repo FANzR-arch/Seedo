@@ -9,14 +9,19 @@ export default function AgentSettings({ t }) {
   const [log, setLog] = useState([]);
   const [exclude, setExclude] = useState("");
   const [retention, setRetention] = useState("180");
+  const [worklogDir, setWorklogDir] = useState("");
+  const [sync, setSync] = useState(null);
   const apply = (value) => {
     setConfig(value);
-    if (value) { setExclude(value.agentlog_exclude.join("\n")); setRetention(String(value.agentlog_retention_days)); }
+    if (value) { setExclude(value.agentlog_exclude.join("\n")); setRetention(String(value.agentlog_retention_days)); setWorklogDir(value.agent_worklog_dir); }
   };
   useEffect(() => {
     let alive = true;
     tauriAPI.getAgentApiConfig().then((value) => { if (alive) { apply(value); setLoaded(true); } });
-    const refresh = () => tauriAPI.getAgentApiLog().then((value) => { if (alive) setLog(value); });
+    const refresh = () => {
+      tauriAPI.getAgentApiLog().then((value) => { if (alive) setLog(value); });
+      tauriAPI.getAgentWorklogSyncStatus().then((value) => { if (alive) setSync(value); });
+    };
     refresh(); const timer = setInterval(refresh, 5000);
     return () => { alive = false; clearInterval(timer); };
   }, []);
@@ -66,6 +71,15 @@ export default function AgentSettings({ t }) {
         if (count === null) toast.error(t.agentSaveFailed); else { toast.success(`${t.agentCleared} ${count}`); window.dispatchEvent(new Event("agent_config_changed")); }
       }}>{t.agentClear}</button>
       {toggle(t.agentRecordsEnable, "agentlog_enabled")}
+      <label className="agent-field">{t.agentSourcePath}<input value={worklogDir} disabled={busy} onChange={(e) => setWorklogDir(e.target.value)} onBlur={() => { if (worklogDir !== config.agent_worklog_dir) save({ agent_worklog_dir: worklogDir }); }} /></label>
+      <p>{config.sync_script_found ? t.agentScriptFound : t.agentScriptMissing}</p>
+      {toggle(t.agentAutoSync, "agentlog_auto_sync", null, !config.agentlog_enabled)}
+      <button disabled={busy || sync?.running || !config.agentlog_enabled || !config.sync_script_found} onClick={async () => {
+        setBusy(true); const result = await tauriAPI.runAgentWorklogSync(); setBusy(false); setSync(result);
+        if (result?.exit_code === 0) { toast.success(t.agentSyncDone); window.dispatchEvent(new Event("agent_config_changed")); } else toast.error(t.agentSyncFailed);
+      }}>{sync?.running || busy ? t.agentSyncRunning : t.agentSyncNow}</button>
+      {sync?.last_sync_at && <p role="status">{t.agentLastSync} {new Date(sync.last_sync_at).toLocaleTimeString()} · {sync.exit_code === 0 ? `${t.agentAdded} ${sync.summary?.accepted || 0}` : t.agentSyncFailed}</p>}
+      {sync?.error && <p role="status">{sync.error === "未找到 Python" ? t.agentPythonMissing : t.agentSyncFailed}</p>}
       {choice(t.agentCapture, "agentlog_capture", [["metadata", t.agentMetadata], ["title", t.agentTitleCapture]])}
       <label className="agent-field">{t.agentExclude}<textarea disabled={busy} rows={3} value={exclude} onChange={(e) => setExclude(e.target.value)} onBlur={() => { const value = exclude.split(/\r?\n/).map((s) => s.trim()).filter(Boolean); if (JSON.stringify(value) !== JSON.stringify(config.agentlog_exclude)) save({ agentlog_exclude: value }); }} /></label>
       <label className="agent-field">{t.agentRetention}<input type="number" min="0" max="36500" value={retention} disabled={busy} onChange={(e) => setRetention(e.target.value)} onBlur={() => { const n = Number(retention); if (retention !== "" && Number.isInteger(n) && n >= 0 && n <= 36500) { if (n !== config.agentlog_retention_days) save({ agentlog_retention_days: n }); } else setRetention(String(config.agentlog_retention_days)); }} /></label>

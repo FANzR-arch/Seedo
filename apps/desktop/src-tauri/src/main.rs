@@ -498,6 +498,7 @@ fn main() {
             let agent_config = agent_api.settings().map_err(std::io::Error::other)?;
             agent_api.db.prune_agent_records(agent_config["agentlog_retention_days"].as_u64().unwrap_or(180) as u32,chrono::Local::now().timestamp_millis())?;
             let api_context = http::context(agent_api.clone());
+            agent_api::sync::start(agent_api.clone());
             app.manage(agent_api);
             
             let state = app.state::<AppState>();
@@ -601,6 +602,8 @@ fn main() {
             agent_api::commands::clear_agent_records,
             agent_api::commands::get_agent_summary,
             agent_api::commands::get_agent_summary_range,
+            agent_api::commands::run_agent_worklog_sync,
+            agent_api::commands::get_agent_worklog_sync_status,
             list_events, 
             debug_insert_fake_data, 
             debug_clear_offline_data,
