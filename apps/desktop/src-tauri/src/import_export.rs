@@ -20,6 +20,15 @@ pub struct CategoryRecord {
     pub color: String,
     pub icon_type: String,
     pub icon_value: String,
+    /// Image data / custom icon (older bundles don't have it).
+    #[serde(default)]
+    pub icon: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    /// System categories (Unclassified, Offline, defaults) only carry their
+    /// appearance; importing never renames them.
+    #[serde(default)]
+    pub is_system: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -68,15 +77,12 @@ fn build_classification_bundle(manager: &DbManager) -> Result<String, String> {
 
     let mut category_stmt = conn
         .prepare(
-            "SELECT id, name, color, icon_type, icon_value
-             FROM categories
-             WHERE id NOT IN ('Unclassified', 'Offline')
-               AND id NOT IN (
-                   SELECT DISTINCT category_id
-                   FROM category_rules
-                   WHERE is_user_defined = 0
-               )
-             ORDER BY name ASC",
+            "SELECT c.id, c.name, c.color, c.icon_type, c.icon_value, c.icon, c.description,
+                    (c.id IN ('Unclassified', 'Offline')
+                     OR EXISTS(SELECT 1 FROM category_rules r
+                               WHERE r.category_id = c.id AND r.is_user_defined = 0)) AS is_system
+             FROM categories c
+             ORDER BY c.name ASC",
         )
         .map_err(|e| e.to_string())?;
     let categories: Vec<CategoryRecord> = category_stmt
@@ -87,6 +93,9 @@ fn build_classification_bundle(manager: &DbManager) -> Result<String, String> {
                 color: row.get(2)?,
                 icon_type: row.get(3).unwrap_or_else(|_| "emoji".to_string()),
                 icon_value: row.get(4).unwrap_or_else(|_| "?".to_string()),
+                icon: row.get::<_, Option<String>>(5).unwrap_or(None).filter(|v| !v.is_empty()),
+                description: row.get::<_, Option<String>>(6).unwrap_or(None).filter(|v| !v.is_empty()),
+                is_system: row.get::<_, i64>(7).unwrap_or(0) != 0,
             })
         })
         .map_err(|e| e.to_string())?
@@ -139,8 +148,7 @@ fn build_classification_bundle(manager: &DbManager) -> Result<String, String> {
         .prepare(
             "SELECT id, label, emoji, color, is_builtin
              FROM offline_tags
-             WHERE is_builtin = 0
-             ORDER BY created_at ASC, id ASC",
+             ORDER BY is_builtin DESC, created_at ASC, id ASC",
         )
         .map_err(|e| e.to_string())?;
     let offline_tags: Vec<OfflineTagRecord> = offline_tag_stmt
@@ -201,23 +209,43 @@ fn import_classification_bundle_impl(manager: &DbManager, json_str: &str) -> Res
                 != 0;
 
         if is_system_category {
+            // Appearance only: keep the system name and id semantics.
+            tx.execute(
+                "UPDATE categories
+                 SET color = ?2, icon_type = ?3, icon_value = ?4,
+                     icon = COALESCE(?5, icon), description = COALESCE(?6, description)
+                 WHERE id = ?1",
+                params![
+                    category.id,
+                    category.color,
+                    category.icon_type,
+                    category.icon_value,
+                    category.icon,
+                    category.description
+                ],
+            )
+            .map_err(|e| format!("Failed to import category {}: {}", category.id, e))?;
             continue;
         }
 
         tx.execute(
-            "INSERT INTO categories (id, name, color, icon_type, icon_value)
-             VALUES (?1, ?2, ?3, ?4, ?5)
+            "INSERT INTO categories (id, name, color, icon_type, icon_value, icon, description)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
              ON CONFLICT(id) DO UPDATE SET
                name = excluded.name,
                color = excluded.color,
                icon_type = excluded.icon_type,
-               icon_value = excluded.icon_value",
+               icon_value = excluded.icon_value,
+               icon = COALESCE(excluded.icon, categories.icon),
+               description = COALESCE(excluded.description, categories.description)",
             params![
                 category.id,
                 category.name,
                 category.color,
                 category.icon_type,
-                category.icon_value
+                category.icon_value,
+                category.icon,
+                category.description
             ],
         )
         .map_err(|e| format!("Failed to import category {}: {}", category.id, e))?;
@@ -297,10 +325,6 @@ fn import_classification_bundle_impl(manager: &DbManager, json_str: &str) -> Res
     }
 
     for offline_tag in &bundle.offline_tags {
-        if offline_tag.is_builtin != 0 {
-            continue;
-        }
-
         let conflicts_with_builtin = tx
             .query_row(
                 "SELECT EXISTS(
@@ -316,6 +340,25 @@ fn import_classification_bundle_impl(manager: &DbManager, json_str: &str) -> Res
             != 0;
 
         if conflicts_with_builtin {
+            // Built-in tag: carry over the user's label / emoji / color only.
+            if offline_tag.is_builtin != 0 {
+                tx.execute(
+                    "UPDATE offline_tags SET label = ?2, emoji = ?3, color = ?4 WHERE id = ?1 AND is_builtin = 1",
+                    params![offline_tag.id, offline_tag.label, offline_tag.emoji, offline_tag.color],
+                )
+                .map_err(|e| format!("Failed to import offline tag {}: {}", offline_tag.id, e))?;
+            }
+            continue;
+        }
+
+        if offline_tag.is_builtin != 0 {
+            // Built-in id unknown to this install: keep it as a built-in tag.
+            tx.execute(
+                "INSERT OR IGNORE INTO offline_tags (id, label, emoji, color, is_builtin)
+                 VALUES (?1, ?2, ?3, ?4, 1)",
+                params![offline_tag.id, offline_tag.label, offline_tag.emoji, offline_tag.color],
+            )
+            .map_err(|e| format!("Failed to import offline tag {}: {}", offline_tag.id, e))?;
             continue;
         }
 
@@ -342,7 +385,7 @@ pub async fn get_settings(
     db: tauri::State<'_, crate::AppState>,
     key: String,
 ) -> Result<Option<String>, String> {
-    let db_lock = db.db.lock().map_err(|e| e.to_string())?;
+    let db_lock = db.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db_lock.as_ref() {
         manager.get_settings(&key).map_err(|e| e.to_string())
     } else {
@@ -357,7 +400,7 @@ pub async fn save_settings(
     key: String,
     value: String,
 ) -> Result<(), String> {
-    let db_lock = db.db.lock().map_err(|e| e.to_string())?;
+    let db_lock = db.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db_lock.as_ref() {
         manager
             .save_settings(key.clone(), value.clone())
@@ -390,7 +433,7 @@ pub async fn delete_category(
     db: tauri::State<'_, crate::AppState>,
     id: String,
 ) -> Result<(), String> {
-    let db_lock = db.db.lock().map_err(|e| e.to_string())?;
+    let db_lock = db.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db_lock.as_ref() {
         manager.delete_category(id).map_err(|e| e.to_string())
     } else {
@@ -415,7 +458,7 @@ pub async fn create_backup(
         chrono::Local::now().format("%Y%m%d_%H%M%S")
     ));
 
-    let db_lock = db.db.lock().map_err(|e| e.to_string())?;
+    let db_lock = db.db.lock().unwrap_or_else(|e| e.into_inner());
     let manager = db_lock.as_ref().ok_or("DB not initialized")?;
     let conn = manager.connect().map_err(|e| e.to_string())?;
     let escaped_path = backup_path.to_string_lossy().replace('\'', "''");
@@ -430,7 +473,7 @@ pub async fn create_backup(
 pub async fn export_classification_bundle(
     db: tauri::State<'_, crate::AppState>,
 ) -> Result<String, String> {
-    let db_lock = db.db.lock().map_err(|e| e.to_string())?;
+    let db_lock = db.db.lock().unwrap_or_else(|e| e.into_inner());
     let manager = db_lock.as_ref().ok_or("DB not initialized")?;
     build_classification_bundle(manager)
 }
@@ -440,7 +483,7 @@ pub async fn import_classification_bundle(
     db: tauri::State<'_, crate::AppState>,
     json_str: String,
 ) -> Result<u32, String> {
-    let db_lock = db.db.lock().map_err(|e| e.to_string())?;
+    let db_lock = db.db.lock().unwrap_or_else(|e| e.into_inner());
     let manager = db_lock.as_ref().ok_or("DB not initialized")?;
     import_classification_bundle_impl(manager, &json_str)
 }
@@ -464,8 +507,14 @@ mod tests {
         let source_conn = source_manager.connect().unwrap();
         source_conn
             .execute(
-                "INSERT INTO categories (id, name, color, icon_type, icon_value)
-                 VALUES ('Research', 'Research', '#123456', 'emoji', '?')",
+                "INSERT INTO categories (id, name, color, icon_type, icon_value, icon, description)
+                 VALUES ('Research', 'Research', '#123456', 'image', 'custom', 'data:image/png;base64,AAAA', 'Papers and notes')",
+                [],
+            )
+            .unwrap();
+        source_conn
+            .execute(
+                "UPDATE offline_tags SET label = 'Nap', color = '#000001' WHERE id = 'rest' AND is_builtin = 1",
                 [],
             )
             .unwrap();
@@ -532,10 +581,28 @@ mod tests {
             )
             .unwrap();
 
+        let (icon, description): (Option<String>, Option<String>) = target_conn
+            .query_row(
+                "SELECT icon, description FROM categories WHERE id = 'Research'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        let (rest_label, rest_color, rest_builtin): (String, String, i64) = target_conn
+            .query_row(
+                "SELECT label, color, is_builtin FROM offline_tags WHERE id = 'rest'",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+
         assert_eq!(category_count, 1);
         assert_eq!(rule_count, 1);
         assert_eq!(task_rule_count, 1);
         assert_eq!(tag_count, 1);
+        assert_eq!(icon.as_deref(), Some("data:image/png;base64,AAAA"));
+        assert_eq!(description.as_deref(), Some("Papers and notes"));
+        assert_eq!((rest_label.as_str(), rest_color.as_str(), rest_builtin), ("Nap", "#000001", 1));
 
         let _ = std::fs::remove_file(source_db);
         let _ = std::fs::remove_file(target_db);

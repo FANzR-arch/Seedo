@@ -25,10 +25,12 @@ const SettingsNav = ({ activeTab, setActiveTab, t }) => {
       {tabs.map((tab) => (
         <button
           key={tab.id}
+          type="button"
+          aria-current={activeTab === tab.id ? "page" : undefined}
           onClick={() => setActiveTab(tab.id)}
           className={`settings-tab-btn ${activeTab === tab.id ? "active" : ""}`}
         >
-          <tab.icon size={18} />
+          <tab.icon size={18} aria-hidden="true" />
           {t[tab.labelKey] || tab.id}
         </button>
       ))}

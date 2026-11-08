@@ -8,7 +8,7 @@
 use windows::{
     core::PWSTR,
     Win32::{
-        Foundation::{MAX_PATH, POINT},
+        Foundation::{CloseHandle, MAX_PATH, POINT},
         System::Threading::{GetCurrentProcessId, OpenProcess, QueryFullProcessImageNameW, PROCESS_QUERY_LIMITED_INFORMATION},
         UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowTextW, GetWindowThreadProcessId, GetCursorPos},
         UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
@@ -69,7 +69,12 @@ pub fn get_cursor_position() -> Option<CursorPosition> {
 fn get_process_info(process_id: u32) -> Option<(String, Option<String>)> {
     unsafe {
         let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, process_id).ok()?;
-        
+        // [FIX] HANDLE has no Drop in windows 0.58: close it explicitly, otherwise
+        // the collector leaks one process handle per second.
+        let _close_guard = scopeguard::guard(handle, |h| {
+            let _ = CloseHandle(h);
+        });
+
         let mut path_buffer = vec![0u16; MAX_PATH as usize];
         let mut size = path_buffer.len() as u32;
         

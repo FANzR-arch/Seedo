@@ -46,7 +46,7 @@ impl DbManager {
     pub fn get_categories(&self) -> Result<Vec<serde_json::Value>> {
         let conn = self.connect()?;
         let mut stmt =
-            conn.prepare("SELECT id, name, color, icon, icon_type, icon_value FROM categories ORDER BY name")?;
+            conn.prepare("SELECT id, name, color, icon, icon_type, icon_value, description FROM categories ORDER BY name")?;
 
         let cats_iter = stmt.query_map([], |row| {
             Ok(serde_json::json!({
@@ -55,7 +55,8 @@ impl DbManager {
                 "color": row.get::<_, String>(2)?,
                 "icon": row.get::<_, Option<String>>(3)?.unwrap_or_default(),
                 "iconType": row.get::<_, String>(4)?,
-                "iconValue": row.get::<_, String>(5)?
+                "iconValue": row.get::<_, String>(5)?,
+                "description": row.get::<_, Option<String>>(6)?.unwrap_or_default()
             }))
         })?;
 
@@ -65,14 +66,15 @@ impl DbManager {
     pub fn save_categories(&self, categories: Vec<serde_json::Value>) -> Result<()> {
         let conn = self.connect()?;
         let mut stmt = conn.prepare(
-            "INSERT INTO categories (id, name, color, icon, icon_type, icon_value)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+            "INSERT INTO categories (id, name, color, icon, icon_type, icon_value, description)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
              ON CONFLICT(id) DO UPDATE SET
                name=excluded.name,
                color=excluded.color,
                icon=excluded.icon,
                icon_type=excluded.icon_type,
-               icon_value=excluded.icon_value",
+               icon_value=excluded.icon_value,
+               description=COALESCE(excluded.description, categories.description)",
         )?;
 
         for cat in &categories {
@@ -92,17 +94,23 @@ impl DbManager {
                     .get("iconValue")
                     .and_then(|value| value.as_str())
                     .unwrap_or("?");
-                stmt.execute(params![id, name, color, icon, icon_type, icon_value])?;
+                // `description` is optional: callers that don't send it (e.g. bundle
+                // import) keep the stored value thanks to COALESCE above.
+                let description = cat.get("description").and_then(|value| value.as_str());
+                stmt.execute(params![id, name, color, icon, icon_type, icon_value, description])?;
             }
         }
         Ok(())
     }
 
     pub fn delete_category(&self, id: String) -> Result<()> {
-        let conn = self.connect()?;
-        conn.execute("DELETE FROM categories WHERE id = ?1", params![id])?;
-        conn.execute("DELETE FROM category_rules WHERE category_id = ?1", params![id])?;
-        conn.execute("DELETE FROM task_rules WHERE category_id = ?1", params![id])?;
+        // Single transaction so a failure can't leave a half-deleted category
+        let mut conn = self.connect()?;
+        let tx = conn.transaction()?;
+        tx.execute("DELETE FROM category_rules WHERE category_id = ?1", params![id])?;
+        tx.execute("DELETE FROM task_rules WHERE category_id = ?1", params![id])?;
+        tx.execute("DELETE FROM categories WHERE id = ?1", params![id])?;
+        tx.commit()?;
         Ok(())
     }
 

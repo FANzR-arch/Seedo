@@ -19,10 +19,20 @@ export const MOTION_EASE = "easeOut";
 export const CHART_ANIMATION_DURATION = 280;
 export const CHART_ANIMATION_EASING = "ease-out";
 
+// Page switch: pages are absolutely positioned and overlap, so the old page
+// fades out quickly (opacity only) while the new one slides in. No mode="wait"
+// round-trip, which used to add ~400ms to every sidebar click.
 export const PAGE_VARIANTS = {
   initial: { opacity: 0, x: 12 },
-  animate: { opacity: 1, x: 0 },
-  exit: { opacity: 0, x: -12 },
+  animate: {
+    opacity: 1,
+    x: 0,
+    transition: { type: "tween", duration: 0.2, ease: [0.22, 1, 0.36, 1] },
+  },
+  exit: {
+    opacity: 0,
+    transition: { type: "tween", duration: 0.1, ease: "easeIn" },
+  },
 };
 
 export const MODAL_OVERLAY = {

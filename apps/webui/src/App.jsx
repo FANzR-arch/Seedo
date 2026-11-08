@@ -33,9 +33,11 @@ import OfflineActivityTab from "./components/OfflineActivityTab";
 import ReturnPopup from "./components/ReturnPopup";
 import CommunityModal from "./components/CommunityModal";
 import AIToast from "./components/ui/AIToast";
+import ConfirmHost from "./components/ui/ConfirmHost";
+import { toast } from "./utils/toast";
 
 import DatePicker from "./components/ui/DatePicker";
-import { AnimatePresence } from "framer-motion";
+import { AnimatePresence, MotionConfig } from "framer-motion";
 import AnimateLayout from "./components/AnimateLayout";
 import { tauriAPI } from "./tauriAPI";
 
@@ -45,12 +47,33 @@ const rangeMap = {
   year: "year",
 };
 
+// Local YYYY-MM-DD (avoids UTC shift for UTC+8 users around midnight)
+const toLocalDateStr = (d) => {
+  const offset = d.getTimezoneOffset() * 60000;
+  return new Date(d.getTime() - offset).toISOString().split("T")[0];
+};
+
+const VALID_START_TABS = [
+  "dashboard",
+  "statistics",
+  "categories",
+  "history",
+  "offline",
+  "settings",
+];
+
+// Tabs that consume App-level stats
+const isStatsTab = (tab) => tab === "dashboard" || tab === "statistics";
+// Dashboard and other non-statistics tabs share the same anchor date
+const queryScopeOf = (tab) => (tab === "statistics" ? "statistics" : "main");
+
+// Check for Popup Mode (Standalone Window)
+const isPopupMode =
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).get("mode") === "popup";
+
 function App() {
   const [activeTab, setActiveTab] = useState("dashboard");
-
-  // Check for Popup Mode (Standalone Window)
-  const isPopupMode =
-    new URLSearchParams(window.location.search).get("mode") === "popup";
 
   const [timeRange, setTimeRange] = useState("day");
   // Removed redundant heatmapMode state - unified to timeRange
@@ -73,7 +96,7 @@ function App() {
     localStorage.getItem("seedo-theme") || "light",
   );
   const [lang, setLang] = useState(localStorage.getItem("seedo-lang") || "zh");
-  const t = translations[lang];
+  const t = translations[lang] || translations.zh;
 
   // AFK Return Popup State
   const [showReturnPopup, setShowReturnPopup] = useState(false);
@@ -89,15 +112,16 @@ function App() {
   const statsDateRef = useRef(statsDate);
   const latestFetchIdRef = useRef(0);
   const lastAppliedQueryKeyRef = useRef("");
+  const todayStrRef = useRef(toLocalDateStr(new Date()));
+
+  // Update refs during render so callbacks fired right after a state change
+  // (effects, timers) always see the latest query parameters.
+  activeTabRef.current = activeTab;
+  timeRangeRef.current = timeRange;
+  selectedDateRef.current = selectedDate;
+  statsDateRef.current = statsDate;
 
   // --- Effects ---
-  useEffect(() => {
-    activeTabRef.current = activeTab;
-    timeRangeRef.current = timeRange;
-    selectedDateRef.current = selectedDate;
-    statsDateRef.current = statsDate;
-  }, [activeTab, timeRange, selectedDate, statsDate]);
-
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
     localStorage.setItem("seedo-theme", theme);
@@ -105,84 +129,103 @@ function App() {
 
   useEffect(() => {
     localStorage.setItem("seedo-lang", lang);
+    document.documentElement.setAttribute(
+      "lang",
+      lang === "zh" ? "zh-CN" : "en",
+    );
   }, [lang]);
+
+  // Keep theme / language in sync with other windows (e.g. the AFK popup)
+  useEffect(() => {
+    const onStorage = (e) => {
+      if (e.key === "seedo-theme" && e.newValue) setTheme(e.newValue);
+      if (e.key === "seedo-lang" && e.newValue) setLang(e.newValue);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
+
+  // Honour the "start page" preference on launch
+  useEffect(() => {
+    if (isPopupMode) return undefined;
+    let cancelled = false;
+    (async () => {
+      try {
+        const raw = await tauriAPI.getSettings("app_settings");
+        if (!raw || cancelled) return;
+        const parsed = JSON.parse(raw);
+        let startPage = parsed?.general?.startPage;
+        if (startPage === "stats") startPage = "statistics";
+        if (VALID_START_TABS.includes(startPage)) setActiveTab(startPage);
+      } catch (err) {
+        console.warn("[App] Failed to read start page:", err);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Listen for AFK return event from Tauri
   useEffect(() => {
     let unlisten = null;
-    const setupListener = async () => {
-      // If in popup mode, we might receive data via URL params OR event
-      // To support both, we still listen.
+    let cancelled = false;
+    (async () => {
       try {
-        console.log("[App] Attempting to setup Tauri event listener...");
         const { listen } = await import("@tauri-apps/api/event");
-        console.log("[App] Tauri event API imported successfully");
-        unlisten = await listen("return-from-idle", (event) => {
-          console.log("[App] Received return-from-idle event:", event.payload);
+        const off = await listen("return-from-idle", (event) => {
           setIdleData(event.payload);
           setShowReturnPopup(true);
         });
-        console.log(
-          "[App] Event listener registered successfully for return-from-idle",
-        );
+        // Effect may have been cleaned up while we were awaiting
+        if (cancelled) off();
+        else unlisten = off;
       } catch (err) {
         // Not in Tauri environment or event API unavailable
-        console.error("[App] Tauri event listener setup failed:", err);
+        console.warn("[App] Tauri event listener setup failed:", err);
       }
-    };
-    setupListener();
+    })();
     return () => {
-      if (unlisten) {
-        console.log("[App] Cleaning up event listener");
-        unlisten();
-      }
+      cancelled = true;
+      if (unlisten) unlisten();
     };
   }, []);
 
-  useEffect(() => {
-    fetchCategories();
-    fetchOfflineTags();
-  }, [activeTab]); // Reload when switching tabs
-
-  const fetchCategories = async () => {
+  const fetchCategories = useCallback(async () => {
     const cats = await tauriAPI.getCategories();
     setCustomCategories(cats || []);
-  };
+  }, []);
 
-  const fetchOfflineTags = async () => {
+  const fetchOfflineTags = useCallback(async () => {
     const tags = await tauriAPI.getOfflineTags();
     setOfflineTags(tags || []);
-  };
+  }, []);
+
+  useEffect(() => {
+    fetchOfflineTags();
+    if (!isPopupMode) fetchCategories();
+  }, [activeTab, fetchCategories, fetchOfflineTags]); // Reload when switching tabs
 
   const fetchData = useCallback(async () => {
     const requestId = ++latestFetchIdRef.current;
-    const queryTab = activeTabRef.current;
+    const queryScope = queryScopeOf(activeTabRef.current);
     const queryRange = timeRangeRef.current;
     try {
       let data;
-      // Determine which date to use as anchor
       const anchorDateObj =
-        queryTab === "statistics"
+        queryScope === "statistics"
           ? statsDateRef.current
           : selectedDateRef.current;
-      // Fix: Use local date string instead of UTC to avoid timezone issues
-      const toLocalDateStr = (d) => {
-        const offset = d.getTimezoneOffset() * 60000;
-        return new Date(d.getTime() - offset).toISOString().split("T")[0];
-      };
       const anchorDateStr = toLocalDateStr(anchorDateObj);
-      const queryAnchorDateStr = anchorDateStr;
-      const queryKey = `${queryTab}|${queryRange}|${queryAnchorDateStr}`;
+      const queryKey = `${queryScope}|${queryRange}|${anchorDateStr}`;
       if (queryKey !== lastAppliedQueryKeyRef.current) {
         setIsStatsLoading(true);
       }
 
       if (queryRange === "day") {
-        // For day view, use the specific date
         data = await tauriAPI.getStatsByDate(anchorDateStr);
         // Defensive check primarily to prevent white screen if backend returns nothing
         if (!data) {
-          console.warn("getStatsByDate returned null/undefined");
           data = { stats: [], total: 0, hourly: [], categories: {} };
         }
         data.trend = (data.hourly || []).map((h, index) => {
@@ -204,22 +247,21 @@ function App() {
         );
       }
 
-      // Drop responses that do not match current query state anymore.
-      const currentTab = activeTabRef.current;
-      const currentRange = timeRangeRef.current;
-      const currentAnchorDateObj =
-        currentTab === "statistics"
-          ? statsDateRef.current
-          : selectedDateRef.current;
-      const currentAnchorDateStr = toLocalDateStr(currentAnchorDateObj);
-      const isSameQuery =
-        currentTab === queryTab &&
-        currentRange === queryRange &&
-        currentAnchorDateStr === queryAnchorDateStr;
-      if (!isSameQuery) return;
-
       // Drop stale responses, only apply latest request result.
       if (requestId !== latestFetchIdRef.current) return;
+
+      // Drop responses that do not match current query state anymore.
+      const currentScope = queryScopeOf(activeTabRef.current);
+      const currentAnchor =
+        currentScope === "statistics"
+          ? statsDateRef.current
+          : selectedDateRef.current;
+      const isSameQuery =
+        currentScope === queryScope &&
+        timeRangeRef.current === queryRange &&
+        toLocalDateStr(currentAnchor) === anchorDateStr;
+      if (!isSameQuery) return;
+
       setStats(data);
       lastAppliedQueryKeyRef.current = queryKey;
       setIsStatsLoading(false);
@@ -231,82 +273,137 @@ function App() {
     }
   }, []);
 
-  const initialLoadDone = useRef(false);
-
+  // Fetch when query parameters change (only on tabs that show these stats)
   useEffect(() => {
-    const loadInitialData = async () => {
-      if (!initialLoadDone.current) {
-        await fetchCategories();
-        await fetchData();
-        // Retry once after 500ms to ensure backend readiness (fixes blank start)
-        setTimeout(async () => {
-          await fetchCategories();
-          await fetchData();
-        }, 500);
-        initialLoadDone.current = true;
+    if (isPopupMode) return;
+    if (!isStatsTab(activeTab)) return;
+    fetchData();
+  }, [timeRange, selectedDate, statsDate, activeTab, fetchData]);
+
+  // Retry once shortly after launch to cover backend warm-up (fixes blank start)
+  useEffect(() => {
+    if (isPopupMode) return undefined;
+    const retry = setTimeout(() => {
+      fetchCategories();
+      if (isStatsTab(activeTabRef.current)) fetchData();
+    }, 500);
+    return () => clearTimeout(retry);
+  }, [fetchCategories, fetchData]);
+
+  // Live polling while visible and the shown range contains today:
+  // day view every 10s; week/month/year (heavier queries) every 60s.
+  useEffect(() => {
+    if (isPopupMode) return undefined;
+
+    const rangeContainsToday = () => {
+      const tab = activeTabRef.current;
+      if (!isStatsTab(tab)) return false;
+      const anchor = new Date(
+        tab === "statistics" ? statsDateRef.current : selectedDateRef.current,
+      );
+      const now = new Date();
+      switch (timeRangeRef.current) {
+        case "week": {
+          const monday = (d) => {
+            const x = new Date(d);
+            x.setHours(0, 0, 0, 0);
+            x.setDate(x.getDate() - ((x.getDay() + 6) % 7));
+            return x.getTime();
+          };
+          return monday(anchor) === monday(now);
+        }
+        case "month":
+          return (
+            anchor.getFullYear() === now.getFullYear() &&
+            anchor.getMonth() === now.getMonth()
+          );
+        case "year":
+          return anchor.getFullYear() === now.getFullYear();
+        default:
+          return toLocalDateStr(anchor) === toLocalDateStr(now);
       }
     };
-    loadInitialData();
 
-    // High frequency polling only when visible and "today" selected
-    const startPolling = () => {
-      if (document.hidden) return null;
-
-      // [FIX #2] 使用本地时间比较，避免 UTC+8 时区下凌晨 0~8 点误判
-      const toLocalDateStr = (d) => {
-        const offset = d.getTimezoneOffset() * 60000;
-        return new Date(d.getTime() - offset).toISOString().split("T")[0];
-      };
-      const isToday =
-        toLocalDateStr(selectedDate) === toLocalDateStr(new Date());
-      if (isToday && timeRange === "day") {
-        return setInterval(fetchData, 10000); // 每10秒更新一次
+    // Midnight rollover: if the user was following "today", move to the new day
+    const checkRollover = () => {
+      const nowStr = toLocalDateStr(new Date());
+      const prevStr = todayStrRef.current;
+      if (nowStr === prevStr) return false;
+      todayStrRef.current = nowStr;
+      let changed = false;
+      if (toLocalDateStr(selectedDateRef.current) === prevStr) {
+        setSelectedDate(new Date());
+        changed = true;
       }
-      return null;
+      if (toLocalDateStr(statsDateRef.current) === prevStr) {
+        setStatsDate(new Date());
+        changed = true;
+      }
+      return changed;
     };
 
-    let timer = startPolling();
-
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        if (timer) clearInterval(timer);
-      } else {
-        fetchData(); // Immediate update on wake
-        if (timer) clearInterval(timer);
-        timer = startPolling();
-      }
+    let tickCount = 0;
+    const tick = (force = false) => {
+      if (document.hidden) return;
+      if (checkRollover()) return; // date change triggers its own fetch
+      tickCount += 1;
+      if (!rangeContainsToday()) return;
+      const isDay = !timeRangeRef.current || timeRangeRef.current === "day";
+      if (force || isDay || tickCount % 6 === 0) fetchData();
     };
 
-    document.addEventListener("visibilitychange", handleVisibilityChange);
+    const timer = setInterval(() => tick(false), 10000);
+    const handleWake = () => {
+      if (!document.hidden) tick(true);
+    };
+    document.addEventListener("visibilitychange", handleWake);
+    window.addEventListener("focus", handleWake);
 
     return () => {
-      if (timer) clearInterval(timer);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", handleWake);
+      window.removeEventListener("focus", handleWake);
     };
-  }, [timeRange, selectedDate]); // Removed fetchData from dependencies
-
-  // Separate effect to trigger data fetch when parameters change
-  useEffect(() => {
-    if (initialLoadDone.current) {
-      fetchData();
-    }
-  }, [timeRange, selectedDate, statsDate, activeTab, fetchData]);
+  }, [fetchData]);
 
   // --- Handlers ---
   const handleSetCategory = async (processName, categoryId) => {
-    if (window.tauriAPI) {
-      try {
-        await window.tauriAPI.setCategoryRule(processName, categoryId);
-        setContextMenu(null);
-        // 立即刷新
-        fetchCategories();
-        fetchData();
-      } catch (error) {
-        console.error(`[Frontend] Failed to set category:`, error);
-        alert(`设置分类失败: ${error.message || error}`);
-      }
+    setContextMenu(null);
+    const ok = await tauriAPI.setCategoryRule(processName, categoryId);
+    if (ok === false) {
+      toast.error(t.setCategoryFailed);
+      return;
     }
+    fetchCategories();
+    fetchData();
   };
+
+  // Submit an AFK period; returns true on success so the popup can decide
+  // whether to close or show an error.
+  const submitIdleTag = async (tag, data) => {
+    if (!data || !tag) return false;
+    const startTs = Number(data.start_ts);
+    // 必须传 duration_secs（秒数），而非 end_ts（毫秒时间戳）
+    const durationSecs = Number(data.duration_secs);
+    if (!Number.isFinite(startTs) || !Number.isFinite(durationSecs)) {
+      return false;
+    }
+    const ok = await tauriAPI.submitOfflineActivity(
+      startTs,
+      durationSecs,
+      tag.id,
+    );
+    if (ok && !isPopupMode && isStatsTab(activeTabRef.current)) fetchData();
+    return Boolean(ok);
+  };
+
+  const closePopupWindow = useCallback(() => {
+    import("@tauri-apps/api/window")
+      .then(({ getCurrentWindow }) => getCurrentWindow().close())
+      .catch((err) => console.warn("[App] Failed to close popup:", err));
+  }, []);
+
+  const closeReturnPopup = useCallback(() => setShowReturnPopup(false), []);
 
   // --- Render Helpers ---
   const renderSidebar = () => (
@@ -365,36 +462,54 @@ function App() {
           <button
             className={activeTab === "dashboard" ? "active" : ""}
             onClick={() => setActiveTab("dashboard")}
+            title={t.dashboard}
+            aria-label={t.dashboard}
+            aria-current={activeTab === "dashboard" ? "page" : undefined}
           >
             <BarChart3 size={24} />
           </button>
           <button
             className={activeTab === "statistics" ? "active" : ""}
             onClick={() => setActiveTab("statistics")}
+            title={t.statistics}
+            aria-label={t.statistics}
+            aria-current={activeTab === "statistics" ? "page" : undefined}
           >
             <PieChart size={24} />
           </button>
           <button
             className={activeTab === "categories" ? "active" : ""}
             onClick={() => setActiveTab("categories")}
+            title={t.categories}
+            aria-label={t.categories}
+            aria-current={activeTab === "categories" ? "page" : undefined}
           >
             <LayoutGrid size={24} />
           </button>
           <button
             className={activeTab === "history" ? "active" : ""}
             onClick={() => setActiveTab("history")}
+            title={t.history}
+            aria-label={t.history}
+            aria-current={activeTab === "history" ? "page" : undefined}
           >
             <History size={24} />
           </button>
           <button
             className={activeTab === "offline" ? "active" : ""}
             onClick={() => setActiveTab("offline")}
+            title={t.offlineActivities}
+            aria-label={t.offlineActivities}
+            aria-current={activeTab === "offline" ? "page" : undefined}
           >
             <PauseCircle size={24} />
           </button>
           <button
             className={activeTab === "settings" ? "active" : ""}
             onClick={() => setActiveTab("settings")}
+            title={t.settings}
+            aria-label={t.settings}
+            aria-current={activeTab === "settings" ? "page" : undefined}
           >
             <SettingsIcon size={24} />
           </button>
@@ -412,13 +527,22 @@ function App() {
           onClick={() => setShowCommunityModal(true)}
           style={{ color: "#FF2442" }}
           title={t.communityTitle}
+          aria-label={t.communityTitle}
         >
           <MessageCircleHeart size={20} />
         </button>
-        <button onClick={() => setTheme(theme === "light" ? "dark" : "light")}>
+        <button
+          onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+          title={theme === "light" ? t.switchToDark : t.switchToLight}
+          aria-label={theme === "light" ? t.switchToDark : t.switchToLight}
+        >
           {theme === "light" ? <Moon size={20} /> : <Sun size={20} />}
         </button>
-        <button onClick={() => setLang(lang === "zh" ? "en" : "zh")}>
+        <button
+          onClick={() => setLang(lang === "zh" ? "en" : "zh")}
+          title={t.switchLanguage}
+          aria-label={t.switchLanguage}
+        >
           <Languages size={20} />
         </button>
       </div>
@@ -437,38 +561,22 @@ function App() {
     const data = idleData || urlIdleData;
 
     return (
-      <ReturnPopup
-        isOpen={true}
-        onClose={() => {
-          import("@tauri-apps/api/window").then(({ getCurrentWindow }) => {
-            getCurrentWindow().close();
-          });
-        }}
-        idleData={data}
-        t={t}
-        tags={offlineTags} // Might be empty initially, fetch offlineTags effect still runs
-        isStandalone={true}
-        onTagSelect={async (tag, data) => {
-          if (window.tauriAPI && data) {
-            try {
-              // [BUG FIX] 必须传 duration_secs（秒数），而非 end_ts（毫秒时间戳）
-              // end_ts 约等于 1.7万亿（ms），传入后会被当成秒数，导致显示几亿小时
-              await window.tauriAPI.submitOfflineActivity(
-                Number(data.start_ts),
-                Number(data.duration_secs),
-                tag.id,
-              );
-            } catch (e) {
-              console.error(e);
-            }
-          }
-        }}
-      />
+      <MotionConfig reducedMotion="user">
+        <ReturnPopup
+          isOpen={true}
+          onClose={closePopupWindow}
+          idleData={data}
+          t={t}
+          tags={offlineTags}
+          isStandalone={true}
+          onTagSelect={submitIdleTag}
+        />
+      </MotionConfig>
     );
   }
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       {/* Window Controls - Outside drag region */}
       <div
         className="window-controls"
@@ -487,6 +595,8 @@ function App() {
           onClick={() => tauriAPI.minimize()}
           className="win-btn"
           data-tauri-drag-region="false"
+          title={t.minimizeWindow}
+          aria-label={t.minimizeWindow}
         >
           <Minus size={16} strokeWidth={3} />
         </button>
@@ -494,6 +604,8 @@ function App() {
           onClick={() => tauriAPI.maximize()}
           className="win-btn"
           data-tauri-drag-region="false"
+          title={t.maximizeWindow}
+          aria-label={t.maximizeWindow}
         >
           <Square size={12} strokeWidth={3} />
         </button>
@@ -501,6 +613,8 @@ function App() {
           onClick={() => tauriAPI.close()}
           className="win-btn close"
           data-tauri-drag-region="false"
+          title={t.closeToTray}
+          aria-label={t.closeToTray}
         >
           <X size={16} strokeWidth={3} />
         </button>
@@ -531,7 +645,7 @@ function App() {
           className="content"
           style={{ position: "relative", overflow: "hidden", padding: 0 }}
         >
-          <AnimatePresence mode="wait" initial={false}>
+          <AnimatePresence initial={false}>
             <AnimateLayout key={activeTab} className="page-content">
               {/* Dashboard is full height, others have header */}
               {activeTab !== "dashboard" && (
@@ -669,6 +783,7 @@ function App() {
                   onSetCategory={handleSetCategory}
                   contextMenu={contextMenu}
                   setContextMenu={setContextMenu}
+                  onRefresh={fetchData}
                 />
               )}
 
@@ -711,39 +826,11 @@ function App() {
       {/* AFK Return Popup */}
       <ReturnPopup
         isOpen={showReturnPopup}
-        onClose={() => setShowReturnPopup(false)}
+        onClose={closeReturnPopup}
         idleData={idleData}
         t={t}
         tags={offlineTags}
-        onTagSelect={async (tag, data) => {
-          console.log(
-            "[App] User selected tag:",
-            tag,
-            "for idle period:",
-            data,
-          );
-          if (window.tauriAPI && data) {
-            try {
-              // Ensure numeric values
-              const startTs = Number(data.start_ts);
-              const durationSecs = Number(data.duration_secs);
-              console.log("[App] Submitting offline activity:", {
-                startTs,
-                durationSecs,
-                label: tag.label,
-              });
-
-              await window.tauriAPI.submitOfflineActivity(
-                startTs,
-                durationSecs,
-                tag.id,
-              );
-            } catch (err) {
-              console.error("[App] Failed to submit offline activity:", err);
-            }
-          }
-          setShowReturnPopup(false);
-        }}
+        onTagSelect={submitIdleTag}
       />
 
       {/* Community Modal */}
@@ -753,9 +840,10 @@ function App() {
         t={t}
       />
 
-      {/* Global AI Status Toast */}
-      <AIToast />
-    </>
+      {/* Global toasts (AI status + app feedback) and confirm dialog */}
+      <AIToast t={t} />
+      <ConfirmHost t={t} />
+    </MotionConfig>
   );
 }
 

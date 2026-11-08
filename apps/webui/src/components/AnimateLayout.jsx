@@ -6,7 +6,7 @@
 */
 import React from "react";
 import { motion } from "framer-motion";
-import { PAGE_VARIANTS, SPRING_STANDARD } from "../styles/motion";
+import { PAGE_VARIANTS } from "../styles/motion";
 
 const AnimateLayout = ({ children, className }) => {
   return (
@@ -15,16 +15,19 @@ const AnimateLayout = ({ children, className }) => {
       initial="initial"
       animate="animate"
       exit="exit"
-      transition={SPRING_STANDARD}
       className={`scroll-container ${className || ""}`}
       style={{
         position: "absolute",
-        inset: 0,
-        width: "100%",
-        height: "100%",
+        // Start the scroll viewport just below the 40px window drag region,
+        // so scrolled content never slides underneath it (clicks there would
+        // start a window drag instead of hitting the button).
+        top: 26,
+        left: 0,
+        right: 0,
+        bottom: 0,
         overflowY: "auto",
         overflowX: "hidden",
-        padding: "48px 10px 10px 10px",
+        padding: "22px 10px 10px 10px",
       }}
     >
       {children}

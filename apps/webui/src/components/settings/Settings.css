@@ -48,7 +48,7 @@
 }
 
 .settings-tab-btn.active {
-  background: var(--accent-primary);
+  background: var(--accent-primary, var(--green-main));
   color: var(--color-black);
   box-shadow: var(--shadow-hard);
   transform: translate(-2px, -2px);
@@ -180,8 +180,18 @@
   box-shadow: 4px 4px 0 var(--border-color);
 }
 
-.settings-primary-action:hover {
+.settings-primary-action:hover:not(:disabled) {
   background: var(--green-highlight);
+}
+
+.settings-primary-action:disabled,
+.settings-success-action:disabled,
+.settings-secondary-action:disabled,
+.settings-secondary-upload:disabled,
+.settings-secondary-upload[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .settings-success-action {
@@ -251,7 +261,7 @@
 .settings-collapsible {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 0.22s ease;
+  transition: grid-template-rows 0.2s ease-out;
 }
 
 .settings-collapsible.open {
@@ -261,6 +271,12 @@
 .settings-collapsible-inner {
   overflow: hidden;
   padding-top: 4px;
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+}
+
+.settings-collapsible.open .settings-collapsible-inner {
+  opacity: 1;
 }
 
 .settings-support-list {
@@ -347,15 +363,21 @@
 .settings-about-contact-link {
   border: none;
   background: transparent;
-  color: var(--accent-primary);
+  /* Text uses the main color for contrast; the accent lives in the underline */
+  color: var(--text-main);
   font-size: 1rem;
   font-weight: 800;
   text-decoration: underline;
+  text-decoration-color: var(--accent-primary, var(--green-main));
+  text-decoration-thickness: 3px;
+  text-underline-offset: 4px;
   cursor: pointer;
   padding: 0;
 }
 
 .toggle-switch {
+  /* Knob stays light in both themes so the OFF state is always visible */
+  --toggle-knob: #ffffff;
   position: relative;
   display: inline-block;
   width: 82px;
@@ -364,9 +386,21 @@
 }
 
 .toggle-switch input {
+  position: absolute;
   opacity: 0;
-  width: 0;
-  height: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.toggle-switch input:focus-visible + .slider {
+  outline: 2px solid var(--accent-primary, var(--green-main));
+  outline-offset: 3px;
+}
+
+.toggle-switch input:disabled + .slider {
+  cursor: progress;
+  opacity: 0.6;
 }
 
 .slider {
@@ -374,10 +408,10 @@
   cursor: pointer;
   inset: 0;
   background-color: var(--bg-tertiary);
-  transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   border-radius: 0;
-  border: 2px solid var(--color-black);
-  box-shadow: 4px 4px 0 var(--color-black) inset;
+  border: 2px solid var(--border-color);
+  box-shadow: 4px 4px 0 var(--shadow-color) inset;
   overflow: hidden;
 }
 
@@ -389,30 +423,19 @@
   width: 26px;
   left: 4px;
   top: 5px;
-  background-color: var(--color-white);
-  transition: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  background-color: var(--toggle-knob);
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   border-radius: 0;
-  border: 1px solid var(--color-black);
-  box-shadow: 2px 2px 0 var(--color-black);
+  border: 1px solid var(--border-color);
+  box-shadow: 2px 2px 0 var(--shadow-color);
 }
 
-input:checked + .slider {
+.toggle-switch input:checked + .slider {
   background-color: var(--green-main);
 }
 
-input:checked + .slider::before {
+.toggle-switch input:checked + .slider::before {
   transform: translateX(40px);
-}
-
-.settings-modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  background: color-mix(in srgb, var(--bg-primary) 52%, transparent);
 }
 
 .settings-modal-card {
@@ -477,10 +500,14 @@ input:checked + .slider::before {
   color: var(--text-main);
   text-decoration: none;
   box-shadow: 4px 4px 0 var(--border-color);
+  transition:
+    transform 0.15s ease-out,
+    box-shadow 0.15s ease-out;
 }
 
 .settings-modal-link:hover {
   transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--border-color);
 }
 
 .settings-modal-link-url {

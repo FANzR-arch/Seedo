@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Calendar,
   Download,
@@ -7,8 +7,8 @@ import {
   Unlock,
   Upload,
 } from "lucide-react";
-import { AnimatePresence, motion } from "framer-motion";
 import { tauriAPI } from "../tauriAPI";
+import { toast, confirmDialog } from "../utils/toast";
 
 const downloadText = (content, filename, mimeType) => {
   const blob = new Blob([content], { type: mimeType });
@@ -16,8 +16,21 @@ const downloadText = (content, filename, mimeType) => {
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = filename;
+  anchor.style.display = "none";
+  // The anchor must be in the document for the download to start reliably
+  document.body.appendChild(anchor);
   anchor.click();
-  URL.revokeObjectURL(url);
+  anchor.remove();
+  // Revoking synchronously can cancel the download before it starts
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+};
+
+// Local date (not UTC) so a morning export in UTC+8 gets today's date
+const localDateStamp = (date = new Date()) => {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 };
 
 const getRangeTimestamps = (preset) => {
@@ -52,19 +65,20 @@ const ExportCenter = ({ t }) => {
   const [range, setRange] = useState("today");
   const [redact, setRedact] = useState(false);
   const [busyAction, setBusyAction] = useState(null);
-  const [result, setResult] = useState(null);
-  const [error, setError] = useState(null);
+  const fileInputRef = useRef(null);
 
   const isBusy = (action) => busyAction === action;
 
-  const resetFeedback = () => {
-    setResult(null);
-    setError(null);
-  };
+  // Feedback goes to a toast so it is visible regardless of scroll position
+  const setResult = (message, duration = 6000) =>
+    toast.success(message, { duration });
+  const setError = (message) => toast.error(message);
+
+  const downloadStartedHint =
+    t.downloadStartedHint || "文件已开始下载，请在系统「下载」文件夹中查看。";
 
   const handleStandardExport = async () => {
     setBusyAction("standard");
-    resetFeedback();
 
     try {
       const { startTs, endTs } = getRangeTimestamps(range);
@@ -77,14 +91,10 @@ const ExportCenter = ({ t }) => {
 
       downloadText(
         json,
-        `seedo_export_${range}.json`,
+        `seedo_export_${range}_${localDateStamp()}.json`,
         "application/json;charset=utf-8",
       );
-      setResult(
-        t.standardExportSuccess ||
-          t.downloadSuccess ||
-          "Standard JSON exported successfully.",
-      );
+      setResult(downloadStartedHint);
     } catch (err) {
       setError(err?.message || String(err));
     } finally {
@@ -94,20 +104,15 @@ const ExportCenter = ({ t }) => {
 
   const handleBundleExport = async () => {
     setBusyAction("bundleExport");
-    resetFeedback();
 
     try {
       const json = await tauriAPI.exportClassificationBundle();
-      const date = new Date().toISOString().slice(0, 10);
       downloadText(
         json,
-        `seedo_classification_bundle_${date}.json`,
+        `seedo_classification_bundle_${localDateStamp()}.json`,
         "application/json;charset=utf-8",
       );
-      setResult(
-        t.classificationBundleExportSuccess ||
-          "Classification bundle exported successfully.",
-      );
+      setResult(downloadStartedHint);
     } catch (err) {
       setError(err?.message || String(err));
     } finally {
@@ -119,8 +124,19 @@ const ExportCenter = ({ t }) => {
     const file = event.target.files?.[0];
     if (!file) return;
 
+    const ok = await confirmDialog({
+      title: t.importBundle || "Import Bundle",
+      message:
+        t.importBundleConfirm ||
+        "导入会覆盖同名（同 ID）的分类及其规则，确定继续吗？",
+      confirmText: t.importBundleAction || "导入",
+    });
+    if (!ok) {
+      event.target.value = "";
+      return;
+    }
+
     setBusyAction("bundleImport");
-    resetFeedback();
 
     try {
       const jsonStr = await file.text();
@@ -141,7 +157,6 @@ const ExportCenter = ({ t }) => {
 
   const handleBackup = async () => {
     setBusyAction("backup");
-    resetFeedback();
 
     try {
       const path = await tauriAPI.createBackup();
@@ -151,6 +166,7 @@ const ExportCenter = ({ t }) => {
 
       setResult(
         `${t.backupSuccess || "Backup created successfully"}${t.pathSuffix || ":"} ${path}`,
+        12000,
       );
     } catch (err) {
       setError(err?.message || String(err));
@@ -189,6 +205,7 @@ const ExportCenter = ({ t }) => {
             <div className="settings-control">
               <select
                 value={range}
+                aria-label={t.timeRange || "Time Range"}
                 onChange={(event) => setRange(event.target.value)}
                 className="settings-input settings-control-fill"
               >
@@ -215,6 +232,7 @@ const ExportCenter = ({ t }) => {
               <input
                 type="checkbox"
                 checked={redact}
+                aria-label={t.redactInfo || "Redact Sensitive Info"}
                 onChange={(event) => setRedact(event.target.checked)}
               />
               <span className="slider"></span>
@@ -281,19 +299,27 @@ const ExportCenter = ({ t }) => {
               </div>
             </div>
             <div className="settings-actions">
-              <label className="settings-secondary-upload">
+              {/* Real button so the import is keyboard-accessible */}
+              <button
+                type="button"
+                className="settings-secondary-upload"
+                disabled={busyAction !== null}
+                onClick={() => fileInputRef.current?.click()}
+              >
                 <Upload size={18} />
                 {isBusy("bundleImport")
                   ? t.importing || "Importing..."
                   : t.importBundleAction || "Choose JSON File"}
-                <input
-                  type="file"
-                  accept=".json"
-                  style={{ display: "none" }}
-                  disabled={busyAction !== null}
-                  onChange={handleBundleImport}
-                />
-              </label>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                style={{ display: "none" }}
+                tabIndex={-1}
+                aria-hidden="true"
+                onChange={handleBundleImport}
+              />
             </div>
           </div>
         </div>
@@ -320,39 +346,12 @@ const ExportCenter = ({ t }) => {
           >
             <Save size={18} />
             {isBusy("backup")
-              ? t.exporting || "Working..."
+              ? t.backingUp || "Backing up..."
               : t.backupDb || "Backup Database"}
           </button>
         </div>
       </section>
 
-      <AnimatePresence>
-        {result ? (
-          <motion.div
-            key="result"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="settings-status success"
-          >
-            {result}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {error ? (
-          <motion.div
-            key="error"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 12 }}
-            className="settings-status error"
-          >
-            {error}
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
     </div>
   );
 };

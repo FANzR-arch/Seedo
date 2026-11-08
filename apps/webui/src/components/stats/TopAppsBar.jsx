@@ -64,13 +64,22 @@ const TopAppsBar = ({
           />
           <Tooltip
             contentStyle={{
-              background: "var(--bg-primary)",
-              border: `2px solid ${UIcolor.基础色.纯黑}`,
+              background: "var(--bg-secondary)",
+              border: "2px solid var(--border-color)",
+              boxShadow: "4px 4px 0 0 var(--shadow-color)",
               borderRadius: 0,
               fontWeight: 700,
+              color: "var(--text-main)",
             }}
-            cursor={{ fill: "transparent" }}
-            formatter={(value) => [`${(value / 60).toFixed(1)} m`, "Duration"]}
+            labelStyle={{ color: "var(--text-main)" }}
+            itemStyle={{ color: "var(--text-main)" }}
+            cursor={{ fill: "var(--hover-bg)" }}
+            formatter={(value) => {
+              const secs = Math.max(0, Math.round(Number(value) || 0));
+              const h = Math.floor(secs / 3600);
+              const m = Math.round((secs % 3600) / 60);
+              return [h > 0 ? `${h}h ${m}m` : `${m}m`, t.duration || "时长"];
+            }}
           />
           <Bar
             dataKey="total_duration"
@@ -81,7 +90,7 @@ const TopAppsBar = ({
           >
             {(safeStats.stats || []).slice(0, 10).map((entry, index) => (
               <Cell
-                key={`cell-${index}`}
+                key={`cell-${entry.process_name ?? index}`}
                 fill={COLORS[entry.category] || COLORS.Unclassified}
               />
             ))}

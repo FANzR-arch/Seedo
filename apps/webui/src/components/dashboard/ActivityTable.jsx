@@ -7,7 +7,6 @@
 import React from "react";
 import { List } from "lucide-react";
 import AppIcon from "../ui/AppIcon";
-import { UIcolor } from "../../UIcolor";
 
 const formatDurationTooltip = (minutes) => {
   if (!minutes) return "0m";
@@ -73,12 +72,27 @@ const ActivityTable = ({
         </button>
       </div>
       <div className="list-content">
+        {(!sortedStats || sortedStats.length === 0) && (
+          <div
+            style={{
+              padding: "48px 16px",
+              textAlign: "center",
+              color: "var(--text-dim)",
+              fontWeight: 700,
+              fontSize: "0.9rem",
+            }}
+          >
+            {t.noData}
+          </div>
+        )}
         {sortedStats &&
-          sortedStats.slice(0, displayCount).map((item, idx) => (
+          sortedStats.slice(0, displayCount).map((item) => (
             <div
-              key={item.process_name}
+              key={`${item.source || ""}|${item.process_name}`}
               className="app-item"
-              onContextMenu={(e) => handleContextMenu(e, item.process_name)}
+              onContextMenu={(e) =>
+                handleContextMenu(e, item.process_name, item)
+              }
             >
               <div className="app-info" style={{ flex: 1, minWidth: 0 }}>
                 <AppIcon
@@ -111,7 +125,7 @@ const ActivityTable = ({
                   className="app-tag"
                   style={{
                     background: COLORS[item.category] || COLORS.Unclassified,
-                    color: UIcolor.基础色.纯黑,
+                    color: "var(--text-on-accent)",
                     margin: 0,
                     width: "85px",
                     height: "26px",
@@ -120,7 +134,7 @@ const ActivityTable = ({
                     justifyContent: "center",
                     fontSize: "0.75rem",
                     fontWeight: 900,
-                    border: `1px solid ${UIcolor.基础色.纯黑}`,
+                    border: "1px solid var(--border-color)",
                     borderRadius: "0px",
                     whiteSpace: "nowrap",
                     overflow: "hidden",
@@ -133,8 +147,8 @@ const ActivityTable = ({
                 {/* 时长标签 */}
                 <span
                   style={{
-                    background: "#F2E7C3",
-                    color: "#714e1a",
+                    background: "var(--yellow-muted)",
+                    color: "var(--text-main)",
                     width: "75px",
                     height: "26px",
                     display: "flex",
@@ -142,7 +156,7 @@ const ActivityTable = ({
                     justifyContent: "center",
                     fontSize: "0.85rem",
                     fontWeight: 900,
-                    border: `1px solid ${UIcolor.基础色.纯黑}`,
+                    border: "1px solid var(--border-color)",
                     borderRadius: "0px",
                   }}
                 >

@@ -84,6 +84,9 @@ impl DbManager {
         let _ = conn.execute("CREATE INDEX IF NOT EXISTS idx_events_source_start_ts ON events(source, start_ts DESC)", []);
         let _ = conn.execute("CREATE INDEX IF NOT EXISTS idx_events_app_domain ON events(app_or_domain, start_ts DESC)", []);
         let _ = conn.execute("CREATE INDEX IF NOT EXISTS idx_events_redacted ON events(is_redacted, start_ts DESC)", []);
+        // [PERF] Range queries filter on `end_ts > ?`; index it so polling "today"
+        // doesn't scan the whole table every 10s.
+        let _ = conn.execute("CREATE INDEX IF NOT EXISTS idx_events_end_ts ON events(end_ts)", []);
 
         // 分类表
         conn.execute(
@@ -97,6 +100,8 @@ impl DbManager {
             )",
             [],
         )?;
+        // 分类描述（新增列，旧库兼容）
+        let _ = conn.execute("ALTER TABLE categories ADD COLUMN description TEXT", []);
         
         // 默认分类
         conn.execute(
@@ -153,6 +158,20 @@ impl DbManager {
         // 播种默认数据
         self.seed_default_rules(&conn)?;
         self.seed_offline_tags(&conn)?;
+
+        // [FIX] The collector stores process names WITHOUT ".exe" ("Code"), but old
+        // seed rules were saved as "Code.exe", so the exact-match join never hit.
+        // Normalize system rules; a user rule for the same app wins on conflict.
+        conn.execute(
+            "UPDATE OR IGNORE category_rules
+             SET app_or_domain = substr(app_or_domain, 1, length(app_or_domain) - 4)
+             WHERE is_user_defined = 0 AND lower(app_or_domain) LIKE '%.exe'",
+            [],
+        )?;
+        conn.execute(
+            "DELETE FROM category_rules WHERE is_user_defined = 0 AND lower(app_or_domain) LIKE '%.exe'",
+            [],
+        )?;
         
         Ok(())
     }
@@ -169,12 +188,13 @@ impl DbManager {
         
         if count == 0 {
             let defaults = vec![
-                ("Code.exe", "开发"), ("idea64.exe", "开发"), ("devenv.exe", "开发"), ("WindowsTerminal.exe", "开发"),
-                ("cursor.exe", "开发"), ("git.exe", "开发"), ("node.exe", "开发"), 
-                ("chrome.exe", "工作"), ("msedge.exe", "工作"), ("Slack.exe", "工作"), ("Teams.exe", "工作"), ("Zoom.exe", "工作"),
-                ("Lark.exe", "工作"), ("Feishu.exe", "工作"), ("WeChat.exe", "工作"), ("DingTalk.exe", "工作"),
-                ("Spotify.exe", "娱乐"), ("steam.exe", "娱乐"), ("Discord.exe", "社交"),
-                ("PotPlayerMicro64.exe", "娱乐"), ("VLC.exe", "娱乐")
+                // Names match what the collector stores (process name without ".exe")
+                ("Code", "开发"), ("idea64", "开发"), ("devenv", "开发"), ("WindowsTerminal", "开发"),
+                ("Cursor", "开发"), ("git", "开发"), ("node", "开发"),
+                ("chrome", "工作"), ("msedge", "工作"), ("slack", "工作"), ("Teams", "工作"), ("ms-teams", "工作"), ("Zoom", "工作"),
+                ("Lark", "工作"), ("Feishu", "工作"), ("WeChat", "工作"), ("Weixin", "工作"), ("DingTalk", "工作"),
+                ("Spotify", "娱乐"), ("steam", "娱乐"), ("Discord", "社交"),
+                ("PotPlayerMini64", "娱乐"), ("vlc", "娱乐")
             ];
 
             let mut stmt = conn.prepare(

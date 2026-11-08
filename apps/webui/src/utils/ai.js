@@ -1,8 +1,8 @@
 ﻿/*
-[INPUT]  锛欼ntention, Stats, Config, DetailedActivityData
-[OUTPUT] 锛歋tructured Daily Summary (Content, Score, Keywords)
-[POS]    锛欰I Service Layer (Frontend)
-[DECISION]锛欵ncapsulate LLM interactions here. Supports fallback to basic stats if detailed data is missing. Uses prompt engineering to enforce specific persona.
+[INPUT]  ：Intention, Stats, Config, DetailedActivityData
+[OUTPUT] ：Structured Daily Summary (Content, Score, Keywords)
+[POS]    ：AI Service Layer (Frontend)
+[DECISION]：Encapsulate LLM interactions here. Supports fallback to basic stats if detailed data is missing. Uses prompt engineering to enforce specific persona.
 */
 import {
   getDailyReviewSystemPrompt,
@@ -194,7 +194,7 @@ export const AIService = {
               // Truncate title
               let title = d.title || d.url || "Unknown";
               if (title.length > 40) title = title.substring(0, 40) + "...";
-              return `    鈥?${typeTag}${title} (${dMin}m)`;
+              return `    • ${typeTag}${title} (${dMin}m)`;
             })
             .join("\n");
           dataContext += detailsText + "\n";
@@ -254,7 +254,11 @@ export const AIService = {
     let weightedSum = 0;
     let totalSec = 0;
     Object.entries(stats.categories || {}).forEach(([cat, sec]) => {
-      const weight = weights[cat] !== undefined ? weights[cat] : 0;
+      const rawWeight = Number(weights[cat]);
+      // Clamp AI-provided weights so the score always stays within 0~100
+      const weight = Number.isFinite(rawWeight)
+        ? Math.max(-1, Math.min(1, rawWeight))
+        : 0;
       weightedSum += sec * weight;
       totalSec += sec;
     });
@@ -262,7 +266,10 @@ export const AIService = {
     // Score Normalize: Map -1~1 range to 0~100.
     // Basic formula: ((avg_weight + 1) / 2) * 100
     const avgWeight = totalSec > 0 ? weightedSum / totalSec : 0;
-    const localScore = Math.round(((avgWeight + 1) / 2) * 100);
+    const localScore = Math.max(
+      0,
+      Math.min(100, Math.round(((avgWeight + 1) / 2) * 100)),
+    );
 
     // 2.3 Extract Local Keywords
     // Top 3 Apps + Top 1 Category
@@ -364,13 +371,18 @@ ${dataContext}
           typeof markdownContent === "object"
             ? markdownContent.content || JSON.stringify(markdownContent)
             : String(markdownContent || "");
+        if (!textContent.trim()) {
+          throw new Error(
+            lang === "zh" ? "AI 返回了空内容，请重试" : "AI returned empty content",
+          );
+        }
         result = {
           score: localScore,
           keywords: localKeywords,
           content: textContent,
         };
       } else {
-        // 鏍囧噯 JSON 妯″紡锛圙PT-4, Gemini 绛夛級
+        // 标准 JSON 模式（GPT-4, Gemini 等）
         result = await AIService.executeRequest(
           systemPrompt,
           userPrompt,
@@ -386,72 +398,11 @@ ${dataContext}
         keywords: localKeywords, // Always enforce local keywords
       };
     } catch (e) {
-      console.error(
-        "[AI Service] Generation Failed, using Safe Mode Fallback",
-        e,
-      );
-
-      // [Reliability] 2. Safe Mode Fallback (Local Generation)
-      // If AI fails, we generate a template-based summary so user tokens aren't wasted and flow isn't broken.
-
-      const templates = [
-        {
-          title: "Warm Check-in",
-          intro:
-            "AI is temporarily unavailable, but your effort and focus were still captured.",
-          suggestion:
-            "Pick one tiny improvement for tomorrow and keep momentum steady.",
-        },
-        {
-          title: "Reliable Snapshot",
-          intro:
-            "The cloud response failed for now, so here is a local summary to keep your review flow unblocked.",
-          suggestion:
-            "You are doing better than you think. Keep one concrete next action simple and realistic.",
-        },
-        {
-          title: "Quick Reflection",
-          intro:
-            "No AI response this time, but your data is safe and useful for reflection right now.",
-          suggestion:
-            "Review your top activity, keep what worked, and gently refine one thing tomorrow.",
-        },
-      ];
-
-      const tpl = templates[Math.floor(Math.random() * templates.length)];
-      const focusLevel =
-        localScore >= 80
-          ? "Excellent Focus"
-          : localScore >= 60
-            ? "Steady Progress"
-            : "Needs Gentle Reset";
-
-      const safeContent = `
-### ${tpl.title}
-> _${tpl.intro}_
-
-#### Core Metrics
-- **Focus Score**: **${localScore}** (${focusLevel})
-- **Keywords**: **${localKeywords || "N/A"}**
-
-#### What Went Well
-- You still showed up and kept tracking.
-- Main activity areas: ${dataContext
-        .split("\n")
-        .slice(0, 3)
-        .map((l) => l.replace("- ", ""))
-        .join(", ")} ...
-
-#### Gentle Next Step
-${tpl.suggestion}
-
-> _This fallback summary was generated locally while AI service was unavailable._
-`;
-      return {
-        score: localScore,
-        keywords: localKeywords,
-        content: safeContent.trim(),
-      };
+      // Do not save a canned template as if it were a real review: surface the
+      // error so the modal shows the error state (with Retry) and keeps the
+      // previous summary intact.
+      console.error("[AI Service] Generation failed", e);
+      throw e;
     }
   },
 
@@ -589,8 +540,8 @@ ${tpl.suggestion}
               parts: [{ text: userPrompt }], // Gemini doesn't strictly separate system prompt in contents list like OpenAI, but supports system_instruction
             },
           ],
-          // Enable Google Search Grounding
-          tools: [{ google_search_retrieval: {} }],
+          // Gemini 2.x uses `google_search`; it cannot be combined with JSON mode
+          ...(jsonMode ? {} : { tools: [{ google_search: {} }] }),
           system_instruction: {
             parts: [{ text: systemPrompt }],
           },

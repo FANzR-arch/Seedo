@@ -47,28 +47,60 @@ const getHourTotal = (bucket) => {
   }, 0);
 };
 
-const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
+// Level 0..3 → background colour; text colour picked per level so numbers
+// stay readable on both light and dark themes.
+const getLevel = (seconds, max) => {
+  if (!seconds || !max) return 0;
+  const ratio = seconds / max;
+  if (ratio < 0.2) return 1;
+  if (ratio < 0.5) return 2;
+  return 3;
+};
+const levelTextColor = (level) =>
+  level >= 2 ? "var(--text-on-accent)" : "var(--text-main)";
+
+// Parse "YYYY-MM-DD" as a *local* date (new Date("YYYY-MM-DD") is UTC)
+const parseLocalDate = (str) => {
+  const [y, m, d] = String(str).split("-").map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+};
+
+const toLocalDateStr = (d) => {
+  const offset = d.getTimezoneOffset() * 60000;
+  return new Date(d.getTime() - offset).toISOString().split("T")[0];
+};
+
+const HeatmapSection = ({
+  heatmapMode,
+  statsDate,
+  t,
+  lang,
+  UIcolor,
+  refreshToken,
+}) => {
   const [heatmapData, setHeatmapData] = useState({});
   const [dayData, setDayData] = useState([]);
   const [weekData, setWeekData] = useState([]);
   const [maxVal, setMaxVal] = useState(0);
 
-  // --- Helpers ---
-  const getColorLevel = (seconds) => {
-    if (!seconds || maxVal === 0) return UIcolor.基础色.纸张底3;
-    const ratio = seconds / maxVal;
-    if (ratio < 0.2) return UIcolor.基础色.绿.弱化;
-    if (ratio < 0.5) return UIcolor.基础色.绿.高亮;
-    return UIcolor.基础色.绿.主;
-  };
+  const LEVEL_BG = [
+    UIcolor.基础色.纸张底3,
+    UIcolor.基础色.绿.弱化,
+    UIcolor.基础色.绿.高亮,
+    UIcolor.基础色.绿.主,
+  ];
 
-  const toLocalDateStr = (d) => {
-    const offset = d.getTimezoneOffset() * 60000;
-    return new Date(d.getTime() - offset).toISOString().split("T")[0];
-  };
+  // --- Helpers ---
+  const getColorLevel = (seconds, max = maxVal) =>
+    LEVEL_BG[getLevel(seconds, max)];
+
+  const statsDateKey = statsDate ? toLocalDateStr(statsDate) : "";
 
   // --- Data Fetching ---
+  // `refreshToken` changes when App's polled stats change, so today's cells
+  // stay live like the rest of the page. Each effect drops stale responses.
   useEffect(() => {
+    let cancelled = false;
     const fetchHeatmap = async () => {
       const { tauriAPI } = await import("../../tauriAPI");
       const yearToFetch = statsDate
@@ -76,6 +108,7 @@ const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
         : new Date().getFullYear();
       try {
         const data = await tauriAPI.getHeatmapData(yearToFetch);
+        if (cancelled) return;
         setHeatmapData(data || {});
         const vals = Object.values(data || {});
         setMaxVal(vals.length ? Math.max(...vals) : 0);
@@ -84,9 +117,13 @@ const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
       }
     };
     fetchHeatmap();
-  }, [statsDate ? statsDate.getFullYear() : null]);
+    return () => {
+      cancelled = true;
+    };
+  }, [statsDate ? statsDate.getFullYear() : null, refreshToken]);
 
   useEffect(() => {
+    let cancelled = false;
     if (heatmapMode === "day") {
       const fetchDay = async () => {
         const { tauriAPI } = await import("../../tauriAPI");
@@ -103,13 +140,17 @@ const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
             }
           });
         }
-        setDayData(hours);
+        if (!cancelled) setDayData(hours);
       };
       fetchDay();
     }
-  }, [heatmapMode, statsDate]);
+    return () => {
+      cancelled = true;
+    };
+  }, [heatmapMode, statsDateKey, refreshToken]);
 
   useEffect(() => {
+    let cancelled = false;
     if (heatmapMode === "week") {
       const fetchWeek = async () => {
         const { tauriAPI } = await import("../../tauriAPI");
@@ -141,22 +182,18 @@ const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
             return { date: dateStr, periods };
           }),
         );
-        setWeekData(results);
+        if (!cancelled) setWeekData(results);
       };
       fetchWeek();
     }
-  }, [heatmapMode, statsDate]);
+    return () => {
+      cancelled = true;
+    };
+  }, [heatmapMode, statsDateKey, refreshToken]);
 
   // --- Renderers ---
   const renderDayHeatmap = () => {
     const localMax = Math.max(...dayData, 1);
-    const getDayColor = (seconds) => {
-      if (!seconds) return UIcolor.基础色.纸张底3;
-      const ratio = seconds / localMax;
-      if (ratio < 0.2) return UIcolor.基础色.绿.弱化;
-      if (ratio < 0.5) return UIcolor.基础色.绿.高亮;
-      return UIcolor.基础色.绿.主;
-    };
 
     return (
       <div
@@ -178,25 +215,28 @@ const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
             height: "160px",
           }}
         >
-          {dayData.map((val, h) => (
-            <div
-              key={h}
-              title={`${h}:00 : ${(val / 60).toFixed(0)}m`}
-              style={{
-                background: val > 0 ? getDayColor(val) : "var(--bg-tertiary)",
-                border: "1px solid var(--border-color)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: "0.9rem",
-                color: "var(--text-dim)",
-                fontWeight: 700,
-                cursor: "default",
-              }}
-            >
-              <span>{h}</span>
-            </div>
-          ))}
+          {dayData.map((val, h) => {
+            const level = getLevel(val, localMax);
+            return (
+              <div
+                key={h}
+                title={`${h}:00 : ${(val / 60).toFixed(0)}m`}
+                style={{
+                  background: val > 0 ? LEVEL_BG[level] : "var(--bg-tertiary)",
+                  border: "1px solid var(--border-color)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  fontSize: "0.9rem",
+                  color: val > 0 ? levelTextColor(level) : "var(--text-dim)",
+                  fontWeight: 700,
+                  cursor: "default",
+                }}
+              >
+                <span>{h}</span>
+              </div>
+            );
+          })}
         </div>
         <div
           style={{
@@ -215,8 +255,10 @@ const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
   const renderWeekHeatmap = () => {
     if (!weekData.length) return null;
     const periodsLabels = ["0-8h", "8-16h", "16-24h"];
+    // Scale against this week's 8h periods, not the year's best *day*
+    const weekMax = Math.max(1, ...weekData.flatMap((d) => d.periods));
     const dayLabels = weekData.map((d) => {
-      const dObj = new Date(d.date);
+      const dObj = parseLocalDate(d.date);
       return dObj.toLocaleDateString(lang === "zh" ? "zh-CN" : "en-US", {
         weekday: "short",
       });
@@ -277,7 +319,7 @@ const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
                   key={`${periodIdx}-${dIdx}`}
                   title={`${day.date} (${periodsLabels[periodIdx]}): ${(val / 60).toFixed(0)}m`}
                   style={{
-                    background: getColorLevel(val),
+                    background: getColorLevel(val, weekMax),
                     border: `1px solid var(--border-color)`,
                     gridRow: periodIdx + 1,
                     gridColumn: dIdx + 1,
@@ -310,7 +352,17 @@ const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
     const year = statsDate ? statsDate.getFullYear() : now.getFullYear();
     const month = statsDate ? statsDate.getMonth() : now.getMonth();
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const firstDay = new Date(year, month, 1).getDay();
+    // Monday-first, matching the week view and backend week boundaries
+    const firstDay = (new Date(year, month, 1).getDay() + 6) % 7;
+    const weekdayHeaders = [
+      t.mon || "Mon",
+      t.tue || "Tue",
+      t.wed || "Wed",
+      t.thu || "Thu",
+      t.fri || "Fri",
+      t.sat || "Sat",
+      t.sun || "Sun",
+    ];
 
     const grid = [];
     for (let i = 0; i < firstDay; i++) grid.push(null);
@@ -336,7 +388,7 @@ const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
             height: "100%",
           }}
         >
-          {["S", "Mon", "T", "W", "T", "F", "S"].map((d, i) => (
+          {weekdayHeaders.map((d, i) => (
             <div
               key={i}
               style={{
@@ -354,19 +406,19 @@ const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
             if (!date) return <div key={idx} />;
             const k = toLocalDateStr(date);
             const val = heatmapData[k] || 0;
+            const level = getLevel(val, maxVal);
             return (
               <div
                 key={k}
                 title={`${k}: ${(val / 60).toFixed(0)} m`}
                 style={{
-                  background:
-                    val > 0 ? getColorLevel(val) : "var(--bg-tertiary)",
+                  background: val > 0 ? LEVEL_BG[level] : "var(--bg-tertiary)",
                   border: "1px solid var(--border-color)",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   fontSize: "0.9rem",
-                  color: val > 3600 ? UIcolor.基础色.纯白 : UIcolor.基础色.纯黑,
+                  color: val > 0 ? levelTextColor(level) : "var(--text-main)",
                   fontWeight: 700,
                 }}
               >
@@ -509,7 +561,7 @@ const HeatmapSection = ({ heatmapMode, statsDate, t, lang, UIcolor }) => {
                         background:
                           val > 0 ? getColorLevel(val) : "var(--bg-tertiary)",
                         borderRadius: "1px",
-                        border: val > 0 ? "1px solid rgba(0,0,0,0.1)" : "none",
+                        border: val > 0 ? "1px solid var(--border-soft)" : "none",
                         width: "100%",
                         height: "100%",
                       }}

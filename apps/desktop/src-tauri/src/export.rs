@@ -29,7 +29,13 @@ pub struct ExportEvent {
     pub id: i64,
     pub start_ts: i64,
     pub end_ts: i64,
+    /// Raw length of the stored record.
     pub duration_sec: i64,
+    /// Part of the record inside the exported range.
+    pub clipped_start_ts: i64,
+    pub clipped_end_ts: i64,
+    /// Seconds counted in the summary after overlap resolution (matches stats).
+    pub effective_sec: i64,
     pub source: String,
     pub app_or_domain: String,
     pub title: Option<String>,
@@ -97,57 +103,55 @@ pub fn export_standard_package(
         .filter_map(|row| row.ok())
         .collect();
 
-    let mut event_stmt = conn
-        .prepare(
-            "SELECT e.id, e.start_ts, e.end_ts, e.source, e.app_or_domain, e.title, e.url,
-                    COALESCE(e.page_type, 'unknown') AS page_type,
-                    CASE
-                        WHEN e.source = 'offline' THEN 'Offline'
-                        ELSE COALESCE(r.category_id, 'Unclassified')
-                    END AS category_id
-             FROM events e
-             LEFT JOIN category_rules r ON e.app_or_domain = r.app_or_domain
-             WHERE e.start_ts >= ?1 AND e.start_ts < ?2
-             ORDER BY e.start_ts ASC",
-        )
+    drop(category_stmt);
+    drop(conn);
+
+    // Events that overlap the range (cross-midnight rows included), classified
+    // and overlap-resolved exactly like the overview. Summary totals use the
+    // effective seconds so they match the stats page; `duration_sec` stays the
+    // raw event length for tools that want the original record.
+    let detailed = db
+        .detailed_events_in_range(start_ts, end_ts)
         .map_err(|e| e.to_string())?;
 
-    let events: Vec<ExportEvent> = event_stmt
-        .query_map([start_ts, end_ts], |row| {
-            let title: String = row.get(5)?;
-            let url: Option<String> = row.get(6)?;
-            let start: i64 = row.get(1)?;
-            let end: i64 = row.get(2)?;
-
-            Ok(ExportEvent {
-                id: row.get(0)?,
-                start_ts: start,
-                end_ts: end,
-                duration_sec: ((end - start) / 1000).max(0),
-                source: row.get(3)?,
-                app_or_domain: row.get(4)?,
-                title: if redact { None } else { Some(title) },
-                url: if redact { None } else { url },
-                page_type: row.get(7)?,
-                category_id: row.get(8)?,
-            })
+    let mut events: Vec<ExportEvent> = detailed
+        .into_iter()
+        .map(|item| {
+            let event = item.event;
+            ExportEvent {
+                id: event.id.unwrap_or_default(),
+                start_ts: event.start_ts,
+                end_ts: event.end_ts,
+                duration_sec: ((event.end_ts - event.start_ts) / 1000).max(0),
+                clipped_start_ts: item.clipped_start_ts,
+                clipped_end_ts: item.clipped_end_ts,
+                effective_sec: item.effective_sec,
+                source: event.source,
+                app_or_domain: event.app_or_domain,
+                title: if redact { None } else { Some(event.title) },
+                url: if redact { None } else { event.url },
+                page_type: event.page_type.unwrap_or_else(|| "unknown".to_string()),
+                category_id: item.category,
+            }
         })
-        .map_err(|e| e.to_string())?
-        .filter_map(|row| row.ok())
         .collect();
+    events.sort_by(|a, b| a.start_ts.cmp(&b.start_ts).then_with(|| a.id.cmp(&b.id)));
 
     let mut by_category_map: HashMap<String, i64> = HashMap::new();
     let mut by_app_map: HashMap<String, i64> = HashMap::new();
     let mut total_duration_sec = 0_i64;
 
     for event in &events {
-        total_duration_sec += event.duration_sec;
+        if event.effective_sec <= 0 {
+            continue;
+        }
+        total_duration_sec += event.effective_sec;
         *by_category_map
             .entry(event.category_id.clone())
-            .or_insert(0) += event.duration_sec;
+            .or_insert(0) += event.effective_sec;
         *by_app_map
             .entry(event.app_or_domain.clone())
-            .or_insert(0) += event.duration_sec;
+            .or_insert(0) += event.effective_sec;
     }
 
     let mut by_category: Vec<SummaryByCategory> = by_category_map
@@ -288,7 +292,7 @@ mod tests {
         .unwrap();
         drop(conn);
 
-        let json = export_standard_package(&manager, 0, 1_000, "today", true).unwrap();
+        let json = export_standard_package(&manager, 0, 20_000, "today", true).unwrap();
         let value: serde_json::Value = serde_json::from_str(&json).unwrap();
 
         assert!(value["events"][0]["title"].is_null());

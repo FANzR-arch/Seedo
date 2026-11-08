@@ -165,6 +165,7 @@ const Statistics = ({
             t={t}
             lang={lang}
             UIcolor={UIcolor}
+            refreshToken={safeStats.total}
           />
         </div>
       </div>

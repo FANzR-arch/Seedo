@@ -7,6 +7,7 @@
 import React from "react";
 import { Clock, Hourglass, Activity, LayoutGrid } from "lucide-react";
 import AppIcon from "../ui/AppIcon";
+import { focusSeconds } from "../../utils/metrics";
 
 const formatDurationTooltip = (minutes) => {
   if (!minutes) return "0m";
@@ -35,6 +36,13 @@ const StatsCards = ({
     return cat?.name || catId;
   };
 
+  // [FIX] 忽略离线活动（如休息），寻找第一个非 Offline 的活动作为最长专注。
+  // Computed once so the card and its context menu always target the same item.
+  const topApp =
+    sortedStats && sortedStats.length > 0
+      ? sortedStats.find((s) => s.category !== "Offline") || sortedStats[0]
+      : null;
+
   return (
     <div
       className="dashboard-layout"
@@ -47,7 +55,16 @@ const StatsCards = ({
       {/* 卡片 1: 专注时间 / 总活跃时间 切换 */}
       <div
         className="stat-card"
+        role="button"
+        tabIndex={0}
+        aria-pressed={showTotalTime}
         onClick={() => setShowTotalTime((prev) => !prev)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setShowTotalTime((prev) => !prev);
+          }
+        }}
         style={{
           position: "relative",
           overflow: "hidden",
@@ -82,8 +99,8 @@ const StatsCards = ({
             style={{
               width: "48px",
               height: "48px",
-              background: "#000000",
-              border: "2px solid #000000",
+              background: "var(--text-main)",
+              border: "2px solid var(--border-color)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -92,9 +109,9 @@ const StatsCards = ({
             }}
           >
             {showTotalTime ? (
-              <Hourglass size={24} color="#FFFFFF" />
+              <Hourglass size={24} color="var(--bg-primary)" />
             ) : (
-              <Clock size={24} color="#FFFFFF" />
+              <Clock size={24} color="var(--bg-primary)" />
             )}
           </div>
 
@@ -127,7 +144,7 @@ const StatsCards = ({
               {(() => {
                 const val = showTotalTime
                   ? stats.total_run_time || stats.total
-                  : stats.total || 0;
+                  : focusSeconds(stats);
                 return (
                   <>
                     {Math.floor(val / 3600)}
@@ -151,8 +168,8 @@ const StatsCards = ({
           >
             {(() => {
               const totalRun = stats.total_run_time || stats.total || 1;
-              const focus = stats.total || 0;
-              const percentage = Math.round((focus / totalRun) * 100);
+              const focus = focusSeconds(stats);
+              const percentage = Math.min(100, Math.round((focus / totalRun) * 100));
               return (
                 <div
                   className="trend-badge"
@@ -241,14 +258,14 @@ const StatsCards = ({
               style={{
                 width: "48px",
                 height: "48px",
-                background: "#000000",
-                border: "2px solid #000000",
+                background: "var(--text-main)",
+                border: "2px solid var(--border-color)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
-              <LayoutGrid size={24} color="#FFFFFF" />
+              <LayoutGrid size={24} color="var(--bg-primary)" />
             </div>
             <div style={{ display: "flex", flexDirection: "column" }}>
               <div
@@ -330,20 +347,21 @@ const StatsCards = ({
           height: "120px",
           display: "flex",
           alignItems: "center",
-          cursor: "context-menu",
+          cursor:
+            topApp && topApp.category !== "Offline"
+              ? "context-menu"
+              : "default",
         }}
         onContextMenu={(e) => {
-          if (sortedStats && sortedStats.length > 0) {
-            handleContextMenu(e, sortedStats[0].process_name);
+          if (topApp) {
+            handleContextMenu(e, topApp.process_name, topApp);
+          } else {
+            e.preventDefault();
           }
         }}
       >
-        {sortedStats && sortedStats.length > 0 ? (
+        {topApp ? (
           (() => {
-            // [FIX] 忽略离线活动（如休息），寻找第一个非 Offline 的活动作为最长专注
-            const topApp =
-              sortedStats.find((s) => s.category !== "Offline") ||
-              sortedStats[0];
             const percentage =
               stats.total > 0
                 ? Math.round((topApp.total_duration / stats.total) * 100)

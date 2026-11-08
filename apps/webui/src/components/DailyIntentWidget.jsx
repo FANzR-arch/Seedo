@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { tauriAPI } from "../tauriAPI";
 import { ArrowUpRight } from "lucide-react";
 import AISummaryModal from "./AISummaryModal";
 import { UIcolor } from "../UIcolor";
+import { toast } from "../utils/toast";
 
 // Helper to generate summary ID key
 const getSummaryKey = (dateObj, range) => {
@@ -32,6 +33,30 @@ const getSummaryKey = (dateObj, range) => {
   if (range === "year") return `${year}_year`;
 
   return `${year}-${month}-${day}`;
+};
+
+// Local drafts survive a failed write and page changes until the DB confirms.
+const DRAFT_PREFIX = "seedo_intent_draft:";
+const readDraft = (key) => {
+  try {
+    return localStorage.getItem(DRAFT_PREFIX + key);
+  } catch {
+    return null;
+  }
+};
+const writeDraft = (key, value) => {
+  try {
+    localStorage.setItem(DRAFT_PREFIX + key, value);
+  } catch {
+    /* storage full / unavailable — nothing more we can do */
+  }
+};
+const clearDraft = (key) => {
+  try {
+    localStorage.removeItem(DRAFT_PREFIX + key);
+  } catch {
+    /* ignore */
+  }
 };
 
 // Neubrutalist Daily Intent Widget (Refactored for i18n & Theme)
@@ -82,28 +107,110 @@ export default function DailyIntentWidget({
   };
   const labels = getLabels();
 
-  useEffect(() => {
-    if (summaryKey) {
-      tauriAPI.getDailyPlan(summaryKey).then((plan) => {
-        setContent(plan ? plan.content : "");
-      });
-    }
-  }, [summaryKey]);
+  // Pending (unsaved) edit, always tagged with the key it was typed under,
+  // so switching dates never writes one period's text into another.
+  const pendingRef = useRef(null); // { key, value } | null
+  const savingCountRef = useRef(0);
+  const [saveError, setSaveError] = useState(false);
+  const mountedRef = useRef(true);
+  const errorShownRef = useRef(false);
+  const textRef = useRef(text);
+  textRef.current = text;
 
-  const handleSave = async (newContent) => {
-    setIsSaving(true);
-    await tauriAPI.saveDailyPlan(summaryKey, newContent);
-    setIsSaving(false);
+  const flush = useCallback(async () => {
+    const pending = pendingRef.current;
+    if (!pending || !pending.key) return true;
+    // Keep a local draft until the database confirms the write, so a failed
+    // save (or leaving the page mid-save) never silently drops the text.
+    writeDraft(pending.key, pending.value);
+    savingCountRef.current += 1;
+    if (mountedRef.current) setIsSaving(true);
+    let ok = false;
+    try {
+      ok = await tauriAPI.saveDailyPlan(pending.key, pending.value);
+    } catch {
+      ok = false;
+    } finally {
+      savingCountRef.current -= 1;
+      if (mountedRef.current && savingCountRef.current === 0) setIsSaving(false);
+    }
+    if (ok) {
+      // Only clear what we actually saved; newer keystrokes stay pending.
+      if (pendingRef.current === pending) pendingRef.current = null;
+      if (readDraft(pending.key) === pending.value) clearDraft(pending.key);
+      errorShownRef.current = false;
+      if (mountedRef.current) setSaveError(false);
+    } else {
+      if (!errorShownRef.current) {
+        errorShownRef.current = true;
+        toast.error(
+          textRef.current.intentSaveFailed || "保存失败，内容已暂存在本机，稍后会自动重试",
+        );
+      }
+      if (mountedRef.current) setSaveError(true);
+    }
+    return ok;
+  }, []);
+
+  // Load the plan for the current key; ignore stale responses and never
+  // overwrite text the user already started typing. An unsaved local draft
+  // (from a failed save) wins over the stored value and is retried.
+  useEffect(() => {
+    if (!summaryKey) return undefined;
+    flush(); // persist edits that belong to the previous key
+    let cancelled = false;
+    setContent("");
+    setSaveError(false);
+    const draft = readDraft(summaryKey);
+    tauriAPI.getDailyPlan(summaryKey).then((plan) => {
+      if (cancelled) return;
+      if (pendingRef.current?.key === summaryKey) return;
+      const stored = plan ? plan.content || "" : "";
+      if (draft !== null && draft !== stored) {
+        pendingRef.current = { key: summaryKey, value: draft };
+        setContent(draft);
+        flush();
+      } else {
+        if (draft !== null) clearDraft(summaryKey);
+        setContent(stored);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [summaryKey, flush]);
+
+  // Debounced autosave — only after a real edit
+  useEffect(() => {
+    if (!pendingRef.current) return undefined;
+    const timer = setTimeout(flush, 1000);
+    return () => clearTimeout(timer);
+  }, [content, flush]);
+
+  // After a failed save, keep retrying quietly in the background.
+  useEffect(() => {
+    if (!saveError) return undefined;
+    const timer = setInterval(() => {
+      if (savingCountRef.current === 0) flush();
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [saveError, flush]);
+
+  // Save on unmount (the local draft covers a failure after unmount)
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      flush();
+    };
+  }, [flush]);
+
+  const handleChange = (value) => {
+    pendingRef.current = { key: summaryKey, value };
+    setContent(value);
   };
 
-  const handleBlur = () => handleSave(content);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (summaryKey) handleSave(content);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [content, summaryKey]);
+  const handleBlur = () => flush();
 
   // --- Styles ---
   const styles = {
@@ -165,7 +272,7 @@ export default function DailyIntentWidget({
       transition: "background-color 0.1s ease",
     },
     textareaFocus: {
-      backgroundColor: "var(--bg-highlight)",
+      backgroundColor: "var(--hover-bg)",
     },
     textareaPlaceholder: {
       color: "var(--text-dim)",
@@ -258,6 +365,25 @@ export default function DailyIntentWidget({
             <span style={styles.dot}></span>
             {labels.title}
           </span>
+          {!isSaving && saveError && (
+            <button
+              type="button"
+              onClick={() => flush()}
+              title={text.intentSaveFailed || "保存失败，内容已暂存在本机"}
+              style={{
+                fontSize: "10px",
+                fontWeight: 800,
+                fontFamily: "inherit",
+                color: "var(--red-main)",
+                background: "transparent",
+                border: "2px solid var(--red-main)",
+                padding: "1px 6px",
+                cursor: "pointer",
+              }}
+            >
+              {text.notSavedRetry || "未保存 · 重试"}
+            </button>
+          )}
           {isSaving && (
             <span
               className="animate-pulse"
@@ -268,14 +394,15 @@ export default function DailyIntentWidget({
                 color: "var(--text-dim)",
               }}
             >
-              SAVING...
+              {text.saving || "保存中..."}
             </span>
           )}
         </div>
 
         <textarea
           value={content}
-          onChange={(e) => setContent(e.target.value)}
+          onChange={(e) => handleChange(e.target.value)}
+          aria-label={labels.title}
           onBlur={() => {
             handleBlur();
             setIsTextareaFocused(false);
@@ -294,6 +421,7 @@ export default function DailyIntentWidget({
 
       {/* AI Review Button Card */}
       <button
+        type="button"
         onClick={() => setIsModalOpen(true)}
         onMouseEnter={() => setBtnHover(true)}
         onMouseLeave={() => {
@@ -342,7 +470,7 @@ export default function DailyIntentWidget({
 
         <div style={styles.btnText}>
           <span style={styles.btnTitle}>{labels.btn}</span>
-          <span style={styles.btnSub}>CLICK TO VIEW</span>
+          <span style={styles.btnSub}>{text.clickToView || "点击查看"}</span>
         </div>
 
         <div style={styles.arrow}>

@@ -38,8 +38,12 @@ const CategoryPieChart = ({
     return cat?.name || catId;
   };
 
+  // Content-based key: polled stats arrive as a new object every 10s; keep
+  // pieData referentially stable (no re-animation) unless numbers change.
+  const catsKey = JSON.stringify(stats?.categories || {});
+
   const pieData = React.useMemo(() => {
-    const catDurations = stats.categories || {};
+    const catDurations = JSON.parse(catsKey);
     return Object.entries(catDurations)
       .filter(([, value]) => value > 0)
       .map(([id, value]) => {
@@ -52,7 +56,7 @@ const CategoryPieChart = ({
         return { name, value, color, id };
       })
       .sort((a, b) => b.value - a.value);
-  }, [stats.categories, categories, t]);
+  }, [catsKey, categories, t]);
 
   const renderActiveShape = (props) => {
     const { cx, cy, innerRadius, outerRadius, startAngle, endAngle, fill } =
@@ -81,7 +85,9 @@ const CategoryPieChart = ({
         style={{
           background: "var(--bg-secondary)",
           borderRadius: "0px",
-          border: `2px solid ${UIcolor.基础色.纯黑}`,
+          border: "2px solid var(--border-color)",
+          boxShadow: "4px 4px 0 0 var(--shadow-color)",
+          color: "var(--text-main)",
           padding: "8px 12px",
           fontWeight: 800,
           fontSize: "0.85rem",
@@ -119,7 +125,7 @@ const CategoryPieChart = ({
             animationEasing={CHART_ANIMATION_EASING}
           >
             {pieData.map((entry, index) => (
-              <Cell key={`cell-${index}`} fill={entry.color} />
+              <Cell key={`cell-${entry.id ?? index}`} fill={entry.color} />
             ))}
           </Pie>
           <RechartsTooltip content={<CustomTooltip />} />
@@ -130,7 +136,7 @@ const CategoryPieChart = ({
                 activeIndex !== -1 ? pieData[activeIndex] : null;
               const totalSeconds = activeData
                 ? activeData.value
-                : Object.values(stats.categories || {}).reduce(
+                : Object.values(stats?.categories || {}).reduce(
                     (a, b) => a + b,
                     0,
                   );

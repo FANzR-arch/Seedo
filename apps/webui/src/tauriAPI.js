@@ -104,14 +104,16 @@ export const tauriAPI = {
 
   saveSettings: async (key, value) => {
     try {
-      const result = await invoke("save_settings", {
+      // Rust returns Result<(), String>; `()` arrives as null, so report
+      // success explicitly instead of passing the raw value through.
+      await invoke("save_settings", {
         key,
         value: typeof value === "string" ? value : JSON.stringify(value),
       });
-      return result;
+      return true;
     } catch (e) {
       console.error("[tauriAPI] saveSettings error:", e);
-      return null;
+      return false;
     }
   },
 
@@ -201,11 +203,13 @@ export const tauriAPI = {
   // v4.4 Smart Review
   saveDailyPlan: async (date, content) => {
     try {
-      const result = await invoke("save_daily_plan", { date, content });
-      return result;
+      // Rust returns Result<(), String>: `()` arrives as null, so report
+      // success explicitly — callers must be able to tell failure apart.
+      await invoke("save_daily_plan", { date, content });
+      return true;
     } catch (err) {
       console.error("[Tauri] save_daily_plan error:", err);
-      return null;
+      return false;
     }
   },
 
@@ -366,6 +370,16 @@ export const tauriAPI = {
     }
   },
 
+  updateOfflineTag: async (id, label, emoji, color) => {
+    try {
+      await invoke("update_offline_tag", { id, label, emoji, color });
+      return true;
+    } catch (err) {
+      console.error("[Tauri] update_offline_tag error:", err);
+      return false;
+    }
+  },
+
   deleteOfflineTag: async (id) => {
     try {
       await invoke("delete_offline_tag", { id });
@@ -450,27 +464,28 @@ export const tauriAPI = {
 
   deleteOfflineActivity: async (id) => {
     try {
-      const result = await invoke("delete_offline_activity", {
+      await invoke("delete_offline_activity", {
         id: Number(id),
       });
-      return result;
+      return true;
     } catch (e) {
-      console.error(e);
-      return null;
+      console.error("[Tauri] delete_offline_activity error:", e);
+      return false;
     }
   },
 
   updateOfflineActivity: async (id, tagId, startTs, durationSecs) => {
     try {
-      const { invoke } = await import("@tauri-apps/api/core");
-      return await invoke("update_offline_activity", {
+      await invoke("update_offline_activity", {
         id: Number(id),
         tagId: String(tagId),
         startTs: Number(startTs),
         durationSecs: Number(durationSecs),
       });
+      return true;
     } catch (e) {
-      console.error(e);
+      console.error("[Tauri] update_offline_activity error:", e);
+      return false;
     }
   },
 
@@ -550,11 +565,12 @@ export const tauriAPI = {
 
   createBackup: async () => {
     try {
-      const result = await invoke("create_backup");
-      return result;
+      return await invoke("create_backup");
     } catch (err) {
       console.error("[Tauri] create_backup error:", err);
-      return null;
+      throw new Error(
+        typeof err === "string" ? err : err?.toString?.() || "Backup failed",
+      );
     }
   },
 

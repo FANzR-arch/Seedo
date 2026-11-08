@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, ChevronUp, Save, Sparkles } from "lucide-react";
+import { toast } from "../../utils/toast";
 
 const PROVIDERS = {
   doubao: {
@@ -52,6 +53,11 @@ const applyProviderDefaults = (rawConfig = {}) => {
     apiKey: (rawConfig.apiKey || "").trim(),
     baseURL: (rawConfig.baseURL || providerConf.baseURL || "").trim(),
     model: (rawConfig.model || providerConf.defaultModel || "").trim(),
+    // Per-provider credentials so switching providers never wipes a saved key
+    profiles:
+      rawConfig.profiles && typeof rawConfig.profiles === "object"
+        ? rawConfig.profiles
+        : {},
   };
 };
 
@@ -63,22 +69,14 @@ const AISettings = ({ t, tauriAPI }) => {
 
   useEffect(() => {
     const load = async () => {
+      // Backend storage is the single source of truth (the legacy
+      // localStorage copy is migrated and removed by Settings.jsx).
       const savedConfig = await tauriAPI.getSettings("ai_config");
       if (savedConfig) {
         try {
           setConfig(applyProviderDefaults(JSON.parse(savedConfig)));
-          return;
         } catch (error) {
           console.error("Failed to parse backend AI config:", error);
-        }
-      }
-
-      const local = localStorage.getItem("seedo_ai_config");
-      if (local) {
-        try {
-          setConfig(applyProviderDefaults(JSON.parse(local)));
-        } catch (error) {
-          console.error("Failed to parse local AI config:", error);
         }
       }
     };
@@ -107,16 +105,31 @@ const AISettings = ({ t, tauriAPI }) => {
     };
   }, [config.provider, t]);
 
-  const setStatus = (type, message) => setFeedback({ type, message });
+  const setStatus = (type, message) => {
+    setFeedback({ type, message });
+    if (type === "success") toast.success(message, { duration: 2200 });
+    else toast.error(message);
+  };
 
   const handleChange = (field, value) => {
     setConfig((prev) => {
       const next = { ...prev, [field]: value };
-      if (field === "provider") {
+      if (field === "provider" && value !== prev.provider) {
         const providerConf = PROVIDERS[value] || PROVIDERS.custom;
-        next.baseURL = providerConf.baseURL || "";
-        next.model = providerConf.defaultModel || "";
-        next.apiKey = "";
+        // Stash the current provider's values, restore the target provider's
+        const profiles = {
+          ...(prev.profiles || {}),
+          [prev.provider]: {
+            apiKey: prev.apiKey || "",
+            baseURL: prev.baseURL || "",
+            model: prev.model || "",
+          },
+        };
+        const saved = profiles[value] || {};
+        next.profiles = profiles;
+        next.apiKey = saved.apiKey || "";
+        next.baseURL = saved.baseURL || providerConf.baseURL || "";
+        next.model = saved.model || providerConf.defaultModel || "";
       }
       return next;
     });
@@ -146,6 +159,14 @@ const AISettings = ({ t, tauriAPI }) => {
       baseURL: (config.baseURL || providerConf.baseURL || "").trim(),
       model: (config.model || providerConf.defaultModel || "").trim(),
     });
+    normalizedConfig.profiles = {
+      ...(normalizedConfig.profiles || {}),
+      [normalizedConfig.provider]: {
+        apiKey: normalizedConfig.apiKey,
+        baseURL: normalizedConfig.baseURL,
+        model: normalizedConfig.model,
+      },
+    };
 
     const validationError = validateConfig(normalizedConfig);
     if (validationError) {
@@ -160,7 +181,7 @@ const AISettings = ({ t, tauriAPI }) => {
         JSON.stringify(normalizedConfig),
       );
 
-      if (result === null) {
+      if (result === false) {
         throw new Error(t?.saveFailed || "Failed to save AI settings.");
       }
 
@@ -207,6 +228,7 @@ const AISettings = ({ t, tauriAPI }) => {
               <select
                 value={config.provider}
                 onChange={(event) => handleChange("provider", event.target.value)}
+                aria-label={t?.aiProvider || t?.aiProviderLabel || "Provider"}
                 className="settings-input settings-control-fill"
               >
                 {Object.entries(PROVIDERS).map(([key, provider]) => (
@@ -234,6 +256,9 @@ const AISettings = ({ t, tauriAPI }) => {
                 value={config.apiKey}
                 onChange={(event) => handleChange("apiKey", event.target.value)}
                 placeholder="sk-..."
+                autoComplete="off"
+                spellCheck={false}
+                aria-label={t?.aiKeyCustom || "API Key"}
                 className="settings-input settings-control-fill settings-monospace"
               />
             </div>
@@ -255,6 +280,8 @@ const AISettings = ({ t, tauriAPI }) => {
           <button
             type="button"
             className="settings-inline-link"
+            aria-expanded={showAdvanced}
+            aria-controls="ai-advanced-settings"
             onClick={() => setShowAdvanced((current) => !current)}
           >
             {showAdvanced
@@ -264,8 +291,16 @@ const AISettings = ({ t, tauriAPI }) => {
           </button>
         </div>
 
-        <div className={`settings-collapsible ${showAdvanced ? "open" : ""}`}>
-          <div className="settings-collapsible-inner">
+        <div
+          id="ai-advanced-settings"
+          className={`settings-collapsible ${showAdvanced ? "open" : ""}`}
+        >
+          {/* `inert` keeps collapsed fields out of the Tab order */}
+          <div
+            className="settings-collapsible-inner"
+            inert={showAdvanced ? undefined : ""}
+            aria-hidden={!showAdvanced}
+          >
             <div className="settings-stack">
               <div className="settings-item">
                 <div className="settings-copy">
@@ -285,6 +320,7 @@ const AISettings = ({ t, tauriAPI }) => {
                       handleChange("baseURL", event.target.value)
                     }
                     placeholder="https://api.openai.com/v1"
+                    aria-label={t?.aiEndpointLabel || "API Endpoint"}
                     className="settings-input settings-control-fill settings-monospace"
                   />
                 </div>
@@ -306,6 +342,7 @@ const AISettings = ({ t, tauriAPI }) => {
                     value={config.model}
                     onChange={(event) => handleChange("model", event.target.value)}
                     placeholder={providerInfo.placeholder || "model-id"}
+                    aria-label={t?.aiModelCustom || "Model Name / ID"}
                     className="settings-input settings-control-fill settings-monospace"
                   />
                 </div>
@@ -331,7 +368,12 @@ const AISettings = ({ t, tauriAPI }) => {
       </section>
 
       {feedback ? (
-        <div className={`settings-status ${feedback.type}`}>{feedback.message}</div>
+        <div
+          className={`settings-status ${feedback.type}`}
+          role={feedback.type === "error" ? "alert" : "status"}
+        >
+          {feedback.message}
+        </div>
       ) : null}
     </div>
   );

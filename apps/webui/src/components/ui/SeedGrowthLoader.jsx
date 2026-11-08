@@ -1,15 +1,18 @@
 /*
-[INPUT]  ：text (加载文案)
+[INPUT]  ：text (加载文案), caption (副标题文案，可选)
 [OUTPUT] ：UI 组件 - 种子生长动画
 [POS]    ：AI 悬浮窗 / 仪表盘全局加载提示区
 [DECISION]：采用纯正的新粗野主义（Neubrutalism）美学：去除花盆，使用高纯度色块，辅以纯黑色的硬边复制阴影。动画保留弹簧般的回弹与顿挫感。
 */
 import React from "react";
 
-const SeedGrowthLoader = ({ text = "正在解析数据..." }) => {
+const SeedGrowthLoader = ({
+  text = "正在解析数据...",
+  caption = "连接 AI 大脑中...",
+}) => {
   return (
-    <div className="seed-growth-container">
-      <div className="svg-wrapper">
+    <div className="seed-growth-container" role="status" aria-live="polite">
+      <div className="svg-wrapper" aria-hidden="true">
         <svg viewBox="0 0 500 500" xmlns="http://www.w3.org/2000/svg">
           {/* 1. 种子 (seed) */}
           <g id="seed" className="seed-anim">
@@ -216,7 +219,7 @@ const SeedGrowthLoader = ({ text = "正在解析数据..." }) => {
 
       <div className="loading-text-stack">
         <h3 className="loading-title">{text}</h3>
-        <span className="loading-sub">连接 AI 大脑中...</span>
+        {caption && <span className="loading-sub">{caption}</span>}
       </div>
 
       <style>{`
@@ -352,7 +355,8 @@ const SeedGrowthLoader = ({ text = "正在解析数据..." }) => {
         }
         .seed-growth-container .loading-sub {
             font-size: 0.8rem;
-            color: var(--text-main, #000);
+            /* Dark text on the yellow chip in both themes */
+            color: var(--text-on-accent, #111);
             font-weight: 800;
             animation: seed-growth-pulse-text 1.5s steps(2, end) infinite;
             background: var(--yellow-main, #FFCC00);
@@ -369,6 +373,18 @@ const SeedGrowthLoader = ({ text = "正在解析数据..." }) => {
         @keyframes seed-growth-pulse-text {
             0%, 100% { transform: scale(1); }
             50% { transform: scale(1.05); }
+        }
+
+        /* Respect reduced-motion: show the grown plant as a static frame */
+        @media (prefers-reduced-motion: reduce) {
+            .seed-growth-container *,
+            .seed-growth-container .loading-text-stack {
+                animation: none !important;
+            }
+            .seed-growth-container .seed-anim,
+            .seed-growth-container .sparkles-anim { opacity: 0; }
+            .seed-growth-container .stem-anim { stroke-dashoffset: 0; }
+            .seed-growth-container .flower-anim { transform: scale(2); }
         }
             `}</style>
     </div>

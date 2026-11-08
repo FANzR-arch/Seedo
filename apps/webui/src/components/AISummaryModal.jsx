@@ -4,7 +4,12 @@
 [POS]    ：Sub-component of DailyIntentWidget
 [DECISION]：Using global theme variables and i18n keys to ensure consistency.
 */
-import React, { useState, useEffect, useSyncExternalStore } from "react";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -24,6 +29,30 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import SeedGrowthLoader from "./ui/SeedGrowthLoader";
 import { aiStore } from "../utils/aiStore";
+import {
+  MODAL_OVERLAY,
+  MODAL_CONTENT,
+  SPRING_STANDARD,
+  MOTION_DURATION_FAST,
+} from "../styles/motion";
+
+// Hard ceiling for a single generation so the UI can never spin forever
+const AI_TIMEOUT_MS = 120000;
+
+const withTimeout = (promise, ms, message) =>
+  new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms);
+    promise.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
 
 export default function AISummaryModal({
   isOpen,
@@ -40,6 +69,7 @@ export default function AISummaryModal({
   const [summary, setSummary] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [hoveredBtn, setHoveredBtn] = useState(null);
+  const overlayDownRef = useRef(false);
 
   // Fallback if t is missing for some reason
   const text = t || {};
@@ -49,6 +79,10 @@ export default function AISummaryModal({
     aiStore.getSnapshot,
   );
   const globalStatus = globalTasks[date];
+  const dateRef = useRef(date);
+  dateRef.current = date;
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (globalStatus === "loading") {
@@ -58,6 +92,9 @@ export default function AISummaryModal({
     } else if (globalStatus?.startsWith("error:")) {
       setStatus("error");
       setErrorMsg(globalStatus.substring(6));
+    } else if (!globalStatus && status === "loading") {
+      // Request was cancelled: fall back to whatever is stored
+      checkExistingSummary();
     }
   }, [globalStatus]);
 
@@ -67,25 +104,55 @@ export default function AISummaryModal({
     }
   }, [isOpen, date]);
 
+  // Esc closes the modal
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") onCloseRef.current?.();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
+
   const checkExistingSummary = async () => {
+    const requestDate = date;
     try {
-      const existing = await tauriAPI.getDailySummary(date);
+      const existing = await tauriAPI.getDailySummary(requestDate);
+      // Ignore late responses for a date that is no longer shown
+      if (dateRef.current !== requestDate) return;
+      const storeStatus = aiStore.getSnapshot()[requestDate];
+      if (storeStatus === "loading") {
+        // A generation is still running in the background: keep showing it
+        if (existing) setSummary(existing);
+        setStatus("loading");
+        return;
+      }
+      if (storeStatus?.startsWith("error:")) {
+        if (existing) setSummary(existing);
+        setStatus("error");
+        setErrorMsg(storeStatus.substring(6));
+        return;
+      }
       if (existing) {
         setSummary(existing);
         setStatus("success");
       } else {
-        if (aiStore.getSnapshot()[date] !== "loading") {
-          setStatus("idle");
-          setSummary(null);
-        }
+        setStatus("idle");
+        setSummary(null);
       }
     } catch (e) {
       console.error(e);
     }
   };
 
+  const handleCancelGeneration = () => {
+    aiStore.cancel(date);
+  };
+
   const handleGenerate = async () => {
-    aiStore.setLoading(date);
+    // In-flight guard: never start a second concurrent request for the same date
+    if (aiStore.isLoading(date)) return;
+    const token = aiStore.setLoading(date);
     try {
       // [MODIFIED] Fetch AI config via tauriAPI for persistence
       let configStr = await tauriAPI.getSettings("ai_config");
@@ -117,15 +184,22 @@ export default function AISummaryModal({
       }
 
       // Call AI Service to generate summary (v4.5 dual-brain)
-      const parsedData = await AIService.generateSummary(
-        intention,
-        stats,
-        config,
-        lang,
-        aiData,
-        timeRange,
-        anchorDate || date,
+      const parsedData = await withTimeout(
+        AIService.generateSummary(
+          intention,
+          stats,
+          config,
+          lang,
+          aiData,
+          timeRange,
+          anchorDate || date,
+        ),
+        AI_TIMEOUT_MS,
+        text.aiTimeout || "AI 响应超时，请检查网络或稍后重试",
       );
+
+      // Cancelled (or superseded) while waiting: don't save the late result
+      if (!aiStore.isCurrent(date, token)) return;
 
       // Save structured data (score/keywords are now authoritative from AIService)
       const savedSummary = await tauriAPI.saveDailySummary(
@@ -140,8 +214,9 @@ export default function AISummaryModal({
         );
       }
 
+      if (!aiStore.isCurrent(date, token)) return;
       if (onSummarySaved) onSummarySaved();
-      aiStore.setSuccess(date);
+      aiStore.setSuccess(date, token);
     } catch (err) {
       console.error(err);
       aiStore.setError(
@@ -149,6 +224,7 @@ export default function AISummaryModal({
         err.message ||
           text.networkError ||
           "Generation failed, check network/config",
+        token,
       );
     }
   };
@@ -206,7 +282,8 @@ export default function AISummaryModal({
       boxShadow:
         hoveredBtn === "close" ? "none" : "4px 4px 0px 0px var(--border-color)",
       transform: hoveredBtn === "close" ? "translate(2px, 2px)" : "none",
-      transition: "all 0.1s ease",
+      transition:
+        "transform 0.1s ease-out, box-shadow 0.1s ease-out, background-color 0.1s ease-out, color 0.1s ease-out",
       cursor: "pointer",
       display: "flex",
       alignItems: "center",
@@ -257,7 +334,8 @@ export default function AISummaryModal({
       justifyContent: "center",
       gap: "12px",
       margin: "0 auto",
-      transition: "all 0.1s ease",
+      transition:
+        "transform 0.1s ease-out, box-shadow 0.1s ease-out, background-color 0.1s ease-out, color 0.1s ease-out",
       cursor: "pointer",
       color: "var(--color-black)",
     },
@@ -311,7 +389,8 @@ export default function AISummaryModal({
       fontWeight: 900,
       cursor: "pointer",
       textTransform: "uppercase",
-      transition: "all 0.1s",
+      transition:
+        "transform 0.1s ease-out, box-shadow 0.1s ease-out, background-color 0.1s ease-out",
     },
     tryAgainBtn: {
       padding: "8px 24px",
@@ -327,7 +406,8 @@ export default function AISummaryModal({
       fontWeight: 900,
       cursor: "pointer",
       textTransform: "uppercase",
-      transition: "all 0.1s",
+      transition:
+        "transform 0.1s ease-out, box-shadow 0.1s ease-out, background-color 0.1s ease-out",
     },
     // State: Success
     scoreCard: {
@@ -371,8 +451,8 @@ export default function AISummaryModal({
       top: "-16px",
       left: "24px",
       padding: "4px 16px",
-      backgroundColor: "var(--color-black)",
-      color: "var(--color-white)", // Inverted for label
+      backgroundColor: "var(--text-main)",
+      color: "var(--bg-primary)", // Inverted for label (works in both themes)
       border: "2px solid var(--border-color)",
       fontSize: "10px",
       fontWeight: 900,
@@ -395,7 +475,8 @@ export default function AISummaryModal({
       alignItems: "center",
       gap: "8px",
       cursor: "pointer",
-      transition: "all 0.1s",
+      transition:
+        "transform 0.1s ease-out, box-shadow 0.1s ease-out, background-color 0.1s ease-out",
       color: "var(--text-main)",
     },
     // Shared Text Styles
@@ -420,15 +501,35 @@ export default function AISummaryModal({
   return createPortal(
     <AnimatePresence>
       {isOpen && (
-        <div style={styles.overlay} onClick={onClose}>
+        <motion.div
+          key="ai-modal-overlay"
+          variants={MODAL_OVERLAY}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          transition={{ duration: MOTION_DURATION_FAST }}
+          style={styles.overlay}
+          onMouseDown={(e) => {
+            overlayDownRef.current = e.target === e.currentTarget;
+          }}
+          onClick={(e) => {
+            if (overlayDownRef.current && e.target === e.currentTarget) {
+              onClose();
+            }
+            overlayDownRef.current = false;
+          }}
+        >
           <motion.div
             key="modal-card"
-            initial={{ scale: 0.9, opacity: 0, y: 20 }}
-            animate={{ scale: 1, opacity: 1, y: 0 }}
-            exit={{ scale: 0.9, opacity: 0, y: 20 }}
-            transition={{ type: "spring", stiffness: 300, damping: 30 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={text.aiSummaryTitle || "AI Daily Review"}
+            variants={MODAL_CONTENT}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+            transition={SPRING_STANDARD}
             style={styles.card}
-            onClick={(e) => e.stopPropagation()}
           >
             {/* Header Bar */}
             <div style={styles.header}>
@@ -448,10 +549,15 @@ export default function AISummaryModal({
                 </div>
               </div>
               <button
+                type="button"
                 onClick={onClose}
                 onMouseEnter={() => setHoveredBtn("close")}
                 onMouseLeave={() => setHoveredBtn(null)}
+                onFocus={() => setHoveredBtn("close")}
+                onBlur={() => setHoveredBtn(null)}
                 style={styles.closeBtn}
+                aria-label={text.close || "关闭"}
+                title={text.close || "关闭"}
               >
                 <X size={20} strokeWidth={3} />
               </button>
@@ -521,7 +627,28 @@ export default function AISummaryModal({
                 >
                   <SeedGrowthLoader
                     text={text.analyzing || "正在解析数据..."}
+                    caption={text.aiConnecting || "连接 AI 大脑中..."}
                   />
+                  <button
+                    type="button"
+                    onClick={handleCancelGeneration}
+                    onMouseEnter={() => setHoveredBtn("cancelGen")}
+                    onMouseLeave={() => setHoveredBtn(null)}
+                    style={{
+                      ...styles.cancelBtn,
+                      marginTop: "24px",
+                      boxShadow:
+                        hoveredBtn === "cancelGen"
+                          ? "none"
+                          : "4px 4px 0px 0px var(--border-color)",
+                      transform:
+                        hoveredBtn === "cancelGen"
+                          ? "translate(2px, 2px)"
+                          : "none",
+                    }}
+                  >
+                    {text.cancelGeneration || text.cancel || "取消"}
+                  </button>
                 </div>
               )}
 
@@ -717,7 +844,7 @@ export default function AISummaryModal({
               )}
             </div>
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>,
     document.body,

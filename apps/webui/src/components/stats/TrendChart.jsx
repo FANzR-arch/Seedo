@@ -19,6 +19,15 @@ import {
   CHART_ANIMATION_EASING,
 } from "../../styles/motion";
 
+// Trend values are seconds → "1h 23m" / "45m"
+const formatSeconds = (value) => {
+  const secs = Math.max(0, Math.round(Number(value) || 0));
+  const h = Math.floor(secs / 3600);
+  const m = Math.round((secs % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m`;
+};
+
 const TrendChart = ({
   processedTrend,
   safeCats,
@@ -28,6 +37,10 @@ const TrendChart = ({
   isAnimationActive = false,
   animationDuration = CHART_ANIMATION_DURATION,
 }) => {
+  // The seeded "Unclassified" category is drawn by the dedicated line below
+  const lineCats = (safeCats || []).filter(
+    (cat) => cat && cat.id !== "Unclassified",
+  );
   return (
     <div
       className="chart-card"
@@ -69,16 +82,21 @@ const TrendChart = ({
             contentStyle={{
               background: "var(--bg-secondary)",
               borderRadius: "0px",
-              border: `2px solid ${UIcolor.基础色.纯黑}`,
-              boxShadow: `5px 5px 0 0 ${UIcolor.基础色.纯黑}`,
+              border: "2px solid var(--border-color)",
+              boxShadow: "5px 5px 0 0 var(--shadow-color)",
+              color: "var(--text-main)",
             }}
+            labelStyle={{ color: "var(--text-main)", fontWeight: 800 }}
             itemStyle={{ fontWeight: 700 }}
+            cursor={{ stroke: "var(--border-soft)", strokeWidth: 1 }}
+            formatter={(value, name) => [formatSeconds(value), name]}
           />
-          {safeCats.map((cat) => (
+          {lineCats.map((cat) => (
             <Line
               key={cat.id}
               type="monotone"
               dataKey={cat.id}
+              name={cat.name || cat.id}
               stroke={cat.color}
               strokeWidth={3}
               dot={false}
@@ -95,6 +113,7 @@ const TrendChart = ({
           <Line
             type="monotone"
             dataKey="Unclassified"
+            name={t.unclassified || "Unclassified"}
             stroke={COLORS.Unclassified || "var(--gray-4)"}
             strokeWidth={3}
             dot={false}

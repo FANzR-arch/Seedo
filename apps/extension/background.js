@@ -1,10 +1,16 @@
 /*
-[INPUT]  : Chrome Extension API (tabs, runtime)
-[OUTPUT] : HTTP POST to localhost:16123
+[INPUT]  : Chrome Extension API (tabs, runtime, alarms)
+[OUTPUT] : HTTP POST /activity and GET /health to localhost:16123
 [POS]    : Browser Extension Background Script
 [DECISION]: Use persistent connection polling via heartbeat to ensure stable tracking.
 */
 const ENDPOINT = "http://127.0.0.1:16123/activity";
+const HEALTH_ENDPOINT = "http://127.0.0.1:16123/health";
+const REQUEST_TIMEOUT_MS = 3000;
+// When nothing is posted (browser unfocused, internal page) the indicator is
+// kept honest by a lightweight health check at most this often.
+const HEALTH_INTERVAL_MS = 10000;
+let lastContactAt = 0;
 
 let lastStatus = "connecting";
 let lastError = "";
@@ -77,98 +83,150 @@ function detectPageType(url, title) {
   return "other";
 }
 
-// Test connection immediately on startup
-(async function testConnection() {
+async function fetchWithTimeout(url, options = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const response = await fetch(ENDPOINT, {
-      method: "OPTIONS",
-    });
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function setStatus(status, error = "") {
+  lastStatus = status;
+  lastError = error;
+  if (status === "connected") lastContactAt = Date.now();
+}
+
+// Ping the desktop app without sending any browsing data.
+async function checkHealth() {
+  try {
+    const response = await fetchWithTimeout(HEALTH_ENDPOINT, { method: "GET" });
     if (response.ok) {
-      lastStatus = "connected";
+      setStatus("connected");
     } else {
-      lastStatus = "error";
-      lastError = `Server responded with ${response.status}`;
+      setStatus("error", `Server responded with ${response.status}`);
     }
   } catch (e) {
-    lastStatus = "error";
-    lastError = "Cannot reach Seedo Desktop";
+    setStatus("error", "Cannot reach Seedo Desktop");
   }
   broadcastStatus();
-})();
+  return lastStatus === "connected";
+}
+
+// Test connection immediately on startup
+checkHealth();
+
+// Heartbeat pacing: 2s while connected, exponential back-off (max 30s) while
+// Seedo Desktop is unreachable so we don't spam failing requests.
+const HEARTBEAT_MS = 2000;
+const MAX_BACKOFF_MS = 30000;
+let heartbeatDelay = HEARTBEAT_MS;
+let heartbeatTimer = null;
+
+async function getFocusedActiveTab() {
+  // Only report when this browser actually has OS focus. Otherwise a second
+  // browser (or an incognito window we are not allowed to see) would keep
+  // overwriting the desktop's browser state with a background tab.
+  let win;
+  try {
+    win = await chrome.windows.getLastFocused({ populate: false });
+  } catch (e) {
+    return null;
+  }
+  if (!win || !win.focused || win.incognito) return null;
+  const [tab] = await chrome.tabs.query({ active: true, windowId: win.id });
+  if (!tab || tab.incognito) return null;
+  return tab;
+}
+
+function isInternalUrl(url) {
+  return (
+    url.startsWith("chrome://") ||
+    url.startsWith("edge://") ||
+    url.startsWith("brave://") ||
+    url.startsWith("about:") ||
+    url.startsWith("chrome-extension://")
+  );
+}
 
 async function sendActivity() {
   try {
-    // Use 'currentWindow' instead of 'lastFocusedWindow' to be more specific to where the user is
-    let [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const tab = await getFocusedActiveTab();
 
-    // Fallback for popup context
-    if (!tab) {
-      [tab] = await chrome.tabs.query({
-        active: true,
-        lastFocusedWindow: true,
-      });
+    if (!tab || !tab.url || !tab.title || isInternalUrl(tab.url)) {
+      // Nothing to report, but the indicator must still reflect whether the
+      // desktop app is actually reachable right now.
+      if (Date.now() - lastContactAt >= HEALTH_INTERVAL_MS || lastStatus !== "connected") {
+        return await checkHealth();
+      }
+      return true;
     }
 
-    if (tab && tab.url && tab.title) {
-      // Filter internal pages
-      if (
-        tab.url.startsWith("chrome://") ||
-        tab.url.startsWith("edge://") ||
-        tab.url.startsWith("about:") ||
-        tab.url.startsWith("chrome-extension://")
-      ) {
-        return;
+    // Extract favicon URL
+    let faviconUrl = tab.favIconUrl || "";
+
+    // If no favIconUrl, construct from domain
+    if (!faviconUrl) {
+      try {
+        const url = new URL(tab.url);
+        faviconUrl = `https://icons.duckduckgo.com/ip3/${url.hostname}.ico`;
+      } catch (e) {
+        faviconUrl = "";
       }
+    }
 
-      // Extract favicon URL
-      let faviconUrl = tab.favIconUrl || "";
+    const pageType = detectPageType(tab.url, tab.title);
 
-      // If no favIconUrl, construct from domain
-      if (!faviconUrl) {
-        try {
-          const url = new URL(tab.url);
-          faviconUrl = `https://icons.duckduckgo.com/ip3/${url.hostname}.ico`;
-        } catch (e) {
-          faviconUrl = "";
-        }
-      }
+    const response = await fetchWithTimeout(ENDPOINT, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        url: tab.url,
+        title: tab.title,
+        favicon: faviconUrl,
+        pageType: pageType,
+        timestamp: Date.now(),
+      }),
+    });
 
-      // [NEW] Detect page type
-      const pageType = detectPageType(tab.url, tab.title);
-
-      const response = await fetch(ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          url: tab.url,
-          title: tab.title,
-          favicon: faviconUrl,
-          pageType: pageType,
-          timestamp: Date.now(),
-        }),
-      });
-
-      if (response.ok) {
-        lastStatus = "connected";
-        lastError = "";
-      } else {
-        lastStatus = "error";
-        lastError = `Server ${response.status}`;
-      }
+    if (response.ok) {
+      setStatus("connected");
+    } else {
+      setStatus("error", `Server ${response.status}`);
     }
   } catch (e) {
-    lastStatus = "error";
-    lastError = e.message || "Fetch failed";
+    setStatus(
+      "error",
+      e && e.name === "AbortError"
+        ? "Seedo Desktop did not respond"
+        : "Cannot reach Seedo Desktop",
+    );
   }
 
-  // Broadcast status
   broadcastStatus();
+  return lastStatus === "connected";
+}
+
+function scheduleHeartbeat(delay) {
+  if (heartbeatTimer) clearTimeout(heartbeatTimer);
+  heartbeatTimer = setTimeout(async () => {
+    heartbeatTimer = null;
+    const ok = await sendActivity();
+    heartbeatDelay = ok
+      ? HEARTBEAT_MS
+      : Math.min(MAX_BACKOFF_MS, heartbeatDelay * 2);
+    scheduleHeartbeat(heartbeatDelay);
+  }, delay);
 }
 
 // Message Handler for Popup
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.cmd === "getStatus") {
     sendResponse({ status: lastStatus, error: lastError });
+    // Re-check so an open popup never keeps showing a stale "connected".
+    checkHealth();
   }
 });
 
@@ -186,5 +244,21 @@ chrome.windows.onFocusChanged.addListener((windowId) => {
   }
 });
 
-// Heartbeat
-setInterval(sendActivity, 2000);
+// Heartbeat (self-scheduling, with back-off when desktop is offline)
+scheduleHeartbeat(HEARTBEAT_MS);
+
+// MV3 service workers get suspended after ~30s without events, which kills
+// timers. An alarm wakes the worker up and restarts the heartbeat loop.
+if (chrome.alarms) {
+  chrome.alarms.create("seedo-heartbeat", { periodInMinutes: 0.5 });
+  chrome.alarms.create("seedo-health", { periodInMinutes: 1 });
+  chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === "seedo-heartbeat" && !heartbeatTimer) {
+      scheduleHeartbeat(0);
+    }
+    if (alarm.name === "seedo-health") {
+      // Runs even when the browser has no focus or sits on an internal page.
+      checkHealth();
+    }
+  });
+}

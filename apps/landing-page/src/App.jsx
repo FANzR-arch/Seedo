@@ -332,7 +332,7 @@ const App = () => {
                 marginBottom: "24px",
               }}
             >
-              Seedo v4.3.2
+              Seedo v4.3.4
             </div>
             <h1
               style={{
@@ -806,7 +806,7 @@ const App = () => {
                     }}
                   >
                     下载后解压压缩包。双击
-                    <strong>“Seedo_4.3.2_x64-setup”</strong>即可按步骤安装。
+                    <strong>“Seedo_4.3.4_x64-setup”</strong>即可按步骤安装。
                   </p>
                 </div>
               </div>
@@ -1326,7 +1326,7 @@ const App = () => {
                           borderRadius: "50%",
                         }}
                       />
-                      获取 Seedo v4.3.2 最新下载链接
+                      获取 Seedo v4.3.4 最新下载链接
                     </li>
                     <li
                       style={{

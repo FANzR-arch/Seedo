@@ -1,4 +1,6 @@
 import React, { useEffect, useState } from "react";
+import { toast } from "../../utils/toast";
+import { tauriAPI } from "../../tauriAPI";
 
 const MIN_DISPLAY_COUNT = 5;
 const MAX_DISPLAY_COUNT = 50;
@@ -19,18 +21,15 @@ const GeneralSettings = ({
   const [displayCountInput, setDisplayCountInput] = useState(
     String(currentDisplayCount),
   );
-  const [feedback, setFeedback] = useState(null);
 
   useEffect(() => {
     setDisplayCountInput(String(currentDisplayCount));
   }, [currentDisplayCount]);
 
+  // Feedback is shown as a toast so it is visible regardless of scroll position
   const showFeedback = (type, message) => {
-    setFeedback({ type, message });
-    if (type === "success") {
-      window.clearTimeout(showFeedback.timeoutId);
-      showFeedback.timeoutId = window.setTimeout(() => setFeedback(null), 2200);
-    }
+    if (type === "success") toast.success(message, { duration: 2200 });
+    else toast.error(message);
   };
 
   const persistGeneralSettings = async (patch, successMessage) => {
@@ -70,27 +69,14 @@ const GeneralSettings = ({
     );
   };
 
-  const handleSleepMonitorChange = async (event) => {
-    try {
-      await saveSettings({
-        ...settings,
-        behavior: {
-          ...settings.behavior,
-          sleepMonitor: event.target.checked,
-        },
-      });
-      showFeedback("success", t.settingsSaved || "Settings updated.");
-    } catch (error) {
-      showFeedback(
-        "error",
-        error?.message || t.settingsSaveFailed || "Failed to save settings.",
-      );
-    }
-  };
+  const [autoStartBusy, setAutoStartBusy] = useState(false);
 
   const onAutoStartChange = async () => {
+    if (autoStartBusy) return;
+    setAutoStartBusy(true);
     try {
-      await handleAutoStartToggle();
+      const changed = await handleAutoStartToggle();
+      if (changed === false) return;
       showFeedback(
         "success",
         t.autoStartSaved || t.settingsSaved || "Settings updated.",
@@ -100,7 +86,38 @@ const GeneralSettings = ({
         "error",
         error?.message || t.settingsSaveFailed || "Failed to save settings.",
       );
+    } finally {
+      setAutoStartBusy(false);
     }
+  };
+
+  // Anonymous launch ping (install id + version). Stored in the backend
+  // settings table because the desktop app reads it before the UI loads.
+  const [telemetryOn, setTelemetryOn] = useState(true);
+  const [telemetryBusy, setTelemetryBusy] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    tauriAPI.getSettings("telemetry_enabled").then((value) => {
+      if (!cancelled) setTelemetryOn(value !== "false");
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const onTelemetryChange = async () => {
+    if (telemetryBusy) return;
+    const next = !telemetryOn;
+    setTelemetryBusy(true);
+    setTelemetryOn(next);
+    const ok = await tauriAPI.saveSettings("telemetry_enabled", next ? "true" : "false");
+    setTelemetryBusy(false);
+    if (!ok) {
+      setTelemetryOn(!next);
+      showFeedback("error", t.settingsSaveFailed || "Failed to save settings.");
+      return;
+    }
+    showFeedback("success", t.settingsSaved || "Settings updated.");
   };
 
   return (
@@ -127,7 +144,9 @@ const GeneralSettings = ({
             <label className="toggle-switch">
               <input
                 type="checkbox"
-                checked={settings.general.autoStart}
+                checked={Boolean(settings.general.autoStart)}
+                disabled={autoStartBusy}
+                aria-label={t.autoStart}
                 onChange={onAutoStartChange}
               />
               <span className="slider"></span>
@@ -144,12 +163,17 @@ const GeneralSettings = ({
             </div>
             <div className="settings-control">
               <select
-                value={settings.general.startPage}
+                value={
+                  settings.general.startPage === "stats"
+                    ? "statistics"
+                    : settings.general.startPage || "dashboard"
+                }
+                aria-label={t.startPage}
                 onChange={handleStartPageChange}
                 className="settings-input settings-control-fill"
               >
                 <option value="dashboard">{t.dashboard}</option>
-                <option value="stats">{t.statistics}</option>
+                <option value="statistics">{t.statistics}</option>
               </select>
             </div>
           </div>
@@ -175,6 +199,7 @@ const GeneralSettings = ({
                     event.currentTarget.blur();
                   }
                 }}
+                aria-label={t.moreDisplayCount}
                 className="settings-input settings-control-fill"
               />
               <span className="settings-hint">
@@ -189,38 +214,36 @@ const GeneralSettings = ({
         <div className="settings-card-header">
           <div>
             <h3 className="settings-section-title">
-              {t.generalTrackingSection || "Tracking Preferences"}
+              {t.privacySection || "隐私与联网"}
             </h3>
             <p className="settings-section-lead">
-              {t.generalTrackingSectionDesc ||
-                "Keep collection behavior predictable without introducing extra management tools here."}
+              {t.privacySectionDesc ||
+                "活动记录只保存在本机数据库。只有以下情况会联网：你主动使用 AI 复盘或分类建议时，相关活动摘要会发给你选定的 AI 服务；以及下面这项匿名启动统计。"}
             </p>
           </div>
         </div>
-
         <div className="settings-stack">
           <div className="settings-item settings-item-split">
             <div className="settings-copy">
-              <div className="settings-label">{t.sleepMonitor}</div>
-              <div className="settings-desc">{t.sleepMonitorDesc}</div>
+              <div className="settings-label">{t.telemetryLabel || "匿名启动统计"}</div>
+              <div className="settings-desc">
+                {t.telemetryDesc ||
+                  "每次启动发送一个随机安装 ID 和版本号到 analytics.seedo.tech，用于统计活跃用户数。不包含任何活动记录。关闭后下次启动生效。"}
+              </div>
             </div>
             <label className="toggle-switch">
               <input
                 type="checkbox"
-                checked={settings.behavior?.sleepMonitor ?? false}
-                onChange={handleSleepMonitorChange}
+                checked={telemetryOn}
+                disabled={telemetryBusy}
+                aria-label={t.telemetryLabel || "匿名启动统计"}
+                onChange={onTelemetryChange}
               />
               <span className="slider"></span>
             </label>
           </div>
         </div>
       </section>
-
-      {feedback ? (
-        <div className={`settings-status ${feedback.type}`}>
-          {feedback.message}
-        </div>
-      ) : null}
     </div>
   );
 };

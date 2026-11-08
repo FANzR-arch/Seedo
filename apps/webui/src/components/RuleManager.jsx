@@ -9,6 +9,17 @@ import { Plus, Trash2, Edit2, Zap } from "lucide-react";
 import { UIcolor } from "../UIcolor";
 import Modal from "./ui/Modal";
 import { tauriAPI } from "../tauriAPI";
+import { confirmDialog } from "../utils/toast";
+
+// Render-safe pattern extraction (match_criteria may be legacy plain text)
+const describeCriteria = (raw) => {
+  try {
+    const c = JSON.parse(raw) || {};
+    return c.keyword || c.process_name || c.domain || c.url_pattern || "?";
+  } catch (e) {
+    return raw || "?";
+  }
+};
 
 const RuleManager = ({ t, categories, filterCategory }) => {
   const [rules, setRules] = useState([]);
@@ -82,7 +93,13 @@ const RuleManager = ({ t, categories, filterCategory }) => {
   };
 
   const deleteRule = async (id) => {
-    if (confirm(t.deleteRuleConfirm || "Delete this rule?")) {
+    const ok = await confirmDialog({
+      title: t.deleteRuleConfirm || "删除此规则？",
+      confirmText: t.confirmDelete || "删除",
+      cancelText: t.cancel || "取消",
+      danger: true,
+    });
+    if (ok) {
       await tauriAPI.deleteRule(id);
       loadRules();
     }
@@ -207,7 +224,7 @@ const RuleManager = ({ t, categories, filterCategory }) => {
                   }}
                 >
                   <span>
-                    If match: "{JSON.parse(rule.match_criteria).keyword || "?"}"
+                    If match: "{describeCriteria(rule.match_criteria)}"
                   </span>
                   <span>→</span>
                   <span

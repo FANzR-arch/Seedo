@@ -21,6 +21,9 @@ mod categories;
 mod review;
 mod settings;
 mod time_buckets;
+mod classifier;
+
+pub(crate) use stats::local_midnight_ms;
 
 // ---- 公共结构体定义 ----
 
@@ -37,6 +40,19 @@ pub struct Event {
     pub path: Option<String>,
     pub page_type: Option<String>,
     pub is_redacted: bool,
+}
+
+/// 活动明细：原始事件 + 统一口径的分类和有效时长
+/// `effective_sec` 是该事件在重叠消解后、裁剪到查询范围内真正计入的秒数，
+/// 同一范围内所有 `effective_sec` 之和等于统计页的 `total`。
+#[derive(Debug, Serialize)]
+pub struct DetailedEvent {
+    #[serde(flatten)]
+    pub event: Event,
+    pub category: String,
+    pub clipped_start_ts: i64,
+    pub clipped_end_ts: i64,
+    pub effective_sec: i64,
 }
 
 /// 离线活动标签

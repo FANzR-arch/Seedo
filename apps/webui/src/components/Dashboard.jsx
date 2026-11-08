@@ -5,7 +5,14 @@
 [DECISION]：将 1300 行的逻辑拆分为 Header, StatsCards, ChartsSection, ActivityTable，
              本文件仅保留数据预处理与状态分发逻辑，极大提升维护性。
 */
-import React, { useMemo, useState, useEffect } from "react";
+import React, {
+  useMemo,
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from "react";
+import { AnimatePresence } from "framer-motion";
 import DailyIntentWidget from "./DailyIntentWidget";
 import DetailedActivityList from "./DetailedActivityList";
 import Header from "./dashboard/Header";
@@ -14,6 +21,7 @@ import ChartsSection from "./dashboard/ChartsSection";
 import ActivityTable from "./dashboard/ActivityTable";
 
 import { UIcolor } from "../UIcolor";
+import { isOfflineItem } from "../utils/metrics";
 
 const DISTRIBUTION_META_KEYS = new Set([
   "label",
@@ -40,6 +48,15 @@ const isWeb = (item) => {
   return name.includes(".") && !name.includes(" ") && !name.endsWith(".exe");
 };
 
+const CONTEXT_MENU_CSS = `
+  .context-menu { animation: seedo-menu-in 0.15s ease-out; transform-origin: top left; }
+  .context-menu .context-menu-item { border-radius: 8px; transition: background-color 0.15s ease-out; }
+  .context-menu .context-menu-item:hover,
+  .context-menu .context-menu-item:focus-visible { background: var(--hover-bg) !important; outline: none; }
+  @keyframes seedo-menu-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+  @media (prefers-reduced-motion: reduce) { .context-menu { animation: none; } }
+`;
+
 const Dashboard = ({
   stats,
   isStatsLoading,
@@ -53,6 +70,7 @@ const Dashboard = ({
   setContextMenu,
   selectedDate,
   setSelectedDate,
+  onRefresh,
 }) => {
   // 1. 系统状态管理
   const [isResizing, setIsResizing] = useState(false);
@@ -69,7 +87,10 @@ const Dashboard = ({
       timer = setTimeout(() => setIsResizing(false), 200);
     };
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", handleResize);
+    };
   }, []);
 
   // 加载配置
@@ -116,8 +137,10 @@ const Dashboard = ({
 
   const processedStats = useMemo(() => {
     if (!stats.stats) return { appCount: 0, webCount: 0 };
-    const web = stats.stats.filter((s) => isWeb(s));
-    const app = stats.stats.filter((s) => !isWeb(s));
+    // Offline records are one aggregate row, not an application
+    const tracked = stats.stats.filter((s) => !isOfflineItem(s));
+    const web = tracked.filter((s) => isWeb(s));
+    const app = tracked.filter((s) => !isWeb(s));
     return { appCount: app.length, webCount: web.length };
   }, [stats.stats]);
 
@@ -130,8 +153,17 @@ const Dashboard = ({
 
   const processedTrend = useMemo(() => {
     if (!stats.trend) return [];
-    const weekdaysEn = [t.monday, t.tue, t.wed, t.thu, t.fri, t.sat, t.sun];
-    const weekdaysZh = [t.mon, t.tue, t.wed, t.thu, t.fri, t.sat, t.sun];
+    // Backend always sends Chinese weekday labels ("周一".."周日")
+    const BACKEND_WEEKDAYS = [
+      "周一",
+      "周二",
+      "周三",
+      "周四",
+      "周五",
+      "周六",
+      "周日",
+    ];
+    const weekdaysLocal = [t.mon, t.tue, t.wed, t.thu, t.fri, t.sat, t.sun];
     const monthsEn = [
       t.jan,
       t.feb,
@@ -165,10 +197,8 @@ const Dashboard = ({
       const newItem = { ...item };
       const label = newItem.label || "";
       if (timeRange === "week") {
-        const zhWeekIdx = weekdaysZh.indexOf(label);
-        if (zhWeekIdx !== -1)
-          newItem.label =
-            lang === "zh" ? weekdaysZh[zhWeekIdx] : weekdaysEn[zhWeekIdx];
+        const zhWeekIdx = BACKEND_WEEKDAYS.indexOf(label);
+        if (zhWeekIdx !== -1) newItem.label = weekdaysLocal[zhWeekIdx] || label;
       } else if (timeRange === "month" && /^\d+$/.test(label)) {
         newItem.label =
           lang === "zh" ? `${parseInt(label)}${t.dayUnit}` : label;
@@ -279,19 +309,79 @@ const Dashboard = ({
   }, [distributionCategories, processedTrend, timeRange]);
 
   // 3. 事件处理器
-  const handleContextMenu = (e, processName) => {
+  const MENU_MARGIN = 8;
+  const clampMenu = (x, y, w, h) => {
+    let nx = x;
+    let ny = y;
+    if (nx + w + MENU_MARGIN > window.innerWidth)
+      nx = window.innerWidth - w - MENU_MARGIN;
+    // Prefer flipping above the cursor when there is no room below
+    if (ny + h + MENU_MARGIN > window.innerHeight) ny = y - h;
+    nx = Math.max(MENU_MARGIN, nx);
+    ny = Math.max(
+      MENU_MARGIN,
+      Math.min(ny, window.innerHeight - h - MENU_MARGIN),
+    );
+    return { x: nx, y: ny };
+  };
+
+  const handleContextMenu = (e, processName, item) => {
     e.preventDefault();
+    e.stopPropagation();
+    // Offline activities are not apps; categorising them would create bogus rules
+    if (
+      !processName ||
+      item?.category === "Offline" ||
+      item?.source === "offline"
+    ) {
+      setContextMenu(null);
+      return;
+    }
     const catCount = (categories && categories.length) || 3;
     const estimatedHeight = 35 + catCount * 42 + 20;
-    let x = e.clientX;
-    let y = e.clientY;
-    if (y + estimatedHeight > window.innerHeight)
-      y = e.clientY - estimatedHeight;
-    const estimatedWidth = 180;
-    if (x + estimatedWidth > window.innerWidth)
-      x = window.innerWidth - estimatedWidth - 10;
-    setContextMenu({ x, y, processName });
+    const { x, y } = clampMenu(e.clientX, e.clientY, 200, estimatedHeight);
+    setContextMenu({ x, y, rawX: e.clientX, rawY: e.clientY, processName });
   };
+
+  // Measure the real menu after mount and re-clamp so it never clips
+  const menuRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!contextMenu || !menuRef.current) return;
+    const rect = menuRef.current.getBoundingClientRect();
+    const { x, y } = clampMenu(
+      contextMenu.rawX ?? contextMenu.x,
+      contextMenu.rawY ?? contextMenu.y,
+      rect.width,
+      rect.height,
+    );
+    if (x !== contextMenu.x || y !== contextMenu.y) {
+      setContextMenu((prev) => (prev ? { ...prev, x, y } : prev));
+    }
+    menuRef.current
+      .querySelector(".context-menu-item")
+      ?.focus({ preventScroll: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [contextMenu?.rawX, contextMenu?.rawY, contextMenu?.processName]);
+
+  // Close on Esc, scroll, resize or window blur
+  const isMenuOpen = Boolean(contextMenu);
+  useEffect(() => {
+    if (!isMenuOpen || !setContextMenu) return undefined;
+    const close = () => setContextMenu(null);
+    const onKey = (e) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    window.addEventListener("blur", close);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("blur", close);
+    };
+  }, [isMenuOpen, setContextMenu]);
 
   // 4. 渲染
   return (
@@ -360,21 +450,29 @@ const Dashboard = ({
       {/* 归类右键菜单 */}
       {contextMenu && (
         <div
+          ref={menuRef}
           className="context-menu"
+          role="menu"
+          aria-label={t.setCategory}
+          onClick={(e) => e.stopPropagation()}
+          onContextMenu={(e) => e.preventDefault()}
           style={{
             position: "fixed",
             top: contextMenu.y,
             left: contextMenu.x,
+            minWidth: 200,
+            maxHeight: "calc(100vh - 16px)",
+            overflowY: "auto",
             background: "var(--bg-primary)",
             color: "var(--text-main)",
-            backdropFilter: "blur(10px)",
-            border: `2px solid ${UIcolor.基础色.纯黑}`,
+            border: "2px solid var(--border-color)",
             borderRadius: "12px",
-            boxShadow: `8px 8px 0 0 rgba(0,0,0,0.15)`,
+            boxShadow: "6px 6px 0 0 var(--shadow-color)",
             padding: "8px",
             zIndex: 9999,
           }}
         >
+          <style>{CONTEXT_MENU_CSS}</style>
           <div
             style={{
               fontWeight: 700,
@@ -389,6 +487,7 @@ const Dashboard = ({
             onClick={() =>
               onSetCategory(contextMenu.processName, "Unclassified")
             }
+            role="menuitem"
             className="context-menu-item"
             style={{
               width: "100%",
@@ -410,7 +509,7 @@ const Dashboard = ({
                 height: 12,
                 borderRadius: "50%",
                 background: "var(--gray-4)",
-                border: `2px solid ${UIcolor.基础色.纯黑}`,
+                border: "2px solid var(--border-color)",
               }}
             />
             {t.unclassified}
@@ -421,6 +520,7 @@ const Dashboard = ({
               <button
                 key={cat.id}
                 onClick={() => onSetCategory(contextMenu.processName, cat.id)}
+                role="menuitem"
                 className="context-menu-item"
                 style={{
                   width: "100%",
@@ -442,7 +542,7 @@ const Dashboard = ({
                     height: 12,
                     borderRadius: "50%",
                     background: cat.color,
-                    border: `2px solid ${UIcolor.基础色.纯黑}`,
+                    border: "2px solid var(--border-color)",
                   }}
                 />
                 {cat.name}
@@ -452,17 +552,21 @@ const Dashboard = ({
       )}
 
       {/* 活动流水详情模态框 */}
-      {showDetailedList && (
-        <DetailedActivityList
-          date={dateStr}
-          timeRange={timeRange}
-          selectedDate={selectedDate || new Date()}
-          onClose={() => setShowDetailedList(false)}
-          t={t}
-          lang={lang}
-          categories={categories}
-        />
-      )}
+      <AnimatePresence>
+        {showDetailedList && (
+          <DetailedActivityList
+            key="detailed-activity"
+            date={dateStr}
+            timeRange={timeRange}
+            selectedDate={selectedDate || new Date()}
+            onClose={() => setShowDetailedList(false)}
+            t={t}
+            lang={lang}
+            categories={categories}
+            onCategoryChanged={onRefresh}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };

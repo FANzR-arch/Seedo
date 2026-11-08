@@ -6,7 +6,8 @@ const CommunityModal = ({ isOpen, onClose, t }) => {
   const [showXhs, setShowXhs] = useState(true);
   const [isHovered, setIsHovered] = useState(false);
 
-  if (!isOpen) return null;
+  const toggleLabel =
+    t.communitySwitchHint || "点击左侧图片切换群聊 / 小红书";
 
   return (
     <Modal
@@ -34,11 +35,17 @@ const CommunityModal = ({ isOpen, onClose, t }) => {
         }}
       >
         {/* Left Side (Image Toggle) */}
-        <div
+        <button
+          type="button"
           onClick={() => setShowXhs(!showXhs)}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
+          onFocus={() => setIsHovered(true)}
+          onBlur={() => setIsHovered(false)}
+          aria-label={toggleLabel}
           style={{
+            padding: 0,
+            border: "none",
             width: "50%",
             cursor: "pointer",
             position: "relative",
@@ -100,7 +107,7 @@ const CommunityModal = ({ isOpen, onClose, t }) => {
           >
             <ChevronRight size={20} />
           </div>
-        </div>
+        </button>
 
         {/* Right Side (Text & Actions) */}
         <div
@@ -115,7 +122,10 @@ const CommunityModal = ({ isOpen, onClose, t }) => {
         >
           {/* Close Button Inside Right Pane */}
           <button
+            type="button"
             onClick={onClose}
+            aria-label={t.close || "关闭"}
+            title={t.close || "关闭"}
             style={{
               position: "absolute",
               top: "16px",
@@ -158,7 +168,7 @@ const CommunityModal = ({ isOpen, onClose, t }) => {
           <p
             style={{
               fontSize: "15px",
-              color: "var(--text-muted)",
+              color: "var(--text-dim)",
               textAlign: "center",
               marginBottom: "24px",
               fontWeight: 500,
@@ -169,7 +179,7 @@ const CommunityModal = ({ isOpen, onClose, t }) => {
           <p
             style={{
               fontSize: "14px",
-              color: "var(--text-muted)",
+              color: "var(--text-dim)",
               textAlign: "center",
               whiteSpace: "pre-line",
               marginBottom: "24px",
@@ -180,6 +190,7 @@ const CommunityModal = ({ isOpen, onClose, t }) => {
           </p>
 
           <button
+            type="button"
             onClick={onClose}
             className="brutalist-btn"
             style={{
@@ -195,17 +206,21 @@ const CommunityModal = ({ isOpen, onClose, t }) => {
             {t.gotIt}
           </button>
 
-          <p
+          <button
+            type="button"
             style={{
               marginTop: "12px",
               fontSize: "12px",
-              opacity: 0.5,
+              opacity: 0.6,
               cursor: "pointer",
+              background: "transparent",
+              border: "none",
+              color: "var(--text-main)",
             }}
             onClick={() => setShowXhs(!showXhs)}
           >
-            点击左侧图片切换群聊 / 小红书
-          </p>
+            {toggleLabel}
+          </button>
         </div>
       </div>
     </Modal>

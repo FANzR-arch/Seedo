@@ -39,6 +39,19 @@ impl DbManager {
         Ok(())
     }
 
+    /// 更新离线活动标签（名称 / emoji / 颜色），内置标签也允许修改外观
+    pub fn update_offline_tag(&self, id: String, label: String, emoji: String, color: String) -> Result<()> {
+        let conn = self.connect()?;
+        let changed = conn.execute(
+            "UPDATE offline_tags SET label = ?2, emoji = ?3, color = ?4 WHERE id = ?1",
+            params![id, label, emoji, color],
+        )?;
+        if changed == 0 {
+            return Err(rusqlite::Error::QueryReturnedNoRows);
+        }
+        Ok(())
+    }
+
     /// 删除自定义离线活动标签
     pub fn delete_offline_tag(&self, id: String) -> Result<()> {
         let conn = self.connect()?;
@@ -66,8 +79,8 @@ impl DbManager {
     pub fn get_offline_activities(&self, date_str: &str) -> Result<Vec<serde_json::Value>> {
         let date = chrono::NaiveDate::parse_from_str(date_str, "%Y-%m-%d")
             .unwrap_or_else(|_| Local::now().date_naive());
-        let start_ts = date.and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
-        let next_day = date.succ_opt().unwrap().and_hms_opt(0, 0, 0).unwrap().and_local_timezone(Local).unwrap().timestamp_millis();
+        let start_ts = local_midnight_ms(date);
+        let next_day = local_midnight_ms(date.succ_opt().unwrap_or(date));
 
         let conn = self.connect()?;
         let mut stmt = conn.prepare(
@@ -78,16 +91,26 @@ impl DbManager {
                     COALESCE(t.color, '#9CA3AF') as color
              FROM events e
              LEFT JOIN offline_tags t ON e.app_or_domain = t.id
-             WHERE e.source = 'offline' AND e.start_ts >= ?1 AND e.start_ts < ?2
+             WHERE e.source = 'offline' AND e.end_ts > ?1 AND e.start_ts < ?2
              ORDER BY e.start_ts DESC"
         )?;
 
         let iter = stmt.query_map([start_ts, next_day], |row| {
+             let raw_start: i64 = row.get(1)?;
+             let raw_end: i64 = row.get(2)?;
+             // Part of the record inside this day, so a 23:30–00:30 entry shows
+             // 30 min on each day while keeping the raw times for editing.
+             let clipped_duration = ((raw_end.min(next_day) - raw_start.max(start_ts)) / 1000).max(0);
+             let crosses_day = raw_start < start_ts || raw_end > next_day;
              Ok(serde_json::json!({
                  "id": row.get::<_, i64>(0)?,
-                 "start_ts": row.get::<_, i64>(1)?,
-                 "end_ts": row.get::<_, i64>(2)?,
+                 "start_ts": raw_start,
+                 "end_ts": raw_end,
                  "duration": row.get::<_, i64>(3)?,
+                 "clipped_duration": clipped_duration,
+                 "crosses_day": crosses_day,
+                 "starts_before_day": raw_start < start_ts,
+                 "ends_after_day": raw_end > next_day,
                  "tag_id": row.get::<_, String>(4)?,
                  "label": row.get::<_, String>(5)?,
                  "emoji": row.get::<_, String>(6)?,
@@ -122,7 +145,8 @@ impl DbManager {
     /// 删除单条离线活动
     pub fn delete_offline_activity(&self, id: i64) -> Result<()> {
         let conn = self.connect()?;
-        conn.execute("DELETE FROM events WHERE id = ?1", params![id])?;
+        // Only offline rows: a wrong id must never delete tracked desktop events
+        conn.execute("DELETE FROM events WHERE id = ?1 AND source = 'offline'", params![id])?;
         Ok(())
     }
 
@@ -132,7 +156,7 @@ impl DbManager {
         let end_ts = start_ts + duration_secs * 1000;
         let title = format!("Offline: {}", tag_id);
         conn.execute(
-            "UPDATE events SET app_or_domain = ?1, title = ?2, start_ts = ?3, end_ts = ?4 WHERE id = ?5",
+            "UPDATE events SET app_or_domain = ?1, title = ?2, start_ts = ?3, end_ts = ?4 WHERE id = ?5 AND source = 'offline'",
             params![tag_id, title, start_ts, end_ts, id]
         )?;
         Ok(())

@@ -21,6 +21,8 @@ pub(crate) struct StatEvent {
 
 #[derive(Debug, Clone)]
 pub(crate) struct ResolvedSlice {
+    /// Index of the source event in the `events` slice passed to `resolve_time_slices`.
+    pub event_index: usize,
     pub start_ts: i64,
     pub end_ts: i64,
     pub category: String,
@@ -40,6 +42,7 @@ pub(crate) struct TimeBucket {
 
 #[derive(Debug, Clone)]
 struct PreparedEvent {
+    event_index: usize,
     start_ts: i64,
     end_ts: i64,
     source_priority: i32,
@@ -269,11 +272,13 @@ fn prepare_events(
 ) -> Vec<PreparedEvent> {
     events
         .iter()
-        .filter_map(|event| {
+        .enumerate()
+        .filter_map(|(event_index, event)| {
             let (start_ts, end_ts) =
                 clipped_bounds(event.start_ts, event.end_ts, range_start_ts, range_end_ts)?;
 
             Some(PreparedEvent {
+                event_index,
                 start_ts,
                 end_ts,
                 source_priority: source_priority(&event.source),
@@ -329,7 +334,10 @@ fn push_slice(
     }
 
     if let Some(last_slice) = slices.last_mut() {
+        // Only merge pieces of the same source event so every slice can be
+        // attributed back to exactly one event (details/export use this).
         if last_slice.end_ts == start_ts
+            && last_slice.event_index == event.event_index
             && last_slice.category == event.category
             && last_slice.process_name == event.process_name
             && last_slice.path == event.path
@@ -340,6 +348,7 @@ fn push_slice(
     }
 
     slices.push(ResolvedSlice {
+        event_index: event.event_index,
         start_ts,
         end_ts,
         category: event.category.clone(),

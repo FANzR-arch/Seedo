@@ -4,7 +4,7 @@
 [POS]    ：App.jsx 的 HistoryPage 视图，展示历史数据与 AI 复盘内容
 [DECISION]：使用共享组件（DayPickerGrid, CategoryPieChart, CategoryRadarChart）确保与 Dashboard 的视觉一致性；采用左右双栏布局优化信息密度
 */
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Share2, Award, Quote, Zap, List, Sprout } from "lucide-react";
 import { tauriAPI } from "../tauriAPI";
 import ReactMarkdown from "react-markdown";
@@ -13,41 +13,81 @@ import DayPickerGrid from "./ui/DayPickerGrid";
 import CategoryPieChart from "./ui/CategoryPieChart";
 import CategoryRadarChart from "./ui/CategoryRadarChart";
 import { UIcolor } from "../UIcolor";
+import { focusSeconds } from "../utils/metrics";
+
+const toLocalDateStr = (d) => {
+  const offset = d.getTimezoneOffset() * 60000;
+  return new Date(d.getTime() - offset).toISOString().split("T")[0];
+};
 
 function HistoryPage({ t, lang, categories }) {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [monthlyStats, setMonthlyStats] = useState([]);
   const [dailyReview, setDailyReview] = useState(null);
   const [dailyStats, setDailyStats] = useState(null);
+  const [isDailyLoading, setIsDailyLoading] = useState(false);
+  // Month currently displayed by the calendar (may differ from selectedDate
+  // when the user pages with the arrows).
+  const [viewMonth, setViewMonth] = useState(() => ({
+    year: selectedDate.getFullYear(),
+    month: selectedDate.getMonth(),
+  }));
 
+  // Fallback: keep the view in sync with the selected date's month+year
   useEffect(() => {
-    const fetchMonthly = async () => {
-      const now = selectedDate || new Date();
-      const stats = await tauriAPI.getMonthlyReviewStats(
-        now.getFullYear(),
-        now.getMonth() + 1,
-      );
-      setMonthlyStats(stats || []);
-    };
-    fetchMonthly();
-  }, [selectedDate?.getMonth()]);
-
-  useEffect(() => {
-    const fetchDaily = async () => {
-      const dateStr = toLocalDateStr(selectedDate);
-      const review = await tauriAPI.getDailyReviewComposite(dateStr);
-      setDailyReview(review);
-
-      const stats = await tauriAPI.getStatsByDate(dateStr);
-      setDailyStats(stats);
-    };
-    fetchDaily();
+    setViewMonth((prev) =>
+      prev.year === selectedDate.getFullYear() &&
+      prev.month === selectedDate.getMonth()
+        ? prev
+        : { year: selectedDate.getFullYear(), month: selectedDate.getMonth() },
+    );
   }, [selectedDate]);
 
-  const toLocalDateStr = (d) => {
-    const offset = d.getTimezoneOffset() * 60000;
-    return new Date(d.getTime() - offset).toISOString().split("T")[0];
-  };
+  const handleViewChange = useCallback((year, month) => {
+    setViewMonth((prev) =>
+      prev.year === year && prev.month === month ? prev : { year, month },
+    );
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const fetchMonthly = async () => {
+      const stats = await tauriAPI.getMonthlyReviewStats(
+        viewMonth.year,
+        viewMonth.month + 1,
+      );
+      if (!cancelled) setMonthlyStats(stats || []);
+    };
+    fetchMonthly();
+    return () => {
+      cancelled = true;
+    };
+  }, [viewMonth.year, viewMonth.month]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const fetchDaily = async () => {
+      setIsDailyLoading(true);
+      const dateStr = toLocalDateStr(selectedDate);
+      try {
+        const [review, stats] = await Promise.all([
+          tauriAPI.getDailyReviewComposite(dateStr),
+          tauriAPI.getStatsByDate(dateStr),
+        ]);
+        if (cancelled) return;
+        setDailyReview(review);
+        setDailyStats(stats);
+      } finally {
+        if (!cancelled) setIsDailyLoading(false);
+      }
+    };
+    fetchDaily();
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedDate]);
+
+  const hasDailyData = Number(dailyStats?.total) > 0;
 
   const getDayStatsForView = (year, month, day) => {
     if (!day) return null;
@@ -62,8 +102,10 @@ function HistoryPage({ t, lang, categories }) {
         <aside className="calendar-column">
           <div className="brutalist-card calendar-side-card">
             <DayPickerGrid
+              t={t}
               date={selectedDate}
               setDate={setSelectedDate}
+              onViewChange={handleViewChange}
               renderDay={({
                 day,
                 viewYear,
@@ -122,7 +164,7 @@ function HistoryPage({ t, lang, categories }) {
           <div className="brutalist-card radar-side-card">
             <h3 className="side-title">{t.energyRadar}</h3>
             <div className="radar-wrap">
-              {dailyStats ? (
+              {hasDailyData ? (
                 <CategoryRadarChart
                   stats={dailyStats}
                   categories={categories}
@@ -139,7 +181,7 @@ function HistoryPage({ t, lang, categories }) {
           <div className="brutalist-card pie-side-card">
             <h3 className="side-title">{t.timeDist}</h3>
             <div className="pie-wrap">
-              {dailyStats ? (
+              {hasDailyData ? (
                 <CategoryPieChart
                   stats={dailyStats}
                   categories={categories}
@@ -157,7 +199,14 @@ function HistoryPage({ t, lang, categories }) {
 
         {/* Right Column: Daily Details */}
         <main className="details-column">
-          <div className="brutalist-card details-view-outer custom-scrollbar">
+          <div
+            className="brutalist-card details-view-outer custom-scrollbar"
+            aria-busy={isDailyLoading}
+            style={{
+              opacity: isDailyLoading ? 0.6 : 1,
+              transition: "opacity 0.15s ease-out",
+            }}
+          >
             <header className="details-header-top">
               <div className="date-hero">
                 <span className="date-day-num">
@@ -178,15 +227,28 @@ function HistoryPage({ t, lang, categories }) {
                   </span>
                 </div>
               </div>
-              {/* [FIX #4] Share 按钮暂时显示"功能开发中"，避免点击无反应 */}
+              {/* Not implemented yet: shown as visibly unavailable instead of
+                  a primary action that dead-ends in a "coming soon" toast. */}
               <button
+                type="button"
                 className="brutalist-btn share-action-btn"
-                onClick={() =>
-                  alert(t.featureComingSoon || "功能开发中，敬请期待 🌱")
-                }
-                title={t.shareImage}
+                disabled
+                aria-disabled="true"
+                title={t.featureComingSoon || "功能开发中，敬请期待 🌱"}
+                style={{ opacity: 0.55, cursor: "not-allowed" }}
               >
                 <Share2 size={16} /> <span>{t.shareImage}</span>
+                <span
+                  style={{
+                    marginLeft: 6,
+                    fontSize: "0.65rem",
+                    fontWeight: 800,
+                    padding: "1px 5px",
+                    border: "1px solid currentColor",
+                  }}
+                >
+                  {t.comingSoonBadge || "即将推出"}
+                </span>
               </button>
             </header>
 
@@ -196,15 +258,15 @@ function HistoryPage({ t, lang, categories }) {
                   <Zap size={14} /> {t.totalFocus}
                 </label>
                 <var>
-                  {dailyStats?.total ? Math.round(dailyStats.total / 60) : 0}{" "}
-                  <i>min</i>
+                  {Math.round(focusSeconds(dailyStats) / 60)}{" "}
+                  <i>{t.minUnit || "min"}</i>
                 </var>
               </div>
               <div className="quick-stat-item highlight-box">
                 <label>
                   <Award size={14} /> {t.focusScore}
                 </label>
-                <var>{dailyReview?.summary?.score || "-"}</var>
+                <var>{dailyReview?.summary?.score ?? "-"}</var>
               </div>
             </div>
 
@@ -287,11 +349,11 @@ function HistoryPage({ t, lang, categories }) {
                     opacity: 0.5;
                 }
                 .custom-day-cell.off-month:hover { 
-                    background: rgba(0,0,0,0.03); 
-                    border-color: rgba(0,0,0,0.05);
+                    background: var(--hover-bg); 
+                    border-color: var(--border-soft);
                 }
 
-                .day-num { font-size: 0.85rem; font-weight: 800; border-bottom: 1px solid rgba(0,0,0,0.05); width: 100%; text-align: center; padding-bottom: 2px; }
+                .day-num { font-size: 0.85rem; font-weight: 800; border-bottom: 1px solid var(--divider); width: 100%; text-align: center; padding-bottom: 2px; }
                 .indicators { 
                     display: flex; 
                     flex-direction: column;

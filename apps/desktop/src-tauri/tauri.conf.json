@@ -23,9 +23,9 @@
       {
         "title": "Seedo",
         "width": 1200,
-        "height": 1080,
-        "minWidth": 1200,
-        "minHeight": 1080,
+        "height": 900,
+        "minWidth": 1024,
+        "minHeight": 720,
         "resizable": true,
         "fullscreen": false,
         "decorations": false,
@@ -64,6 +64,12 @@
           "description": "Allow creating popup windows for AFK return",
           "windows": ["*"],
           "permissions": ["core:webview:allow-create-webview-window"]
+        },
+        {
+          "identifier": "app-info",
+          "description": "Allow reading the app version for the About page",
+          "windows": ["*"],
+          "permissions": ["core:app:allow-version"]
         },
         {
           "identifier": "autostart-control",

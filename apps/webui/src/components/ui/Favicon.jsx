@@ -4,7 +4,7 @@
 [POS]    ：UI Component
 [DECISION]：Use Google S2 Service for high-quality favicons with simple fallback.
 */
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Globe } from "lucide-react";
 
 const getDomain = (url) => {
@@ -20,6 +20,11 @@ const Favicon = ({ url, domain, size = 16, className, style }) => {
   const [error, setError] = useState(false);
 
   const targetDomain = domain || getDomain(url);
+
+  // Rows are reused across filters; a previous failure must not stick to a new domain
+  useEffect(() => {
+    setError(false);
+  }, [targetDomain]);
   if (!targetDomain)
     return (
       <Globe

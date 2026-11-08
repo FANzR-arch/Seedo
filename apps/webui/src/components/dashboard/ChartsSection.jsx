@@ -35,7 +35,7 @@ const DistributionTooltip = ({
   active,
   payload,
   distributionCategories,
-  lang,
+  t = {},
 }) => {
   if (!active || !payload?.length) return null;
 
@@ -48,18 +48,11 @@ const DistributionTooltip = ({
     .filter((row) => row.rawSeconds > 0)
     .sort((a, b) => b.rawSeconds - a.rawSeconds);
 
-  const labels =
-    lang === "zh"
-      ? {
-          ratio: "比例",
-          total: "总时长",
-          capacity: "容量",
-        }
-      : {
-          ratio: "Share",
-          total: "Total",
-          capacity: "Capacity",
-        };
+  const labels = {
+    ratio: t.distShare || "Share",
+    total: t.distTotal || t.total || "Total",
+    capacity: t.distCapacity || "Capacity",
+  };
 
   return (
     <div
@@ -67,7 +60,8 @@ const DistributionTooltip = ({
         background: "var(--bg-secondary)",
         borderRadius: "8px",
         border: "2px solid var(--border-color)",
-        boxShadow: "4px 4px 0 var(--border-color)",
+        boxShadow: "4px 4px 0 var(--shadow-color)",
+        color: "var(--text-main)",
         padding: "10px 12px",
         minWidth: "220px",
       }}
@@ -138,7 +132,8 @@ const DistributionTooltip = ({
           {labels.total}: {formatDuration(bucketData?.bucketTotalSec || 0)}
         </div>
         <div>
-          {labels.capacity}: {formatDuration(bucketData?.bucketCapacitySec || 0)}
+          {labels.capacity}:{" "}
+          {formatDuration(bucketData?.bucketCapacitySec || 0)}
         </div>
       </div>
     </div>
@@ -198,14 +193,15 @@ const ChartsSection = ({
         style={{ height: "350px", position: "relative" }}
       >
         <h4>{t.timeDist}</h4>
-        {isLoading ? (
-          <div
-            style={{
-              height: 280,
-              background: "transparent",
-            }}
-          />
-        ) : (
+        {/* Keep the previous chart on screen (dimmed) while loading instead of
+            unmounting it, so date/tab switches don't flash an empty card. */}
+        <div
+          aria-busy={isLoading || undefined}
+          style={{
+            opacity: isLoading ? 0.45 : 1,
+            transition: "opacity 0.2s ease-out",
+          }}
+        >
           <ResponsiveContainer width="100%" height={280}>
             <BarChart
               key={chartMotionKey}
@@ -241,11 +237,11 @@ const ChartsSection = ({
                 tickCount={4}
               />
               <Tooltip
-                cursor={{ fill: "rgba(0, 0, 0, 0.04)" }}
+                cursor={{ fill: "var(--hover-bg)", fillOpacity: 0.6 }}
                 content={
                   <DistributionTooltip
                     distributionCategories={distributionCategories || []}
-                    lang={lang}
+                    t={t}
                   />
                 }
               />
@@ -262,7 +258,7 @@ const ChartsSection = ({
               ))}
             </BarChart>
           </ResponsiveContainer>
-        )}
+        </div>
       </div>
 
       <div

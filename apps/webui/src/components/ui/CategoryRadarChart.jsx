@@ -26,8 +26,12 @@ const CategoryRadarChart = ({
   isAnimationActive = true,
   animationDuration = CHART_ANIMATION_DURATION,
 }) => {
+  // Content-based key: polling returns a new object every 10s; only recompute
+  // (and re-animate) when the numbers actually change.
+  const catsKey = JSON.stringify(stats?.categories || {});
+
   const radarData = useMemo(() => {
-    const catsMap = stats?.categories || {};
+    const catsMap = JSON.parse(catsKey);
     const baseCategories =
       categories && categories.length > 0
         ? categories.filter(
@@ -38,11 +42,7 @@ const CategoryRadarChart = ({
           )
         : [{ id: "Unclassified", name: t?.unclassified || "Unclassified" }];
 
-    const rawMax = Math.max(...Object.values(catsMap), 0);
-    const max = Math.max(rawMax, 1);
-    const baseline = max * 0.08;
-
-    return baseCategories.map((cat) => {
+    const resolved = baseCategories.map((cat) => {
       let value = catsMap[cat.id];
       if (value === undefined && cat.id) {
         const matchKey = Object.keys(catsMap).find(
@@ -63,14 +63,22 @@ const CategoryRadarChart = ({
         }
       }
 
-      return {
-        subject:
-          cat.id === "Unclassified" ? t?.unclassified || cat.name : cat.name,
-        A: (value || 0) + baseline,
-        fullMark: max + baseline,
-      };
+      return { cat, value: Number(value) || 0 };
     });
-  }, [stats?.categories, categories, t]);
+
+    // Scale only by the categories actually drawn (Offline/Unclassified are
+    // filtered out above and must not shrink the visible shape).
+    const rawMax = Math.max(...resolved.map((r) => r.value), 0);
+    const max = Math.max(rawMax, 1);
+    const baseline = max * 0.08;
+
+    return resolved.map(({ cat, value }) => ({
+      subject:
+        cat.id === "Unclassified" ? t?.unclassified || cat.name : cat.name,
+      A: value + baseline,
+      fullMark: max + baseline,
+    }));
+  }, [catsKey, categories, t]);
 
   const radarCx = "50%";
   const radarCy = "50%";

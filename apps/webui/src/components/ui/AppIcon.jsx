@@ -6,7 +6,6 @@
 */
 import React, { useState, useEffect, memo } from "react";
 import iconMap from "../../assets/icon_map.json";
-import { UIcolor } from "../../UIcolor";
 
 const iconCache = new Map(); // Global cache for base64 icons
 // [FIX #10] 缓存最大容量，超出时清除最旧的一半
@@ -23,30 +22,45 @@ const pruneIconCache = () => {
 
 const AppIcon = memo(
   ({ processName, path, category, colors, categories, size = 24 }) => {
-    const [iconSrc, setIconSrc] = useState(null);
+    // Seed from the cache so remounts (e.g. tab switches) don't flash the
+    // letter tile before the cached icon is applied.
+    const [iconSrc, setIconSrc] = useState(
+      () => (path && iconCache.get(path)) || null,
+    );
     const [useNetworkIcon, setUseNetworkIcon] = useState(false);
     const [imageError, setImageError] = useState(false);
 
-    // Keep the resolved app icon while category changes, otherwise
-    // reclassification blanks the icon and the component falls back to a letter.
-    useEffect(() => {
-      setIconSrc(null);
-      setUseNetworkIcon(false);
-    }, [processName, path]);
-
-    // Check for custom category icon
+    // Check for custom category icon (image stored as iconImage, or as icon when iconType is image)
+    const categoryObj = categories && categories.find((c) => c.id === category);
     const customCategoryIcon =
-      categories && categories.find((c) => c.id === category)?.iconImage;
+      categoryObj?.iconImage ||
+      (categoryObj?.iconType === "image" &&
+      typeof categoryObj?.icon === "string" &&
+      /^(data:|https?:|asset:|blob:)/.test(categoryObj.icon)
+        ? categoryObj.icon
+        : null);
 
     useEffect(() => {
       setImageError(false);
     }, [processName, path, customCategoryIcon]);
 
     useEffect(() => {
+      // Ignore late responses after processName/path changed or unmount, so a
+      // slow lookup for a previous item can't overwrite the current icon.
+      let cancelled = false;
       const loadIcon = async () => {
-        if (!processName) return;
+        if (!processName) {
+          setIconSrc(null);
+          setUseNetworkIcon(false);
+          return;
+        }
         // Reset states
         setImageError(false);
+        const cachedNow = path && iconCache.get(path);
+        if (!cachedNow) {
+          setIconSrc(null);
+          setUseNetworkIcon(false);
+        }
 
         // 1. 从 Tauri API 获取本地图标 (Base64)
         // 只有当 path 存在且看起来像完整路径时才尝试
@@ -66,6 +80,7 @@ const AppIcon = memo(
             const api = window.tauriAPI;
             if (api && api.getAppIcon) {
               const base64Icon = await api.getAppIcon(path);
+              if (cancelled) return;
               if (base64Icon) {
                 pruneIconCache(); // 超出容量时修剪
                 iconCache.set(path, base64Icon); // Cache it
@@ -110,6 +125,9 @@ const AppIcon = memo(
       };
 
       loadIcon();
+      return () => {
+        cancelled = true;
+      };
     }, [processName, path]);
 
     // Render Logic
@@ -173,7 +191,7 @@ const AppIcon = memo(
           height: size,
           flexShrink: 0,
           background: (colors && colors[category]) || "#b7b7a4",
-          color: UIcolor.基础色.纯黑,
+          color: "var(--text-on-accent)",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",

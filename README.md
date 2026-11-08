@@ -9,7 +9,7 @@ Seedo is a local-first Windows desktop time-tracking app with AI review. The des
   - desktop activity tracking and time aggregation
   - browser extension sidecar for `url`, `title`, `favicon`, `pageType`, `timestamp`
   - category management, offline tags, daily intent, AI summary
-  - export center, category template import/export, SQLite backup
+  - export center, classification bundle import/export, SQLite backup
 - Explicitly not available in the current desktop build:
   - full history import
   - built-in auto updater
@@ -20,7 +20,7 @@ Seedo is a local-first Windows desktop time-tracking app with AI review. The des
 - Raw export `event`: `csv`, `json`
 - Raw export `segment`: `json`
 - Report export `doc`: `markdown`
-- Category template import/export: available
+- Classification bundle import/export: available
 - SQLite backup: available
 - History import: unavailable and should fail clearly
 
@@ -30,10 +30,9 @@ Seedo is a local-first Windows desktop time-tracking app with AI review. The des
 - `apps/webui`: React dashboard and settings UI
 - `apps/landing-page`: marketing site
 - `apps/extension`: Chrome/Edge extension for browser-side activity
-- `docs/`: current source-of-truth docs
-- `docs/research/`: archived research snapshots and diagram source files
+- `docs/`: project documentation
 - `artifacts/`: audit outputs and generated reports
-- `Release_v4.3.4/`: packaged desktop release artifacts
+- `scripts/`: diagnostics, maintenance, migration, and helper scripts
 
 ## Data and Runtime Notes
 
@@ -45,6 +44,7 @@ Seedo is a local-first Windows desktop time-tracking app with AI review. The des
 ## Development
 
 ```bash
+npm install
 npm run dev:web
 npm run dev:landing
 npm run dev:desktop
@@ -55,9 +55,4 @@ cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
 
 ## Documentation Guide
 
-- `docs/PRD.md`: current scope, target users, and hard feature boundaries
-- `docs/db_schema.md`: current SQLite schema and table roles
-- `docs/AUTO_UPDATER_FLOW.md`: updater status and future enablement requirements
-- `docs/产品设计白皮书.md`: product worldview and design rationale
-
-`docs/research/` contains dated research material and archived analysis. It should not be treated as the current release contract.
+- `项目说明.md`: current project overview, functionality guide, usage guide, data paths, and known limitations
