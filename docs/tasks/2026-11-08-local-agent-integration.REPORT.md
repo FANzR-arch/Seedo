@@ -53,6 +53,7 @@ agent-worklog 的同步实现和 golden 快照保存于 `efee775`。收尾时根
 | 同步失败恢复 | 假本机 HTTP 服务，批次失败不推进状态，重跑去重，未启用和缺失服务降级，超时有界 |
 | 脱敏 fixture | 两仓库的 redaction-cases.json SHA-256 一致 |
 | `git diff --check` | 通过 |
+| NSIS 安装包 | Release 构建与打包通过，解包核对 6 个工具包文件和扩展 zip，临时 home 安装、keys CLI、卸载通过 |
 
 前端构建仍提示既有动态与静态导入混用、主包体积超过 500KB。原采集器在 unittest 的默认警告模式下有未关闭文件的 ResourceWarning，测试仍全部通过。
 普通浏览器预览的既有页面会输出缺少 Tauri invoke 的诊断。新增设置组件在这种环境显示说明状态，新增 API 包装返回 null 或空值，页面可继续操作。
@@ -106,11 +107,22 @@ npx --offline --package @playwright/cli playwright-cli -s=seedo-fixes run-code -
 
 回归覆盖首次点击、保存失败、失败后重试、并行编辑草稿保护、键盘切换失败回滚。测试使用模拟 IPC 配置，未写入真实数据库与真实 Agent 配置。
 若此前已用存在抽稀问题的版本生成 Agent 记录，既有事件需要另行核对与重算；本次没有擅自清除真实历史记录。
-真实桌面升级、真实 Agent 安装与复盘写回、正式安装包仍按下方清单验收。
+真实桌面升级、真实 Agent 安装与复盘写回仍按下方清单验收。安装包已在追加打包环节生成并检查内容。
+
+## 2026-11-08 覆盖安装包
+
+- 文件为 `Release_v4.3.4/Seedo_4.3.4_x64-setup_20261108_local-agent.exe`，20,807,269 字节。
+- 版本号沿用 4.3.4，包含 Seedo 代码提交 `d5e2c0d` 的修复。原安装包保留在 Release 目录的原文件名下。
+- SHA-256 为 `B06679090CD9A006ED67CBC9B5DDB34C0346D1E3D40281FE254DCF8D21E41616`。
+- 构建使用本机缓存，Cargo 离线模式，NSIS 安装包成功生成。安装包未做 Authenticode 签名。
+- 解包后的 6 个 Agent 工具包文件与仓库源文件逐一哈希一致，tests 未打入安装包，原扩展 zip 的目标路径与内容核对一致。
+- 使用解包后的 install.mjs 在临时 home 安装到 Claude 与 Codex 目录，运行自包含 keys CLI 并卸载成功。
+- 本机注册表显示已安装版本为 4.3.4。生成的安装脚本支持同版本 `Add/Reinstall components`，应用数据仍使用独立的 `com.seedo.desktop` 目录。
+- 覆盖安装前先备份应用数据并退出托盘程序，再运行这份新 EXE，选择重新安装并沿用原安装目录。实际覆盖安装由用户执行。
 
 ## 用户手动验收
 
-先用当前任务分支启动更新后的桌面程序。仓库开发命令为 `npm run dev:desktop`。本次只做编译检查与测试，尚未生成新的安装包。
+可使用上方新 EXE 覆盖安装后启动桌面程序，或使用仓库开发命令 `npm run dev:desktop`。实际用户环境中的覆盖安装与首次启动仍待确认。
 
 - [ ] 在设置中开启读取接口，用下方 PowerShell 读取当天统计，核对总时长、专注时长、分类与界面一致。
 - [ ] 关闭读取接口后，相同统计调用返回 403 disabled。
