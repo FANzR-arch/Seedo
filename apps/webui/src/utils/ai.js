@@ -9,6 +9,8 @@ import {
   getCategorySuggestionSystemPrompt,
   getIntentWeightsPrompt,
 } from "../prompts";
+import { tauriAPI } from "../tauriAPI";
+import { agentDateRange, formatAgentDuration } from "./agentWork";
 
 const toLocalDate = (input) => {
   if (input instanceof Date && !Number.isNaN(input.getTime())) {
@@ -217,6 +219,14 @@ export const AIService = {
       dataContext = `- Category Breakdown: ${categories}\n- Top Apps: ${topApps}`;
     }
 
+    const agentRange = agentDateRange(toLocalDate(reviewAnchorDate) || new Date(), timeRange);
+    const agentWork = timeRange === "day" ? await tauriAPI.getAgentSummary(agentRange.startDate) : await tauriAPI.getAgentSummaryRange(agentRange.startDate, agentRange.endDate);
+    if (agentWork?.sessions?.length) {
+      dataContext += "\n[AGENT WORK] (time AI agents worked on the user's behalf, independent of the user's own screen time)\n";
+      for (const session of agentWork.sessions) dataContext += `- ${session.agent} · ${session.project || ""} · ${formatAgentDuration(session.work_sec)} · ${session.has_timing ? "activity-based" : "session only, timing unavailable"}\n`;
+      dataContext += `Agents worked ${formatAgentDuration(agentWork.while_away_sec)} while the user was away.\n`;
+    }
+
     // 2. [v4.5] LOCAL SCORE & KEYWORDS CALCULATION (DUAL-BRAIN)
     // 2.1 Get Intent Weights from AI (Lightweight call)
     const availableCategories = Object.keys(stats.categories || {});
@@ -283,7 +293,7 @@ export const AIService = {
       .join(", ");
 
     // 3. Construct Prompt with Pre-calculated values
-    const systemPrompt = getDailyReviewSystemPrompt(lang, timeRange);
+    const systemPrompt = getDailyReviewSystemPrompt(lang, timeRange) + "\nAgent work time is separate from the user's time and must be excluded from user time totals and review scores.";
     const reviewPeriodLabel = getReviewPeriodLabel(timeRange, reviewAnchorDate);
 
     // [Sandwich Prompting]

@@ -14,6 +14,7 @@ import CategoryPieChart from "./ui/CategoryPieChart";
 import CategoryRadarChart from "./ui/CategoryRadarChart";
 import { UIcolor } from "../UIcolor";
 import { focusSeconds } from "../utils/metrics";
+import { formatAgentDuration } from "../utils/agentWork";
 
 const toLocalDateStr = (d) => {
   const offset = d.getTimezoneOffset() * 60000;
@@ -25,6 +26,7 @@ function HistoryPage({ t, lang, categories }) {
   const [monthlyStats, setMonthlyStats] = useState([]);
   const [dailyReview, setDailyReview] = useState(null);
   const [dailyStats, setDailyStats] = useState(null);
+  const [dailyAgent, setDailyAgent] = useState(null);
   const [isDailyLoading, setIsDailyLoading] = useState(false);
   // Month currently displayed by the calendar (may differ from selectedDate
   // when the user pages with the arrows).
@@ -70,13 +72,15 @@ function HistoryPage({ t, lang, categories }) {
       setIsDailyLoading(true);
       const dateStr = toLocalDateStr(selectedDate);
       try {
-        const [review, stats] = await Promise.all([
+        const [review, stats, agent] = await Promise.all([
           tauriAPI.getDailyReviewComposite(dateStr),
           tauriAPI.getStatsByDate(dateStr),
+          tauriAPI.getAgentSummary(dateStr),
         ]);
         if (cancelled) return;
         setDailyReview(review);
         setDailyStats(stats);
+        setDailyAgent(agent);
       } finally {
         if (!cancelled) setIsDailyLoading(false);
       }
@@ -270,6 +274,7 @@ function HistoryPage({ t, lang, categories }) {
               </div>
             </div>
 
+            {dailyAgent?.agent_busy_sec > 0 && <p>{t.agentRecords} {formatAgentDuration(dailyAgent.agent_busy_sec)}</p>}
             <div className="details-body-scroll">
               <section className="info-section">
                 <h3 className="info-title">

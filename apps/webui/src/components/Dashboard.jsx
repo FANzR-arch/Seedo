@@ -17,6 +17,7 @@ import DailyIntentWidget from "./DailyIntentWidget";
 import DetailedActivityList from "./DetailedActivityList";
 import Header from "./dashboard/Header";
 import StatsCards from "./dashboard/StatsCards";
+import AgentWorkCard from "./dashboard/AgentWorkCard";
 import ChartsSection from "./dashboard/ChartsSection";
 import ActivityTable from "./dashboard/ActivityTable";
 
@@ -58,6 +59,8 @@ const CONTEXT_MENU_CSS = `
 `;
 
 const Dashboard = ({
+  agentData,
+  onAgentConnect,
   stats,
   isStatsLoading,
   timeRange,
@@ -422,7 +425,9 @@ const Dashboard = ({
       />
 
       {/* 图表展示区 */}
+      <AgentWorkCard data={agentData} timeRange={timeRange} t={t} onRefresh={onRefresh} onConnect={onAgentConnect} />
       <ChartsSection
+        agentData={agentData}
         distributionData={distributionDisplayData}
         distributionCategories={distributionCategories}
         categories={categories}

@@ -40,6 +40,7 @@ import DatePicker from "./components/ui/DatePicker";
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import AnimateLayout from "./components/AnimateLayout";
 import { tauriAPI } from "./tauriAPI";
+import { agentDateRange } from "./utils/agentWork";
 
 const rangeMap = {
   week: "week",
@@ -87,6 +88,7 @@ function App() {
     categories: {},
   });
   const [isStatsLoading, setIsStatsLoading] = useState(false);
+  const [agentData, setAgentData] = useState(null);
   const [customCategories, setCustomCategories] = useState([]);
   const [contextMenu, setContextMenu] = useState(null);
   const [offlineTags, setOfflineTags] = useState([]);
@@ -247,6 +249,11 @@ function App() {
         );
       }
 
+      const agentRange = agentDateRange(anchorDateObj, queryRange);
+      const [agentSummary, agentConfig, agentSync] = await Promise.all([
+        queryRange === "day" ? tauriAPI.getAgentSummary(anchorDateStr) : tauriAPI.getAgentSummaryRange(agentRange.startDate, agentRange.endDate),
+        tauriAPI.getAgentApiConfig(), tauriAPI.getAgentWorklogSyncStatus(),
+      ]);
       // Drop stale responses, only apply latest request result.
       if (requestId !== latestFetchIdRef.current) return;
 
@@ -263,6 +270,7 @@ function App() {
       if (!isSameQuery) return;
 
       setStats(data);
+      setAgentData({ summary: agentSummary, enabled: agentConfig?.agentlog_enabled || false, sync: agentSync, ...agentRange });
       lastAppliedQueryKeyRef.current = queryKey;
       setIsStatsLoading(false);
     } catch (err) {
@@ -272,6 +280,12 @@ function App() {
       }
     }
   }, []);
+
+  useEffect(() => {
+    const refresh = () => { if (isStatsTab(activeTabRef.current)) fetchData(); };
+    window.addEventListener("agent_config_changed", refresh);
+    return () => window.removeEventListener("agent_config_changed", refresh);
+  }, [fetchData]);
 
   // Fetch when query parameters change (only on tabs that show these stats)
   useEffect(() => {
@@ -771,6 +785,8 @@ function App() {
 
               {activeTab === "dashboard" && (
                 <Dashboard
+                  agentData={agentData}
+                  onAgentConnect={() => { window.location.hash = "agent"; setActiveTab("settings"); }}
                   stats={stats}
                   isStatsLoading={isStatsLoading}
                   timeRange={timeRange}

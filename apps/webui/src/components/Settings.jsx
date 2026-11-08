@@ -43,7 +43,7 @@ const mergeWithDefaults = (defaults, stored) => {
 };
 
 const Settings = ({ t }) => {
-  const [activeTab, setActiveTab] = useState("general");
+  const [activeTab, setActiveTab] = useState(() => window.location.hash === "#agent" ? "agent" : "general");
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const settingsRef = useRef(null);

@@ -1,0 +1,150 @@
+.agent-work-card {
+  padding: 24px;
+  margin-top: 20px;
+  border: 2px solid var(--border-color);
+  border-radius: 16px;
+  background: var(--bg-secondary);
+  color: var(--text-main);
+  box-shadow: 4px 4px 0 var(--shadow-color);
+}
+.agent-work-heading,
+.agent-work-heading > span,
+.agent-running {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.agent-work-heading {
+  justify-content: space-between;
+  font-weight: 800;
+}
+.agent-work-card button,
+.agent-session-list button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+.agent-work-card button:focus-visible,
+.agent-session-list button:focus-visible,
+.agent-track i:focus-visible {
+  outline: 2px solid var(--text-main);
+  outline-offset: 3px;
+}
+.agent-work-card .agent-work-open {
+  border: 0;
+  padding: 14px 0;
+  margin: 8px 0;
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+}
+.agent-work-open strong {
+  font-size: 32px;
+  letter-spacing: -1px;
+}
+.agent-work-open span,
+.agent-running,
+.agent-work-card p {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+.agent-projects {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.agent-projects > div {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) 2fr 80px;
+  gap: 16px;
+  align-items: center;
+  font-size: 13px;
+}
+.agent-project-bar {
+  height: 6px;
+  border-radius: 4px;
+  background: var(--border-color);
+}
+.agent-project-bar i {
+  display: block;
+  height: 100%;
+  background: var(--text-main);
+  border-radius: inherit;
+}
+.agent-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+.agent-badges > span {
+  padding: 5px 9px;
+  font-size: 11px;
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+}
+.agent-session-list {
+  max-height: 65vh;
+  overflow-y: auto;
+  color: var(--text-main);
+}
+.agent-session-list article {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+.agent-session-list article > div {
+  flex: 1;
+  min-width: 0;
+}
+.agent-session-list p {
+  overflow-wrap: anywhere;
+}
+.agent-session-list small,
+.agent-session-list footer {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.agent-session-list small {
+  display: block;
+  margin-top: 6px;
+}
+.agent-session-list footer {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 0 4px;
+}
+.agent-track {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 12px;
+  font-size: 10px;
+}
+.agent-track > span {
+  width: 28px;
+  color: var(--text-secondary);
+}
+.agent-track > div {
+  position: relative;
+  height: 8px;
+  flex: 1;
+  background: var(--border-color);
+  border-radius: 4px;
+}
+.agent-track i {
+  position: absolute;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 3px;
+  background: var(--text-main);
+}

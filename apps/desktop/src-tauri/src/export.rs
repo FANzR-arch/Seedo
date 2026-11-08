@@ -66,6 +66,8 @@ pub struct ExportSummary {
 
 #[derive(Debug, Serialize)]
 pub struct StandardExportPackage {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub agent_sessions: Option<Vec<serde_json::Value>>,
     pub version: u32,
     pub exported_at: String,
     pub range: ExportRange,
@@ -183,6 +185,12 @@ pub fn export_standard_package(
     let event_count = events.len();
 
     let package = StandardExportPackage {
+        agent_sessions: {
+            let summary = db.get_agent_summary(start_ts,end_ts,Local::now().timestamp_millis()).map_err(|e|e.to_string())?;
+            let mut sessions = summary["sessions"].as_array().cloned().unwrap_or_default();
+            if redact { for session in &mut sessions { if let Some(obj)=session.as_object_mut() {obj.remove("title");obj.remove("cwd");} } }
+            if sessions.is_empty() {None} else {Some(sessions)}
+        },
         version: 1,
         exported_at: Local::now().to_rfc3339(),
         range: ExportRange {
@@ -209,6 +217,20 @@ pub fn export_standard_package(
 mod tests {
     use super::*;
     use rusqlite::params;
+
+    #[test]
+    fn agent_export_is_optional_redacted_and_separate_from_user_totals() {
+        let dir=std::env::temp_dir().join(format!("seedo-agent-export-{}",uuid::Uuid::new_v4()));
+        let db=DbManager::new_for_test(dir.join("test.db").to_string_lossy().into());
+        let now=Local::now().timestamp_millis();
+        db.ingest_agent_events(&[serde_json::json!({"agent":"codex","session_id":"synthetic","event_id":"start","event":"prompt","ts":now-120_000,"cwd":"D:/Synthetic","title":"Example task"}),serde_json::json!({"agent":"codex","session_id":"synthetic","event_id":"end","event":"turn_end","ts":now-60_000})],&serde_json::json!({"agentlog_capture":"title","agentlog_exclude":[]}),now).unwrap();
+        let value:serde_json::Value=serde_json::from_str(&export_standard_package(&db,now-180_000,now,"custom",true).unwrap()).unwrap();
+        assert_eq!(value["summary"]["total_duration_sec"],0);
+        assert_eq!(value["agent_sessions"][0]["project"],"Synthetic");
+        assert!(value["agent_sessions"][0].get("cwd").is_none());
+        assert!(value["agent_sessions"][0].get("title").is_none());
+        let _=std::fs::remove_dir_all(dir);
+    }
 
     #[test]
     fn standard_export_package_matches_contract_shape() {

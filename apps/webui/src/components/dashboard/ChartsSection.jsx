@@ -5,6 +5,7 @@
 [DECISION] chart always uses a fixed 0-100% occupancy axis
 */
 import React from "react";
+import { AgentTrack } from "./AgentWorkCard";
 import {
   BarChart,
   Bar,
@@ -141,6 +142,7 @@ const DistributionTooltip = ({
 };
 
 const ChartsSection = ({
+  agentData,
   distributionData,
   distributionCategories,
   stats,
@@ -259,6 +261,7 @@ const ChartsSection = ({
             </BarChart>
           </ResponsiveContainer>
         </div>
+        {timeRange === "day" && <AgentTrack data={agentData} t={t} />}
       </div>
 
       <div
