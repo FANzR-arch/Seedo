@@ -20,6 +20,10 @@ use url::Url;
 // [NEW] Global pause flag
 static IS_PAUSED: AtomicBool = AtomicBool::new(false);
 
+pub fn is_paused() -> bool {
+    IS_PAUSED.load(Ordering::SeqCst)
+}
+
 pub fn set_paused(paused: bool) {
     IS_PAUSED.store(paused, Ordering::SeqCst);
     println!("[Collector] Tracking paused: {}", paused);

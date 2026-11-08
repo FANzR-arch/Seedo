@@ -100,6 +100,7 @@ pub struct AttributionRule {
 // ---- DbManager 结构体 ----
 
 /// 数据库管理器：持有 SQLite 文件路径，所有方法通过 connect() 获取连接
+#[derive(Clone)]
 pub struct DbManager {
     path: String,
 }

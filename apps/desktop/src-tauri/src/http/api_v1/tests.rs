@@ -1,0 +1,92 @@
+use super::*;
+use crate::db::{DbManager, Event, local_midnight_ms};
+
+struct Fixture { ctx: ApiContext, dir: std::path::PathBuf }
+impl Fixture {
+    fn new() -> Self {
+        let dir = std::env::temp_dir().join(format!("seedo-api-{}",uuid::Uuid::new_v4()));
+        let db = DbManager::new_for_test(dir.join("test.db").to_string_lossy().into());
+        db.save_settings("agent_api_enabled".into(),"true".into()).unwrap();
+        let api = Arc::new(AgentApi::new(db,dir.clone(),"test".into()));
+        api.refresh_discovery_file().unwrap();
+        Self { ctx:ApiContext::new(api), dir }
+    }
+    fn request(&self,path: &str) -> ApiRequest {
+        ApiRequest { method:"GET".into(),path:path.into(),headers:HashMap::from([
+            ("host".into(),"127.0.0.1:16123".into()),
+            ("authorization".into(),format!("Bearer {}",self.ctx.api.token().unwrap())),
+        ]), ..Default::default() }
+    }
+    fn setting(&self,key:&str,value:&str) {
+        self.ctx.api.db.save_settings(key.into(),value.into()).unwrap();
+        *self.ctx.api.cache.lock().unwrap() = None;
+    }
+}
+impl Drop for Fixture { fn drop(&mut self) { let _ = std::fs::remove_dir_all(&self.dir); } }
+
+#[test]
+fn authentication_origin_host_switch_and_rate_limit() {
+    let f = Fixture::new();
+    let mut req = f.request("/api/v1/status");
+    assert_eq!(handle(&req,&f.ctx).status,200);
+    for origin in ["https://evil.example","chrome-extension://x"] {
+        req.headers.insert("origin".into(),origin.into());
+        assert_eq!(handle(&req,&f.ctx).status,403);
+    }
+    req.headers.remove("origin"); req.headers.insert("host".into(),"evil.example:16123".into());
+    assert_eq!(handle(&req,&f.ctx).status,403);
+    req = f.request("/api/v1/status");
+    f.setting("agent_api_enabled","false");
+    assert_eq!(handle(&req,&f.ctx).status,200);
+    req.path = "/api/v1/stats/day".into();
+    assert_eq!(handle(&req,&f.ctx).body["error"]["code"],"disabled");
+    req.headers.remove("authorization");
+    for _ in 0..10 { assert_eq!(handle(&req,&f.ctx).status,401); }
+    assert_eq!(handle(&f.request("/api/v1/status"),&f.ctx).status,429);
+}
+
+#[test]
+fn strict_inputs_redaction_and_stat_consistency() {
+    let f = Fixture::new();
+    let d = date("2026-11-07").ok().unwrap(); let start = local_midnight_ms(d);
+    let make = |source: &str, a: i64, b: i64| Event { id:None,source:source.into(),start_ts:start+a*60_000,end_ts:start+b*60_000,
+        app_or_domain:"editor".into(),title:"private".into(),url:Some("https://private.example".into()),path:Some("secret".into()),page_type:None,is_redacted:false };
+    f.ctx.api.db.insert_events_batch(&vec![make("desktop",540,660),make("offline",600,660),make("offline",1410,1470)]).unwrap();
+    let mut req = f.request("/api/v1/stats/day"); req.query.insert("date".into(),d.to_string());
+    let stats = handle(&req,&f.ctx).body["data"].clone();
+    assert_eq!(stats["total"],9000); assert_eq!(stats["focus_sec"],3600);
+    req.path = "/api/v1/activities".into(); req.query.insert("limit".into(),"1".into());
+    let activities = handle(&req,&f.ctx).body["data"].clone();
+    assert_eq!(activities["total_effective_sec"],stats["total"]); assert_eq!(activities["truncated"],true);
+    f.setting("agent_api_detail","no_titles");
+    fn check(value: &Value) {
+        match value {
+            Value::Object(obj) => { for (k,v) in obj { assert!(!["title","url","path"].contains(&k.as_str())); check(v); } }
+            Value::Array(arr) => { for v in arr { check(v); } }
+            _ => {}
+        }
+    }
+    check(&handle(&req,&f.ctx).body);
+    req.query.insert("date".into(),"2026-02-30".into()); assert_eq!(handle(&req,&f.ctx).status,400);
+    req = f.request("/api/v1/intent"); req.query.insert("key".into(),"2026-W45x".into());
+    assert_eq!(handle(&req,&f.ctx).status,400);
+    for key in ["2026-W5","2026-11_month","2026_year","2026-W53"] { assert!(key_range(key).is_ok()); }
+    for key in ["2026-W05","2027-W53","2026-1-01","2026-13_month"] { assert!(key_range(key).is_err()); }
+}
+
+#[test]
+fn wal_backup_is_readable_and_tokens_never_enter_discovery_or_logs() {
+    let f = Fixture::new();
+    let conn = f.ctx.api.db.connect().unwrap();
+    let mode:String = conn.query_row("PRAGMA journal_mode",[],|r|r.get(0)).unwrap(); assert_eq!(mode,"wal");
+    let backup = f.dir.join("backup.db");
+    conn.execute("VACUUM INTO ?1",[backup.to_string_lossy().as_ref()]).unwrap();
+    let copied = rusqlite::Connection::open(backup).unwrap();
+    assert_eq!(copied.query_row("SELECT value FROM settings WHERE key='agent_api_enabled'",[],|r|r.get::<_,String>(0)).unwrap(),"true");
+    let token = f.ctx.api.token().unwrap();
+    assert!(!std::fs::read_to_string(f.dir.join("agent_api.json")).unwrap().contains(&token));
+    let req = f.request("/api/v1/status"); let response = handle(&req,&f.ctx);
+    assert!(!response.body.to_string().contains(&token));
+    assert!(!json!(*f.ctx.api.log.lock().unwrap()).to_string().contains(&token));
+}
+

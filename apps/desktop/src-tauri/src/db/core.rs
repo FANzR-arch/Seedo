@@ -46,7 +46,9 @@ impl DbManager {
     /// 输出：rusqlite::Connection
     /// 常见错误：文件被锁定 → 返回 Err
     pub(crate) fn connect(&self) -> Result<Connection> {
-        Connection::open(&self.path)
+        let conn = Connection::open(&self.path)?;
+        conn.busy_timeout(std::time::Duration::from_secs(3))?;
+        Ok(conn)
     }
 
     /// 初始化数据库表结构
@@ -56,6 +58,7 @@ impl DbManager {
     /// 常见错误：SQL 语法错误 → 返回 Err；迁移失败 → 返回 Err
     pub fn init(&self) -> Result<()> {
         let mut conn = self.connect()?;
+        let _: String = conn.query_row("PRAGMA journal_mode=WAL", [], |row| row.get(0))?;
 
         // 事件表
         conn.execute(

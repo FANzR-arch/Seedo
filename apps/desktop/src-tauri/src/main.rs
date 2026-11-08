@@ -15,6 +15,8 @@ mod windows_api;
 mod migration;
 mod icon;
 mod http_server; // [NEW]
+mod http;
+mod agent_api;
 mod export; // [NEW] v4.3
 mod import_export; // [NEW] v4.5
 
@@ -491,6 +493,9 @@ fn main() {
 
             let db_manager = DbManager::new(app.handle());
             crate::migration::check_and_migrate_legacy_data(app.handle(), &db_manager);
+            let agent_api = Arc::new(agent_api::AgentApi::new(db_manager.clone(), app.path().app_data_dir()?, app.package_info().version.to_string()));
+            agent_api.refresh_discovery_file().map_err(std::io::Error::other)?;
+            let api_context = http::context(agent_api);
             
             let state = app.state::<AppState>();
             {
@@ -502,7 +507,7 @@ fn main() {
             let browser_state = Arc::new(Mutex::new(BrowserState::default()));
             
             // [NEW] 2. Start HTTP Server
-            http_server::start_server(browser_state.clone());
+            http_server::start_server(browser_state.clone(), api_context);
 
             // 3. Anonymous usage heartbeat (install id + version only, no activity
             //    data). Users can turn it off in Settings: key `telemetry_enabled`
