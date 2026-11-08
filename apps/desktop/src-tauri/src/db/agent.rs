@@ -349,6 +349,13 @@ impl DbManager {
                 })?
                 .collect::<Result<Vec<_>>>()?;
             let spans = clip(&working_intervals(&events, now), start, end);
+            if spans.is_empty()
+                && !events
+                    .iter()
+                    .any(|event| event.ts >= start && event.ts < end)
+            {
+                continue;
+            }
             let work = seconds(&spans);
             session_work += work;
             let has_timing = events
@@ -361,7 +368,8 @@ impl DbManager {
                 .filter(|e| e.kind != "session_start" && e.ts <= now)
                 .last();
             session["running"] = json!(
-                session["ended_at"].is_null()
+                end == now
+                    && session["ended_at"].is_null()
                     && last.is_some_and(|e| matches!(e.kind.as_str(), "prompt" | "heartbeat")
                         && now - e.ts <= IDLE_GAP_MS)
             );

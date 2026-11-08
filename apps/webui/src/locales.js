@@ -7,6 +7,7 @@
 export const translations = {
   en: {
     tabAgent: "Local Agent",
+    agentInvalidRetention: "Retention must be an integer from 0 to 36500 days.",
     agentWorking: "Working",
     agentSessionList: "Agent sessions",
     agentSessionUnit: "sessions",
@@ -514,6 +515,7 @@ export const translations = {
   },
   zh: {
     tabAgent: "本地 Agent",
+    agentInvalidRetention: "保留天数必须是 0 到 36500 之间的整数。",
     agentWorking: "工作中",
     agentSessionList: "Agent 会话列表",
     agentSessionUnit: "个会话",

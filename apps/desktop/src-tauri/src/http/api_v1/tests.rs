@@ -290,3 +290,15 @@ fn fresh_database_keeps_all_new_permissions_disabled() {
     assert!(api.token().is_none());
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn unavailable_discovery_file_does_not_abort_optional_startup() {
+    let dir = std::env::temp_dir().join(format!("seedo-discovery-{}", uuid::Uuid::new_v4()));
+    let db = DbManager::new_for_test(dir.join("test.db").to_string_lossy().into());
+    std::fs::create_dir(dir.join("agent_api.json")).unwrap();
+    let api = AgentApi::new(db, dir.clone(), "test".into());
+    assert!(api.refresh_discovery_file().is_err());
+    api.initialize();
+    assert!(api.db.get_today_stats().is_ok());
+    let _ = std::fs::remove_dir_all(dir);
+}

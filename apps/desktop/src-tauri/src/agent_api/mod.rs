@@ -62,6 +62,28 @@ impl AgentApi {
         }
     }
 
+    /// Optional integration setup must not prevent the time tracker from starting.
+    pub fn initialize(&self) {
+        if self.refresh_discovery_file().is_err() {
+            log::warn!("[Agent] Could not refresh the local API discovery file");
+        }
+        let settings = match self.settings() {
+            Ok(settings) => settings,
+            Err(_) => {
+                log::warn!("[Agent] Could not read Agent settings during startup");
+                return;
+            }
+        };
+        let days = settings["agentlog_retention_days"].as_u64().unwrap_or(180) as u32;
+        if self
+            .db
+            .prune_agent_records(days, chrono::Local::now().timestamp_millis())
+            .is_err()
+        {
+            log::warn!("[Agent] Could not clean up expired Agent records");
+        }
+    }
+
     pub fn settings(&self) -> Result<Value, String> {
         let mut cache = self.cache.lock().map_err(|_| "配置暂不可用")?;
         if let Some((at, value)) = cache.as_ref() {

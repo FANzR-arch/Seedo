@@ -28,7 +28,7 @@ Seedo 从原分支 `fix/v4.3.5-audit-ux-polish` 建立任务分支。全部提�
 | 6 | 概览卡片与会话弹窗、独立时间轨道、历史页、AI 复盘上下文、可选 Agent 导出与脱敏、双语深浅色预览。33 项 Rust 测试通过 | `92a78b1` |
 | 7 | 意图和复盘写回、Rust 评分、20 组共用对拍数据、前端纯评分函数、Tauri 写入事件与有草稿保护的刷新。35 项 Rust、7 项 Node 测试通过 | `32b4214` |
 | 8 | worklog-report 可选时间数据读取、失败降级、时间投入字段与日周模板。修改前完成整目录备份，skill 校验通过 | `6646a41` |
-| 9 | README、使用说明、4.4.0 Unreleased 更新记录、本报告、毫秒时间戳归一化、边界补测和最终验证。最终结果见下表 | 本报告所在提交 |
+| 9 | README、使用说明、4.4.0 Unreleased 更新记录、本报告、毫秒时间戳归一化、边界补测和最终验证。最终结果见下表 | `8274f78` |
 
 agent-worklog 的同步实现和 golden 快照保存于 `efee775`。收尾时根据本机实际目录补充 CODEX_HOME 支持、多文本块处理和超时测试，提交为 `5f94441`。
 
@@ -37,11 +37,12 @@ agent-worklog 的同步实现和 golden 快照保存于 `efee775`。收尾时根
 | 检查 | 结果 |
 |---|---|
 | `cargo check --offline` | 通过，0 warning |
-| `cargo test --offline` | 38 / 38 通过，包含原有 23 项测试 |
+| `cargo test --offline` | 40 / 40 通过，包含原有 23 项测试 |
 | `npm run build --workspace=seedo-webui` | 通过 |
 | `node --test integrations/agent-kit/tests` | 7 / 7 通过 |
 | `node scripts/check-locales.mjs` | en 与 zh key 一致，扫描用法无缺失 |
-| agent-worklog 中 `python -m unittest discover tests` | 6 / 6 通过 |
+| agent-worklog 中 `python -m unittest discover tests` | 10 / 10 通过 |
+| 设置页浏览器回归 | 5 个场景，中英文各跑一遍，全部通过 |
 | 三份 skill 的 quick_validate.py | 全部通过，使用 Codex tool-runtime 与 PYTHONUTF8=1 |
 | 评分对拍 | 固定随机种子的 20 组 JSON fixture，两种语言结果一致，另测 50.5 向上取整与空数据 |
 | 旧台账兼容 | 合成家目录，固定时钟，day / week / month 的 MD、JSON、CSV 共 9 个输出逐字节匹配 golden |
@@ -70,7 +71,7 @@ agent-worklog 的同步实现和 golden 快照保存于 `efee775`。收尾时根
 
 ## 与任务书的差异和实现取舍
 
-- 本机 `~/.codex/sessions` 为空，真实会话位于标准环境变量 `CODEX_HOME=E:/CodexHome`。新增活动流支持该路径，合成测试的 AGENT_WORKLOG_HOME 优先。原台账 adapter 的扫描路径与输出行为保持兼容。
+- 本机 `~/.codex/sessions` 为空，真实会话位于标准环境变量 `CODEX_HOME=E:/CodexHome`。台账、探测和活动流已共用路径解析，合成测试的 AGENT_WORKLOG_HOME 优先。原命令参数与输出格式兼容，9 个既有 golden 文件仍逐字节一致。
 - 新活动流使用文件修改时间预筛，能够读取早期开启、近期仍有追加的会话。它逐块应用既有 clean_intent，以支持一个用户消息中的多个文本块。
 - 核对的本机版本为 Codex CLI 0.144.1、Claude Code 2.1.310。只读取少量日志结构的字段名、记录类型和文本块类型，未把真实日志内容复制进仓库。全部测试记录均为合成。
 - 离线执行期间读取了本机 Codex 安装 README 和当前加载的 skills 路径信息，采用任务书指定的 `~/.agents/skills`。官方在线版本文档未联网核对，真实 Agent 的技能发现需要手动确认。
@@ -82,6 +83,30 @@ agent-worklog 的同步实现和 golden 快照保存于 `efee775`。收尾时根
 - 评分与 CLI 写回命令的文档随工具包一并建立，服务端写权限在阶段 7 接通。核心实现与测试仍按阶段提交。
 - worklog-report 没有 Git 仓库，其修改保存在源目录，原件保存在上方整目录备份。
 - 版本文件保持 4.3.4，CHANGELOG 增加 4.4.0 Unreleased。实时 hooks 的可选阶段 10 未实施。
+
+## 2026-11-08 追加复查与修复
+
+上一轮检查遗漏了跨增量窗口、日报扫描路径和设置失焦保存的场景。发现问题后先用合成数据复现，再补充回归覆盖。
+
+| 问题 | 修复 | 验证 |
+|---|---|---|
+| Codex 时间能读取，但日报台账漏项 | 台账、探测、活动流共用 CODEX_HOME 路径解析，支持从多个文本块选取有效意图，并纳入仍在追加内容的旧会话文件 | 自定义路径、合成家目录优先、旧文件新提示、golden |
+| 增量窗口移动产生新的旧日志事件 | 抽稀先处理完整会话历史，再按本次窗口过滤发送；保留真实日志时间戳和原事件 ID 公式 | 首次全量后第二次增量新增事件为 0，原始会话标题保持一致 |
+| 修改目录后第一次同步点击被吞 | 保存串行化，只禁用正在保存的对应字段；执行同步前等待保存；失败保留草稿并阻止同步 | 浏览器 5 个场景，中英文分别通过 |
+| 可选发现文件写失败导致整个应用启动失败 | Agent 初始化失败记录警告，主程序继续启动 | 临时目录中让发现文件路径不可写，主数据库统计仍可读取 |
+| 历史日期显示空白会话和当前工作中状态 | 排除当天无事件且无工作区间的会话，历史范围不显示当前运行状态 | 跨多日会话、空白日、历史日和当前日对照 |
+| 100 条合法中文长路径事件超过 256KB | 同时按事件数与实际 UTF-8 JSON 字节数分批 | 长路径事件拆批后全部保留，各批均满足两个上限 |
+
+浏览器回归脚本位于 `integrations/agent-kit/tests/agent-settings.browser.js`，在本地预览启动后运行。
+
+```powershell
+npx --offline --package @playwright/cli playwright-cli -s=seedo-fixes open http://127.0.0.1:3000 --browser chrome
+npx --offline --package @playwright/cli playwright-cli -s=seedo-fixes run-code --filename integrations/agent-kit/tests/agent-settings.browser.js
+```
+
+回归覆盖首次点击、保存失败、失败后重试、并行编辑草稿保护、键盘切换失败回滚。测试使用模拟 IPC 配置，未写入真实数据库与真实 Agent 配置。
+若此前已用存在抽稀问题的版本生成 Agent 记录，既有事件需要另行核对与重算；本次没有擅自清除真实历史记录。
+真实桌面升级、真实 Agent 安装与复盘写回、正式安装包仍按下方清单验收。
 
 ## 用户手动验收
 

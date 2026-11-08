@@ -494,9 +494,7 @@ fn main() {
             let db_manager = DbManager::new(app.handle());
             crate::migration::check_and_migrate_legacy_data(app.handle(), &db_manager);
             let agent_api = Arc::new(agent_api::AgentApi::new(db_manager.clone(), app.path().app_data_dir()?, app.package_info().version.to_string()));
-            agent_api.refresh_discovery_file().map_err(std::io::Error::other)?;
-            let agent_config = agent_api.settings().map_err(std::io::Error::other)?;
-            agent_api.db.prune_agent_records(agent_config["agentlog_retention_days"].as_u64().unwrap_or(180) as u32,chrono::Local::now().timestamp_millis())?;
+            agent_api.initialize();
             let api_context = http::context(agent_api.clone(), app.handle().clone());
             agent_api::sync::start(agent_api.clone());
             app.manage(agent_api);

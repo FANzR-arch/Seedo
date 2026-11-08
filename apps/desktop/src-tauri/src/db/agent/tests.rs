@@ -51,6 +51,42 @@ fn intervals_cover_turns_idle_running_and_session_end() {
         vec![(60_000, 90_000)]
     );
 }
+
+#[test]
+fn historical_queries_exclude_empty_days_and_current_running_state() {
+    let dir = std::env::temp_dir().join(format!("seedo-history-{}", uuid::Uuid::new_v4()));
+    let db = DbManager::new_for_test(dir.join("test.db").to_string_lossy().into());
+    let day = chrono::NaiveDate::from_ymd_opt(2026, 11, 5).unwrap();
+    let start = local_midnight_ms(day);
+    let today = local_midnight_ms(day + chrono::Duration::days(3));
+    let now = today + 12 * 3600_000;
+    let make = |id: &str, event: &str, ts| json!({"event_id":id,"agent":"codex","session_id":"long-session","event":event,"ts":ts});
+    db.ingest_agent_events(
+        &[
+            make("old-prompt", "prompt", start + 9 * 3600_000),
+            make("old-stop", "turn_end", start + 9 * 3600_000 + 300_000),
+            make("new-prompt", "prompt", now - 120_000),
+            make("new-heartbeat", "heartbeat", now - 30_000),
+        ],
+        &json!({"agentlog_capture":"metadata","agentlog_exclude":[]}),
+        now,
+    )
+    .unwrap();
+    let old = db
+        .get_agent_summary(start, start + 86_400_000, now)
+        .unwrap();
+    assert_eq!(old["sessions"].as_array().unwrap().len(), 1);
+    assert_eq!(old["sessions"][0]["running"], false);
+    let empty = db
+        .get_agent_summary(start + 86_400_000, start + 2 * 86_400_000, now)
+        .unwrap();
+    assert!(empty["sessions"].as_array().unwrap().is_empty());
+    let current = db
+        .get_agent_summary(today, today + 86_400_000, now)
+        .unwrap();
+    assert_eq!(current["sessions"][0]["running"], true);
+    let _ = std::fs::remove_dir_all(dir);
+}
 #[test]
 fn shared_redaction_cases_and_unicode_limit() {
     let cases: Vec<(String, String)> = serde_json::from_str(include_str!(concat!(
