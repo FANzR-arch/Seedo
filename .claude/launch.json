@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "webui",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--workspace=seedo-webui"],
+      "port": 3000
+    }
+  ]
+}
