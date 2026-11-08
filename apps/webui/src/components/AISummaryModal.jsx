@@ -107,6 +107,14 @@ export default function AISummaryModal({
   // Esc closes the modal
   useEffect(() => {
     if (!isOpen) return undefined;
+    const refresh = (event) => { if (event.detail?.key === date) checkExistingSummary(); };
+    window.addEventListener("ai_generation_complete", refresh);
+    return () => window.removeEventListener("ai_generation_complete", refresh);
+  }, [isOpen, date]);
+
+  // Esc closes the modal
+  useEffect(() => {
+    if (!isOpen) return undefined;
     const onKeyDown = (e) => {
       if (e.key === "Escape") onCloseRef.current?.();
     };

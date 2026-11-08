@@ -1,0 +1,302 @@
+[
+  {
+    "categories": {
+      "Dev": 3439,
+      "Offline": 532,
+      "Play": 1519,
+      "Work": 1488
+    },
+    "weights": {
+      "Dev": -1.76,
+      "Offline": -0.98,
+      "Play": -0.99,
+      "Work": 0.97
+    },
+    "expected": 21
+  },
+  {
+    "categories": {
+      "Dev": 5523,
+      "Offline": 1153,
+      "Play": 4705,
+      "Work": 3730
+    },
+    "weights": {
+      "Dev": 0.86,
+      "Offline": -1.73,
+      "Play": 0.14,
+      "Work": -1.23
+    },
+    "expected": 52
+  },
+  {
+    "categories": {
+      "Dev": 5352,
+      "Offline": 2637,
+      "Play": 3993,
+      "Work": 2583
+    },
+    "weights": {
+      "Dev": -0.14,
+      "Offline": 0.98,
+      "Play": -0.41,
+      "Work": -0.04
+    },
+    "expected": 50
+  },
+  {
+    "categories": {
+      "Dev": 6622,
+      "Offline": 6950,
+      "Play": 1361,
+      "Work": 4787
+    },
+    "weights": {
+      "Dev": -0.35,
+      "Offline": 0.51,
+      "Play": -0.95,
+      "Work": 1.61
+    },
+    "expected": 62
+  },
+  {
+    "categories": {
+      "Dev": 2564,
+      "Offline": 723,
+      "Play": 5376,
+      "Work": 3328
+    },
+    "weights": {
+      "Dev": -0.59,
+      "Offline": 0.85,
+      "Play": 0.14,
+      "Work": 0.77
+    },
+    "expected": 60
+  },
+  {
+    "categories": {
+      "Dev": 1164,
+      "Offline": 4422,
+      "Play": 4431,
+      "Work": 5239
+    },
+    "weights": {
+      "Dev": -0.74,
+      "Offline": -0.26,
+      "Play": -0.82,
+      "Work": -0.66
+    },
+    "expected": 20
+  },
+  {
+    "categories": {
+      "Dev": 423,
+      "Offline": 3180,
+      "Play": 5239,
+      "Work": 5846
+    },
+    "weights": {
+      "Dev": 1.6,
+      "Offline": 1.08,
+      "Play": 1.15,
+      "Work": -1.94
+    },
+    "expected": 60
+  },
+  {
+    "categories": {
+      "Dev": 71,
+      "Offline": 4072,
+      "Play": 6966,
+      "Work": 3077
+    },
+    "weights": {
+      "Dev": -0.32,
+      "Offline": 0.65,
+      "Play": 0.92,
+      "Work": -0.19
+    },
+    "expected": 80
+  },
+  {
+    "categories": {
+      "Dev": 6535,
+      "Offline": 3839,
+      "Play": 4623,
+      "Work": 1407
+    },
+    "weights": {
+      "Dev": 1.48,
+      "Offline": 0.95,
+      "Play": -0.27,
+      "Work": -1.86
+    },
+    "expected": 73
+  },
+  {
+    "categories": {
+      "Dev": 2347,
+      "Offline": 3867,
+      "Play": 108,
+      "Work": 5466
+    },
+    "weights": {
+      "Dev": 0.79,
+      "Offline": -0.58,
+      "Play": 0.91,
+      "Work": -0.9
+    },
+    "expected": 28
+  },
+  {
+    "categories": {
+      "Dev": 2413,
+      "Offline": 416,
+      "Play": 6489,
+      "Work": 3285
+    },
+    "weights": {
+      "Dev": -0.39,
+      "Offline": 1.82,
+      "Play": 0.86,
+      "Work": 0.21
+    },
+    "expected": 73
+  },
+  {
+    "categories": {
+      "Dev": 2726,
+      "Offline": 489,
+      "Play": 2348,
+      "Work": 3999
+    },
+    "weights": {
+      "Dev": 1.67,
+      "Offline": 0.91,
+      "Play": -0.72,
+      "Work": -1.18
+    },
+    "expected": 37
+  },
+  {
+    "categories": {
+      "Dev": 1528,
+      "Offline": 5767,
+      "Play": 1766,
+      "Work": 401
+    },
+    "weights": {
+      "Dev": 1.37,
+      "Offline": 0.37,
+      "Play": 0.63,
+      "Work": 1.61
+    },
+    "expected": 77
+  },
+  {
+    "categories": {
+      "Dev": 6526,
+      "Offline": 581,
+      "Play": 2367,
+      "Work": 342
+    },
+    "weights": {
+      "Dev": -0.18,
+      "Offline": -0.04,
+      "Play": -1.12,
+      "Work": -0.62
+    },
+    "expected": 31
+  },
+  {
+    "categories": {
+      "Dev": 6557,
+      "Offline": 1538,
+      "Play": 5803,
+      "Work": 4581
+    },
+    "weights": {
+      "Dev": 0.2,
+      "Offline": 1.89,
+      "Play": 1.48,
+      "Work": -0.91
+    },
+    "expected": 62
+  },
+  {
+    "categories": {
+      "Dev": 1298,
+      "Offline": 3199,
+      "Play": 2695,
+      "Work": 3089
+    },
+    "weights": {
+      "Dev": -1.6,
+      "Offline": -1.42,
+      "Play": 0.57,
+      "Work": 1.17
+    },
+    "expected": 51
+  },
+  {
+    "categories": {
+      "Dev": 2634,
+      "Offline": 7009,
+      "Play": 1220,
+      "Work": 4200
+    },
+    "weights": {
+      "Dev": 0.83,
+      "Offline": 1.48,
+      "Play": -0.52,
+      "Work": -1.98
+    },
+    "expected": 64
+  },
+  {
+    "categories": {
+      "Dev": 471,
+      "Offline": 3865,
+      "Play": 5753,
+      "Work": 3009
+    },
+    "weights": {
+      "Dev": 1.53,
+      "Offline": -0.72,
+      "Play": -1.57,
+      "Work": 1.86
+    },
+    "expected": 31
+  },
+  {
+    "categories": {
+      "Dev": 1000,
+      "Offline": 3952,
+      "Play": 3154,
+      "Work": 4232
+    },
+    "weights": {
+      "Dev": -1.47,
+      "Offline": 1.32,
+      "Play": -0.45,
+      "Work": 1.69
+    },
+    "expected": 73
+  },
+  {
+    "categories": {
+      "Dev": 611,
+      "Offline": 5812,
+      "Play": 7108,
+      "Work": 5897
+    },
+    "weights": {
+      "Dev": 1.46,
+      "Offline": -1.75,
+      "Play": -0.95,
+      "Work": 1.65
+    },
+    "expected": 34
+  }
+]

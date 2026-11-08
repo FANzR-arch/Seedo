@@ -9,6 +9,7 @@ use std::{
 };
 pub mod commands;
 pub mod sync;
+pub mod write;
 
 pub struct AgentApi {
     pub db: DbManager,

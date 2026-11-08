@@ -27,6 +27,12 @@ function HistoryPage({ t, lang, categories }) {
   const [dailyReview, setDailyReview] = useState(null);
   const [dailyStats, setDailyStats] = useState(null);
   const [dailyAgent, setDailyAgent] = useState(null);
+  const [agentRevision, setAgentRevision] = useState(0);
+  useEffect(() => {
+    const refresh = () => setAgentRevision((revision) => revision + 1);
+    window.addEventListener("agent_data_written", refresh);
+    return () => window.removeEventListener("agent_data_written", refresh);
+  }, []);
   const [isDailyLoading, setIsDailyLoading] = useState(false);
   // Month currently displayed by the calendar (may differ from selectedDate
   // when the user pages with the arrows).
@@ -64,7 +70,7 @@ function HistoryPage({ t, lang, categories }) {
     return () => {
       cancelled = true;
     };
-  }, [viewMonth.year, viewMonth.month]);
+  }, [viewMonth.year, viewMonth.month, agentRevision]);
 
   useEffect(() => {
     let cancelled = false;
@@ -89,7 +95,7 @@ function HistoryPage({ t, lang, categories }) {
     return () => {
       cancelled = true;
     };
-  }, [selectedDate]);
+  }, [selectedDate, agentRevision]);
 
   const hasDailyData = Number(dailyStats?.total) > 0;
 

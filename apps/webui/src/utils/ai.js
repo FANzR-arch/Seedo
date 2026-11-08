@@ -11,6 +11,7 @@ import {
 } from "../prompts";
 import { tauriAPI } from "../tauriAPI";
 import { agentDateRange, formatAgentDuration } from "./agentWork";
+import { computeLocalScore, computeLocalKeywords } from "./score";
 
 const toLocalDate = (input) => {
   if (input instanceof Date && !Number.isNaN(input.getTime())) {
@@ -261,36 +262,11 @@ export const AIService = {
     }
 
     // 2.2 Calculate Local Score
-    let weightedSum = 0;
-    let totalSec = 0;
-    Object.entries(stats.categories || {}).forEach(([cat, sec]) => {
-      const rawWeight = Number(weights[cat]);
-      // Clamp AI-provided weights so the score always stays within 0~100
-      const weight = Number.isFinite(rawWeight)
-        ? Math.max(-1, Math.min(1, rawWeight))
-        : 0;
-      weightedSum += sec * weight;
-      totalSec += sec;
-    });
-
-    // Score Normalize: Map -1~1 range to 0~100.
-    // Basic formula: ((avg_weight + 1) / 2) * 100
-    const avgWeight = totalSec > 0 ? weightedSum / totalSec : 0;
-    const localScore = Math.max(
-      0,
-      Math.min(100, Math.round(((avgWeight + 1) / 2) * 100)),
-    );
+    const localScore = computeLocalScore(stats.categories, weights);
 
     // 2.3 Extract Local Keywords
     // Top 3 Apps + Top 1 Category
-    const localKeywords = [
-      ...(stats.stats || []).slice(0, 3).map((a) => a.process_name),
-      availableCategories.sort(
-        (a, b) => (stats.categories[b] || 0) - (stats.categories[a] || 0),
-      )[0],
-    ]
-      .filter(Boolean)
-      .join(", ");
+    const localKeywords = computeLocalKeywords(stats, availableCategories);
 
     // 3. Construct Prompt with Pre-calculated values
     const systemPrompt = getDailyReviewSystemPrompt(lang, timeRange) + "\nAgent work time is separate from the user's time and must be excluded from user time totals and review scores.";

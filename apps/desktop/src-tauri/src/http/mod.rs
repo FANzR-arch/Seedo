@@ -107,6 +107,14 @@ pub fn start_server(browser: Arc<Mutex<BrowserState>>, ctx: Arc<api_v1::ApiConte
     });
 }
 
-pub fn context(api: Arc<AgentApi>) -> Arc<api_v1::ApiContext> {
-    Arc::new(api_v1::ApiContext::new(api))
+pub fn context(api: Arc<AgentApi>, app: tauri::AppHandle) -> Arc<api_v1::ApiContext> {
+    use tauri::Emitter;
+    let mut context = api_v1::ApiContext::new(api);
+    context.on_written = Some(Box::new(move |kind, key| {
+        let _ = app.emit(
+            "agent_data_written",
+            serde_json::json!({"kind":kind,"key":key}),
+        );
+    }));
+    Arc::new(context)
 }

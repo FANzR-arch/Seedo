@@ -24,6 +24,7 @@ pub struct ApiContext {
     pub api: Arc<AgentApi>,
     pub now: fn() -> i64,
     pub failures: Mutex<(u32, i64)>,
+    pub on_written: Option<Box<dyn Fn(&str, &str) + Send + Sync>>,
 }
 impl ApiContext {
     pub fn new(api: Arc<AgentApi>) -> Self {
@@ -31,6 +32,7 @@ impl ApiContext {
             api,
             now: || chrono::Local::now().timestamp_millis(),
             failures: Mutex::new((0, 0)),
+            on_written: None,
         }
     }
 }
@@ -183,7 +185,25 @@ fn handle_inner(req: &ApiRequest, ctx: &ApiContext) -> ApiResponse {
             "请在 Seedo 设置 → 本地 Agent 打开允许本地 Agent 读取",
         );
     }
-    let result = read(req, ctx, &cfg);
+    let result = if req.method == "PUT"
+        && ["/api/v1/intent", "/api/v1/review"].contains(&req.path.as_str())
+    {
+        if cfg["agent_api_write"] != true {
+            return error(
+                403,
+                "disabled",
+                "请在 Seedo 设置 → 本地 Agent 打开允许写入意图和复盘",
+            );
+        }
+        let kind = req.path.rsplit('/').next().unwrap_or("");
+        let result = crate::agent_api::write::save(&ctx.api.db, kind, &req.body);
+        if let (Ok(data), Some(notify)) = (&result, &ctx.on_written) {
+            notify(kind, data["key"].as_str().unwrap_or(""));
+        }
+        result
+    } else {
+        read(req, ctx, &cfg)
+    };
     match result {
         Ok(mut data) => {
             if cfg["agent_api_detail"] == "no_titles" {

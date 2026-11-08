@@ -289,6 +289,21 @@ function App() {
 
   // Fetch when query parameters change (only on tabs that show these stats)
   useEffect(() => {
+    if (!window.__TAURI_INTERNALS__ || isPopupMode) return undefined;
+    let cancelled = false;
+    let unlisten;
+    import("@tauri-apps/api/event").then(async ({ listen }) => {
+      const off = await listen("agent_data_written", ({ payload }) => {
+        window.dispatchEvent(new CustomEvent("agent_data_written", { detail: payload }));
+        if (payload.kind === "review") window.dispatchEvent(new CustomEvent("ai_generation_complete", { detail: { key: payload.key } }));
+      });
+      if (cancelled) off(); else unlisten = off;
+    }).catch(() => {});
+    return () => { cancelled = true; unlisten?.(); };
+  }, []);
+
+  // Fetch when query parameters change (only on tabs that show these stats)
+  useEffect(() => {
     if (isPopupMode) return;
     if (!isStatsTab(activeTab)) return;
     fetchData();

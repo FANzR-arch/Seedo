@@ -497,7 +497,7 @@ fn main() {
             agent_api.refresh_discovery_file().map_err(std::io::Error::other)?;
             let agent_config = agent_api.settings().map_err(std::io::Error::other)?;
             agent_api.db.prune_agent_records(agent_config["agentlog_retention_days"].as_u64().unwrap_or(180) as u32,chrono::Local::now().timestamp_millis())?;
-            let api_context = http::context(agent_api.clone());
+            let api_context = http::context(agent_api.clone(), app.handle().clone());
             agent_api::sync::start(agent_api.clone());
             app.manage(agent_api);
             

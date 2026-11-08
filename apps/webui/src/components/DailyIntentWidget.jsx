@@ -180,6 +180,17 @@ export default function DailyIntentWidget({
     };
   }, [summaryKey, flush]);
 
+  useEffect(() => {
+    let cancelled = false;
+    const refresh = async (event) => {
+      if (event.detail?.kind !== "intent" || event.detail.key !== summaryKey || pendingRef.current || savingCountRef.current || readDraft(summaryKey) !== null) return;
+      const plan = await tauriAPI.getDailyPlan(summaryKey);
+      if (!cancelled && !pendingRef.current && savingCountRef.current === 0 && readDraft(summaryKey) === null) setContent(plan?.content || "");
+    };
+    window.addEventListener("agent_data_written", refresh);
+    return () => { cancelled = true; window.removeEventListener("agent_data_written", refresh); };
+  }, [summaryKey]);
+
   // Debounced autosave — only after a real edit
   useEffect(() => {
     if (!pendingRef.current) return undefined;
