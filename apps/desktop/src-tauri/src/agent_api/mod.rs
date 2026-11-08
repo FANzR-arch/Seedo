@@ -2,6 +2,7 @@
 use crate::db::DbManager;
 use serde_json::{json, Value};
 use std::{collections::VecDeque, path::PathBuf, sync::Mutex, time::{Duration, Instant}};
+pub mod commands;
 
 pub struct AgentApi {
     pub db: DbManager,
@@ -53,6 +54,38 @@ impl AgentApi {
         std::fs::create_dir_all(&self.dir).map_err(|_| "无法创建配置目录")?;
         let token = format!("{}{}", uuid::Uuid::new_v4().simple(), uuid::Uuid::new_v4().simple());
         std::fs::write(self.dir.join("agent_api_token"), token).map_err(|_| "无法保存令牌".to_string())
+    }
+
+    pub fn regenerate_token(&self) -> Result<(), String> {
+        let _guard = self.files.lock().map_err(|_| "令牌暂不可用")?;
+        self.write_token()
+    }
+
+    pub fn patch(&self, patch: Value) -> Result<(), String> {
+        let obj = patch.as_object().ok_or("配置必须为对象")?;
+        let mut values = Vec::new();
+        for (key,value) in obj {
+            let valid = match key.as_str() {
+                "agent_api_enabled" | "agent_api_write" | "agentlog_enabled" | "agentlog_auto_sync" => value.is_boolean(),
+                "agent_api_detail" => matches!(value.as_str(),Some("full"|"no_titles")),
+                "agentlog_capture" => matches!(value.as_str(),Some("metadata"|"title")),
+                "agentlog_exclude" => value.as_array().is_some_and(|v|v.len()<=500 && v.iter().all(|s|s.as_str().is_some_and(|s|!s.trim().is_empty() && s.chars().count()<=1024))),
+                "agentlog_retention_days" => value.as_u64().is_some_and(|n| n<=36500),
+                "agent_worklog_dir" => value.as_str().is_some_and(|s|s.chars().count()<=1024),
+                _ => false,
+            };
+            if !valid { return Err("配置项或取值无效".into()); }
+            let raw = value.as_str().map(String::from).unwrap_or_else(||value.to_string());
+            values.push((key,raw));
+        }
+        let mut conn = self.db.connect().map_err(|_|"数据库暂不可用")?;
+        let tx = conn.transaction().map_err(|_|"数据库暂不可用")?;
+        for (key,value) in values {
+            tx.execute("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=cast(strftime('%s','now') as int)",rusqlite::params![key,value]).map_err(|_|"无法保存配置")?;
+        }
+        tx.commit().map_err(|_|"无法保存配置")?;
+        *self.cache.lock().map_err(|_|"配置暂不可用")? = None;
+        self.refresh_discovery_file()
     }
 
     pub fn refresh_discovery_file(&self) -> Result<(), String> {

@@ -10,6 +10,7 @@ import GeneralSettings from "./settings/GeneralSettings";
 import DataSettings from "./settings/DataSettings";
 import AboutSettings from "./settings/AboutSettings";
 import AISettings from "./settings/AISettings";
+import AgentSettings from "./settings/AgentSettings";
 import { tauriAPI } from "../tauriAPI";
 import "./settings/Settings.css";
 
@@ -193,6 +194,7 @@ const Settings = ({ t }) => {
         {activeTab === "data" && <DataSettings t={t} />}
 
         {activeTab === "ai" && <AISettings t={t} tauriAPI={tauriAPI} />}
+        {activeTab === "agent" && <AgentSettings t={t} />}
 
         {activeTab === "about" && <AboutSettings t={t} />}
       </div>

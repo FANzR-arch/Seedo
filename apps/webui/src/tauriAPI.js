@@ -9,6 +9,27 @@ import { enable, disable, isEnabled } from "@tauri-apps/plugin-autostart";
 
 // Tauri Command Adapter
 export const tauriAPI = {
+  getAgentApiConfig: async () => {
+    try { return await invoke("get_agent_api_config"); } catch { return null; }
+  },
+  setAgentApiConfig: async (patch) => {
+    try { return await invoke("set_agent_api_config", { patch }); } catch { return null; }
+  },
+  regenerateAgentToken: async () => {
+    try { return await invoke("regenerate_agent_token"); } catch { return null; }
+  },
+  copyAgentToken: async () => {
+    try {
+      await navigator.clipboard.writeText(await invoke("copy_agent_token"));
+      return true;
+    } catch { return false; }
+  },
+  getAgentApiLog: async () => {
+    try { return await invoke("get_agent_api_log"); } catch { return []; }
+  },
+  openAgentKitDir: async () => {
+    try { await invoke("open_agent_kit_dir"); return true; } catch { return false; }
+  },
   // Database Commands
   listEvents: async () => {
     try {

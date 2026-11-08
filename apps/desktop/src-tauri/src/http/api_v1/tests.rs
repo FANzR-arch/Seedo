@@ -90,3 +90,16 @@ fn wal_backup_is_readable_and_tokens_never_enter_discovery_or_logs() {
     assert!(!json!(*f.ctx.api.log.lock().unwrap()).to_string().contains(&token));
 }
 
+#[test]
+fn settings_validate_before_saving_and_rotation_invalidates_old_token() {
+    let f = Fixture::new();
+    let old_request = f.request("/api/v1/status");
+    assert!(f.ctx.api.patch(json!({"agent_api_enabled":false,"invalid":true})).is_err());
+    assert_eq!(f.ctx.api.settings().unwrap()["agent_api_enabled"],true);
+    f.ctx.api.patch(json!({"agentlog_capture":"metadata","agentlog_retention_days":0})).unwrap();
+    assert_eq!(f.ctx.api.settings().unwrap()["agentlog_capture"],"metadata");
+    f.ctx.api.regenerate_token().unwrap();
+    assert_eq!(handle(&old_request,&f.ctx).status,401);
+    assert_eq!(handle(&f.request("/api/v1/status"),&f.ctx).status,200);
+}
+

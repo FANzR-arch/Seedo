@@ -17,6 +17,7 @@ const SettingsNav = ({ activeTab, setActiveTab, t }) => {
     { id: "general", labelKey: "tabGeneral", icon: SettingsIcon },
     { id: "data", labelKey: "tabData", icon: Database },
     { id: "ai", labelKey: "tabAI", icon: Sparkles },
+    { id: "agent", labelKey: "tabAgent", icon: Sparkles },
     { id: "about", labelKey: "tabAbout", icon: Info },
   ];
 
