@@ -14,6 +14,16 @@ Restart your Agent and ask where your time went today.
 Agent 工作记录由独立的 agent-worklog 提供，源目录为 `D:/00_Formula/05_Skills/agent-worklog`。
 日报和周报由 worklog-report 统一处理。
 
+## 日报与周报的时间投入
+
+`D:/00_Formula/05_Skills/worklog-report` 已接入本工具包作为可选时间数据源。
+它先检查 `status`，按日读取 `day` 与 `agent-sessions`，按周读取 `range week` 与 `agent-summary`。
+接口不可用时继续原报告流程，并在数据来源与局限中说明原因。
+时间投入包含用户总记录、专注、离座、应用与分类分布，以及独立的 Agent 并集时间和项目对照。
+
+The worklog-report skill optionally adds Seedo time data to daily and weekly reports.
+When Seedo is unavailable, report generation continues with the available worklog data.
+
 ## 排错 / Troubleshooting
 
 - 找不到发现文件。先在 Seedo 中开启本地接口。
