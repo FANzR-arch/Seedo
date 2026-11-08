@@ -127,21 +127,25 @@ fn run_inner(api: &AgentApi) -> Result<Value, String> {
     }
     let output = child.wait_with_output().map_err(|_| "无法读取同步结果")?;
     let code = output.status.code().unwrap_or(1);
-    let summary: Value = if code == 0 {
-        serde_json::from_slice(&output.stdout).map_err(|_| "同步结果格式无效")?
+    let summary = if code == 0 {
+        parse_summary(&output.stdout)?
     } else {
         Value::Null
-    };
-    // Keep only numeric counts, never arbitrary subprocess output.
-    let summary = if code == 0 {
-        json!({"accepted":summary["accepted"].as_u64().unwrap_or(0),"duplicates":summary["duplicates"].as_u64().unwrap_or(0),"skipped":summary["skipped"].as_u64().unwrap_or(0),"events":summary["events"].as_u64().unwrap_or(0)})
-    } else {
-        summary
     };
     Ok(
         json!({"last_sync_at":chrono::Local::now().timestamp_millis(),"exit_code":code,"summary":summary,
         "error":match code {0=>None,2=>Some("Seedo 未连接或 Agent 工作记录未启用"),_=>Some("同步失败，请检查本地接口与同步路径")}}),
     )
+}
+
+fn parse_summary(bytes: &[u8]) -> Result<Value, String> {
+    let summary: Value = serde_json::from_slice(bytes).map_err(|_| "同步结果格式无效")?;
+    // Keep only numeric counts, never arbitrary subprocess output.
+    let mut result = json!({});
+    for key in ["accepted", "duplicates", "skipped", "events"] {
+        result[key] = json!(summary[key].as_u64().ok_or("同步结果格式无效")?);
+    }
+    Ok(result)
 }
 pub fn start(api: Arc<AgentApi>) {
     thread::spawn(move || {
@@ -173,5 +177,18 @@ mod tests {
             "Python 3.14".into()
         ]])
         .is_some());
+    }
+    #[test]
+    fn subprocess_summary_only_retains_valid_counts() {
+        let value = parse_summary(
+            br#"{"accepted":3,"duplicates":2,"skipped":0,"events":5,"private":"never display"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            value,
+            json!({"accepted":3,"duplicates":2,"skipped":0,"events":5})
+        );
+        assert!(parse_summary(b"invalid").is_err());
+        assert!(parse_summary(br#"{"accepted":"not a count"}"#).is_err());
     }
 }

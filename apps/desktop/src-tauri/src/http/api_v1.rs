@@ -344,14 +344,8 @@ fn read(req: &ApiRequest, ctx: &ApiContext, cfg: &Value) -> Result<Value, ApiRes
             if req.path.ends_with("/intent") {
                 match db.get_daily_plan(key).map_err(db_error)? {
                     Some(plan) => {
-                        let conn = db.connect().map_err(db_error)?;
-                        let updated: Option<String> = conn
-                            .query_row(
-                                "SELECT updated_at FROM daily_plans WHERE date=?1",
-                                [key],
-                                |row| row.get(0),
-                            )
-                            .map_err(db_error)?;
+                        let updated =
+                            crate::agent_api::plan_updated_at_ms(db, key).map_err(db_error)?;
                         Ok(json!({"key":key,"content":plan.content,"updated_at":updated}))
                     }
                     None => Ok(json!({"key":key,"content":null})),
@@ -360,6 +354,9 @@ fn read(req: &ApiRequest, ctx: &ApiContext, cfg: &Value) -> Result<Value, ApiRes
                 let mut value = json!(db.get_daily_summary(key).map_err(db_error)?);
                 if value.is_object() {
                     value["key"] = json!(key);
+                    value["created_at"] = json!(value["created_at"]
+                        .as_i64()
+                        .and_then(|seconds| seconds.checked_mul(1000)));
                 }
                 Ok(value)
             }

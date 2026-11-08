@@ -536,6 +536,7 @@
   }
 }
 .agent-settings { display: grid; gap: 24px; }
+.agent-settings .settings-card { border: 2px solid var(--border-color); background: var(--bg-secondary); box-shadow: var(--shadow-hard); }
 .agent-settings h3 { margin-top: 0; }
 .agent-settings p { color: var(--text-secondary); line-height: 1.6; }
 .agent-field { display: flex; flex-direction: column; gap: 8px; margin: 16px 0; }

@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { install } from "../install.mjs";
 test("temporary home installation, idempotence, ownership, dry run and teardown", async (t) => {
+  await assert.rejects(install(["--home", "--dry-run"]), /安装参数无效/);
   const home = await fs.mkdtemp(path.join(os.tmpdir(), "seedo-install-"));
   t.after(() => fs.rm(home, { recursive: true, force: true }));
   const args = ["--home", home, "--target", "all"];

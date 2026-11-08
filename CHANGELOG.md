@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## [4.4.0] - Unreleased
+
+### Added
+
+- Authenticated local Agent API with strict input validation, privacy settings, token rotation and in-memory access history.
+- Local Agent settings, a standalone Seedo skill, CLI, and ownership-aware installers.
+- Independent Agent session storage and work intervals, synchronized by agent-worklog over loopback HTTP.
+- Agent dashboard card, session list, timeline, history summary, AI context and redacted export support.
+- Explicitly enabled intention and review write-back with server-side scoring and cross-language parity tests.
+- Optional Seedo time data in worklog-report, with graceful fallback when Seedo is unavailable.
+
+### Internal
+
+- SQLite WAL mode and a three-second busy timeout support concurrent collectors and local API requests.
+- Product version files remain at 4.3.4 pending the release decision.
+
 ## [4.3.4] - 2026-03-24
 
 ### Fixed

@@ -42,7 +42,11 @@ pub fn start_server(browser: Arc<Mutex<BrowserState>>, ctx: Arc<api_v1::ApiConte
                                 .body
                                 .to_string(),
                         )
-                        .with_status_code(503),
+                        .with_status_code(503)
+                        .with_header(
+                            Header::from_bytes("Content-Type", "application/json; charset=utf-8")
+                                .unwrap(),
+                        ),
                     );
                     continue;
                 }

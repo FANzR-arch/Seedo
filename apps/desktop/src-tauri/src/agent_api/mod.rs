@@ -34,6 +34,18 @@ pub const DEFAULTS: &[(&str, &str)] = &[
     ("agentlog_retention_days", "180"),
 ];
 
+pub(crate) fn plan_updated_at_ms(db: &DbManager, key: &str) -> rusqlite::Result<Option<i64>> {
+    let conn = db.connect()?;
+    let raw: Option<String> = conn.query_row(
+        "SELECT updated_at FROM daily_plans WHERE date=?1",
+        [key],
+        |row| row.get(0),
+    )?;
+    Ok(raw
+        .and_then(|value| chrono::NaiveDateTime::parse_from_str(&value, "%Y-%m-%d %H:%M:%S").ok())
+        .map(|dt| dt.and_utc().timestamp_millis()))
+}
+
 impl AgentApi {
     pub fn new(db: DbManager, dir: PathBuf, version: String) -> Self {
         Self {

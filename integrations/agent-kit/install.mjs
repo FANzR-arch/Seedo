@@ -8,7 +8,8 @@ export async function install(argv, remove = false) {
     target = "all",
     dry = false;
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--home" && argv[i + 1]) home = path.resolve(argv[++i]);
+    if (argv[i] === "--home" && argv[i + 1] && !argv[i + 1].startsWith("--"))
+      home = path.resolve(argv[++i]);
     else if (
       argv[i] === "--target" &&
       ["claude", "codex", "all"].includes(argv[i + 1])

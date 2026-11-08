@@ -34,6 +34,13 @@ Seedo is a local-first Windows desktop time-tracking app with AI review. The des
 - `artifacts/`: audit outputs and generated reports
 - `scripts/`: diagnostics, maintenance, migration, and helper scripts
 
+## Local Agent integration
+
+Settings → Local Agent enables authenticated, loopback-only time data access for Claude Code and Codex.
+The bundled `seedo` skill reads time data, while `agent-worklog` optionally syncs timestamp-based Agent activity into a separate timeline.
+`worklog-report` uses these values for daily and weekly reports. Read access, write-back and Agent work recording each default to disabled.
+Installation and troubleshooting are in [the Agent toolkit guide](integrations/agent-kit/README.md).
+
 ## Data and Runtime Notes
 
 - Desktop database path: `%APPDATA%/com.seedo.desktop/seedo.db`

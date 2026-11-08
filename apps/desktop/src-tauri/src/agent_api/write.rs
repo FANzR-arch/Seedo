@@ -66,14 +66,7 @@ pub fn save(db: &DbManager, kind: &str, body: &[u8]) -> Result<Value, ApiRespons
     if kind == "intent" {
         db.save_daily_plan(key.into(), content.into())
             .map_err(unavailable)?;
-        let conn = db.connect().map_err(unavailable)?;
-        let updated: Option<String> = conn
-            .query_row(
-                "SELECT updated_at FROM daily_plans WHERE date=?1",
-                [key],
-                |r| r.get(0),
-            )
-            .map_err(unavailable)?;
+        let updated = super::plan_updated_at_ms(db, key).map_err(unavailable)?;
         return Ok(json!({"key":key,"content":content,"updated_at":updated}));
     }
     let weights: HashMap<String, f64> = payload

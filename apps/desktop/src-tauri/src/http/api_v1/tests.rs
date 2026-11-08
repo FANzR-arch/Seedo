@@ -209,6 +209,14 @@ fn writes_require_opt_in_validate_keys_and_compute_server_score() {
     let result = handle(&req, &f.ctx);
     assert_eq!(result.status, 200);
     assert_eq!(result.body["data"]["score"], 50);
+    let mut get = f.request("/api/v1/review");
+    get.query.insert("key".into(), "2026-11-07".into());
+    assert!(
+        handle(&get, &f.ctx).body["data"]["created_at"]
+            .as_i64()
+            .unwrap()
+            > 1_000_000_000_000
+    );
     assert_eq!(
         f.ctx
             .api
@@ -223,7 +231,9 @@ fn writes_require_opt_in_validate_keys_and_compute_server_score() {
     req.body = json!({"key":"2026-W5","content":"Intent"})
         .to_string()
         .into_bytes();
-    assert_eq!(handle(&req, &f.ctx).status, 200);
+    let saved = handle(&req, &f.ctx);
+    assert_eq!(saved.status, 200);
+    assert!(saved.body["data"]["updated_at"].as_i64().unwrap() > 1_000_000_000_000);
     req.body = json!({"key":"2026-W05","content":"Intent"})
         .to_string()
         .into_bytes();
@@ -244,4 +254,39 @@ fn writes_require_opt_in_validate_keys_and_compute_server_score() {
     );
     let log = f.ctx.api.log.lock().unwrap();
     assert_eq!(log[0]["write"], true);
+}
+
+#[test]
+fn ingest_switch_is_independent_and_batch_limits_are_enforced() {
+    let f = Fixture::new();
+    f.ctx
+        .api
+        .patch(json!({"agent_api_enabled":false,"agentlog_enabled":true}))
+        .unwrap();
+    let mut req = f.request("/api/v1/agent/events");
+    req.method = "POST".into();
+    req.body=json!({"agent":"codex","session_id":"sync","event_id":"first","event":"prompt","ts":(f.ctx.now)(),"title":"Synthetic"}).to_string().into_bytes();
+    assert_eq!(handle(&req, &f.ctx).body["data"]["accepted"], 1);
+    assert_eq!(handle(&req, &f.ctx).body["data"]["duplicates"], 1);
+    req.body = json!(vec![json!({}); 101]).to_string().into_bytes();
+    assert_eq!(handle(&req, &f.ctx).status, 400);
+    req.body = vec![b' '; MAX_BODY + 1];
+    assert_eq!(handle(&req, &f.ctx).status, 413);
+    req.body = b"[]".to_vec();
+    assert_eq!(handle(&req, &f.ctx).status, 400);
+    f.ctx.api.patch(json!({"agentlog_enabled":false})).unwrap();
+    assert_eq!(handle(&req, &f.ctx).status, 403);
+}
+
+#[test]
+fn fresh_database_keeps_all_new_permissions_disabled() {
+    let dir = std::env::temp_dir().join(format!("seedo-defaults-{}", uuid::Uuid::new_v4()));
+    let db = DbManager::new_for_test(dir.join("test.db").to_string_lossy().into());
+    let api = AgentApi::new(db, dir.clone(), "test".into());
+    for key in ["agent_api_enabled", "agent_api_write", "agentlog_enabled"] {
+        assert_eq!(api.settings().unwrap()[key], false);
+    }
+    api.refresh_discovery_file().unwrap();
+    assert!(api.token().is_none());
+    let _ = std::fs::remove_dir_all(dir);
 }
