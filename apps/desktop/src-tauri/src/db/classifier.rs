@@ -33,7 +33,8 @@ pub(crate) struct Classifier {
 
 fn strip_exe(value: &str) -> &str {
     let len = value.len();
-    if len > 4 && value[len - 4..].eq_ignore_ascii_case(".exe") {
+    // The possible suffix offset can fall inside a Chinese character or emoji.
+    if len > 4 && value.get(len - 4..).is_some_and(|suffix| suffix.eq_ignore_ascii_case(".exe")) {
         &value[..len - 4]
     } else {
         value
@@ -220,6 +221,25 @@ mod tests {
             });
         }
         classifier
+    }
+
+    #[test]
+    fn unicode_names_and_patterns_do_not_panic() {
+        for name in ["微信", "飞书", "测试应用", "a😀", "é应用", "", ".exe"] {
+            assert_eq!(strip_exe(name), name);
+            let classifier = classifier_with(vec![("app", name, "Work")]);
+            let expected = if name.is_empty() { None } else { Some("Work") };
+            assert_eq!(classifier.classify("desktop", name, None).as_deref(), expected);
+        }
+        for name in ["微信.exe", "飞书.EXE", "😀.ExE", "Code.exe"] {
+            let base = &name[..name.len() - 4];
+            assert_eq!(strip_exe(name), base);
+            let classifier = classifier_with(vec![("app", name, "Work")]);
+            assert_eq!(classifier.classify("desktop", base, None).as_deref(), Some("Work"));
+        }
+        let classifier = classifier_with(vec![("keyword", "测试应用，微信", "Work")]);
+        assert_eq!(classifier.classify("desktop", "微信", None).as_deref(), Some("Work"));
+        assert_eq!(classifier.classify("web", "中文域名", None), None);
     }
 
     #[test]

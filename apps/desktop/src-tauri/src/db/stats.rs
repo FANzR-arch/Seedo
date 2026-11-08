@@ -336,6 +336,41 @@ mod tests {
     }
 
     #[test]
+    fn unicode_rules_survive_category_changes_and_stats_refresh() {
+        let path = std::env::temp_dir().join(format!("seedo-unicode-{}.db", uuid::Uuid::new_v4()));
+        let manager = DbManager::new_for_test(path.to_string_lossy().into_owned());
+        let conn = manager.connect().unwrap();
+        conn.execute(
+            "INSERT INTO categories (id, name, color) VALUES ('Work', '工作', '#123456')",
+            [],
+        ).unwrap();
+        let start = local_ts(2026, 11, 8, 9, 0);
+        for (index, app) in ["微信", "飞书.exe", "测试应用", "a😀"].iter().enumerate() {
+            let event_start = start + index as i64 * 60_000;
+            conn.execute(
+                "INSERT INTO events (source, start_ts, end_ts, app_or_domain, title)
+                 VALUES ('desktop', ?1, ?2, ?3, '合成测试')",
+                params![event_start, event_start + 60_000, app],
+            ).unwrap();
+        }
+        drop(conn);
+        let rule = manager.create_rule(
+            "中文规则".into(), "Work".into(), 10, r#"{"keyword":"微信，飞书，测试应用，a😀"}"#.into(),
+        ).unwrap();
+        assert_eq!(manager.get_stats_by_date("2026-11-08").unwrap()["categories"]["Work"], 240);
+        manager.set_category_rule("微信", "Offline").unwrap();
+        assert_eq!(manager.get_stats_by_date("2026-11-08").unwrap()["categories"]["Work"], 180);
+        for range in ["week", "month", "year"] {
+            assert_eq!(manager.get_stats_by_range(range, Some("2026-11-08".into())).unwrap()["total"], 240);
+        }
+        assert_eq!(manager.get_heatmap_data(2026).unwrap()["2026-11-08"], 240);
+        assert_eq!(manager.get_activities_by_date("2026-11-08").unwrap().len(), 4);
+        manager.delete_rule(rule.id).unwrap();
+        assert_eq!(manager.get_stats_by_date("2026-11-08").unwrap()["categories"]["Unclassified"], 180);
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
     fn details_ai_export_and_stats_agree_on_overlap_cross_midnight_and_rules() {
         let db_path = std::env::temp_dir()
             .join(format!("seedo-consistency-test-{}.db", uuid::Uuid::new_v4()))

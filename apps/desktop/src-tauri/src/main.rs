@@ -36,7 +36,9 @@ struct AppState {
     db: Arc<Mutex<Option<DbManager>>>,
 }
 
-#[tauri::command]
+// Synchronous DB work runs on Tauri's worker pool so queries and lock waits
+// cannot block the native event loop used for window dragging and repainting.
+#[tauri::command(async)]
 fn list_events(state: State<AppState>) -> Result<Vec<db::Event>, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -46,7 +48,7 @@ fn list_events(state: State<AppState>) -> Result<Vec<db::Event>, String> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn debug_insert_fake_data(state: State<AppState>) -> Result<String, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -57,7 +59,7 @@ fn debug_insert_fake_data(state: State<AppState>) -> Result<String, String> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn debug_clear_offline_data(state: State<AppState>) -> Result<String, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -68,7 +70,7 @@ fn debug_clear_offline_data(state: State<AppState>) -> Result<String, String> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn delete_offline_activity(state: State<AppState>, id: i64) -> Result<String, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -79,7 +81,7 @@ fn delete_offline_activity(state: State<AppState>, id: i64) -> Result<String, St
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn update_offline_activity(state: State<AppState>, id: i64, tag_id: String, start_ts: i64, duration_secs: i64) -> Result<String, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -90,7 +92,7 @@ fn update_offline_activity(state: State<AppState>, id: i64, tag_id: String, star
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_today_stats(state: State<AppState>) -> Result<serde_json::Value, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -100,7 +102,7 @@ fn get_today_stats(state: State<AppState>) -> Result<serde_json::Value, String> 
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_stats_by_range(state: State<AppState>, range: String, anchor_date: Option<String>) -> Result<serde_json::Value, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -110,7 +112,7 @@ fn get_stats_by_range(state: State<AppState>, range: String, anchor_date: Option
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_stats_by_date(state: State<AppState>, date: String) -> Result<serde_json::Value, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -120,7 +122,7 @@ fn get_stats_by_date(state: State<AppState>, date: String) -> Result<serde_json:
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_activities_by_date(state: State<AppState>, date: String) -> Result<Vec<db::DetailedEvent>, String> {
     if let Some(manager) = state.db.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
         manager.get_activities_by_date(&date).map_err(|e| e.to_string())
@@ -129,7 +131,7 @@ fn get_activities_by_date(state: State<AppState>, date: String) -> Result<Vec<db
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_activities_by_range(state: State<AppState>, start_ts: i64, end_ts: i64) -> Result<Vec<db::DetailedEvent>, String> {
     if let Some(manager) = state.db.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
         manager.get_activities_by_range(start_ts, end_ts).map_err(|e| e.to_string())
@@ -138,7 +140,7 @@ fn get_activities_by_range(state: State<AppState>, start_ts: i64, end_ts: i64) -
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_activities_for_ai(state: State<AppState>, date: String) -> Result<serde_json::Value, String> {
     if let Some(manager) = state.db.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
         manager.get_activities_for_ai(&date).map_err(|e| e.to_string())
@@ -147,7 +149,7 @@ fn get_activities_for_ai(state: State<AppState>, date: String) -> Result<serde_j
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_categories(state: State<AppState>) -> Result<Vec<serde_json::Value>, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -157,7 +159,7 @@ fn get_categories(state: State<AppState>) -> Result<Vec<serde_json::Value>, Stri
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn save_categories(state: State<AppState>, categories: Vec<serde_json::Value>) -> Result<bool, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -168,7 +170,7 @@ fn save_categories(state: State<AppState>, categories: Vec<serde_json::Value>) -
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn set_category_rule(state: State<AppState>, app_or_domain: String, category_id: String) -> Result<bool, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -179,7 +181,7 @@ fn set_category_rule(state: State<AppState>, app_or_domain: String, category_id:
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_heatmap_data(state: State<AppState>, year: Option<i32>) -> Result<serde_json::Value, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     let year_val = year.unwrap_or_else(|| chrono::Local::now().year());
@@ -191,7 +193,7 @@ fn get_heatmap_data(state: State<AppState>, year: Option<i32>) -> Result<serde_j
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn submit_offline_activity(state: State<AppState>, start_ts: i64, duration_secs: i64, label: String) -> Result<(), String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -201,7 +203,7 @@ fn submit_offline_activity(state: State<AppState>, start_ts: i64, duration_secs:
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn export_standard_package(
     state: State<AppState>,
     start_ts: i64,
@@ -224,7 +226,7 @@ fn export_standard_package(
 }
 
 // [NEW] v4.4
-#[tauri::command]
+#[tauri::command(async)]
 fn save_daily_plan(state: State<AppState>, date: String, content: String) -> Result<db::DailyPlan, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -234,7 +236,7 @@ fn save_daily_plan(state: State<AppState>, date: String, content: String) -> Res
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_daily_plan(state: State<AppState>, date: String) -> Result<Option<db::DailyPlan>, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -244,7 +246,7 @@ fn get_daily_plan(state: State<AppState>, date: String) -> Result<Option<db::Dai
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn create_rule(state: State<AppState>, name: String, category: String, priority: i32, match_criteria: String) -> Result<db::AttributionRule, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -254,7 +256,7 @@ fn create_rule(state: State<AppState>, name: String, category: String, priority:
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn update_rule(state: State<AppState>, id: String, name: Option<String>, category: Option<String>, priority: Option<i32>, match_criteria: Option<String>) -> Result<(), String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -264,7 +266,7 @@ fn update_rule(state: State<AppState>, id: String, name: Option<String>, categor
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn delete_rule(state: State<AppState>, id: String) -> Result<(), String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -274,7 +276,7 @@ fn delete_rule(state: State<AppState>, id: String) -> Result<(), String> {
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_attribution_rules(state: State<AppState>) -> Result<Vec<db::AttributionRule>, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -284,7 +286,7 @@ fn get_attribution_rules(state: State<AppState>) -> Result<Vec<db::AttributionRu
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_stats_with_attribution(state: State<AppState>, date: String) -> Result<serde_json::Value, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -294,7 +296,7 @@ fn get_stats_with_attribution(state: State<AppState>, date: String) -> Result<se
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn save_daily_summary(state: State<AppState>, date: String, content: String, score: i32, keywords: String) -> Result<db::DailySummary, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -304,7 +306,7 @@ fn save_daily_summary(state: State<AppState>, date: String, content: String, sco
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_daily_summary(state: State<AppState>, date: String) -> Result<Option<db::DailySummary>, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -315,7 +317,7 @@ fn get_daily_summary(state: State<AppState>, date: String) -> Result<Option<db::
 }
 
 // [NEW] Offline Tags
-#[tauri::command]
+#[tauri::command(async)]
 fn get_offline_tags(state: State<AppState>) -> Result<Vec<db::OfflineTag>, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -325,7 +327,7 @@ fn get_offline_tags(state: State<AppState>) -> Result<Vec<db::OfflineTag>, Strin
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn add_offline_tag(state: State<AppState>, label: String, emoji: String, color: String) -> Result<(), String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -335,7 +337,7 @@ fn add_offline_tag(state: State<AppState>, label: String, emoji: String, color: 
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn update_offline_tag(state: State<AppState>, id: String, label: String, emoji: String, color: String) -> Result<(), String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -345,7 +347,7 @@ fn update_offline_tag(state: State<AppState>, id: String, label: String, emoji: 
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn delete_offline_tag(state: State<AppState>, id: String) -> Result<(), String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -355,7 +357,7 @@ fn delete_offline_tag(state: State<AppState>, id: String) -> Result<(), String> 
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn update_offline_event_tag(state: State<AppState>, event_id: i64, new_tag_id: String) -> Result<(), String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -365,7 +367,7 @@ fn update_offline_event_tag(state: State<AppState>, event_id: i64, new_tag_id: S
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_offline_activities(state: State<AppState>, date: String) -> Result<Vec<serde_json::Value>, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -375,7 +377,7 @@ fn get_offline_activities(state: State<AppState>, date: String) -> Result<Vec<se
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_daily_review_composite(state: State<AppState>, date: String) -> Result<serde_json::Value, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -385,7 +387,7 @@ fn get_daily_review_composite(state: State<AppState>, date: String) -> Result<se
     }
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 fn get_monthly_review_stats(state: State<AppState>, year: i32, month: i32) -> Result<Vec<serde_json::Value>, String> {
     let db = state.db.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(manager) = db.as_ref() {
@@ -484,9 +486,8 @@ fn main() {
         .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![])))
         .setup(|app| {
             // [NEW] Panic Hook for Crash Reporting
-            let _app_handle = app.handle().clone();
             std::panic::set_hook(Box::new(move |info| {
-                let msg = format!("CRASH OBSERVED: {:?}", info);
+                let msg = format!("CRASH OBSERVED: {}", info);
                 log::error!("{}", msg);
                 eprintln!("{}", msg);
             }));

@@ -12,7 +12,7 @@ fn kit_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
             .map_err(|_| "无法定位工具包".into())
     }
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_agent_api_config(
     app: tauri::AppHandle,
     api: State<Arc<AgentApi>>,
@@ -35,7 +35,7 @@ pub fn get_agent_api_config(
     .is_file());
     Ok(cfg)
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn set_agent_api_config(
     app: tauri::AppHandle,
     api: State<Arc<AgentApi>>,
@@ -44,7 +44,7 @@ pub fn set_agent_api_config(
     api.patch(patch)?;
     get_agent_api_config(app, api)
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn regenerate_agent_token(
     app: tauri::AppHandle,
     api: State<Arc<AgentApi>>,
@@ -53,11 +53,11 @@ pub fn regenerate_agent_token(
     api.refresh_discovery_file()?;
     get_agent_api_config(app, api)
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn copy_agent_token(api: State<Arc<AgentApi>>) -> Result<String, String> {
     api.token().ok_or("尚未生成令牌".into())
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_agent_api_log(api: State<Arc<AgentApi>>) -> Result<Vec<Value>, String> {
     Ok(api
         .log
@@ -67,7 +67,7 @@ pub fn get_agent_api_log(api: State<Arc<AgentApi>>) -> Result<Vec<Value>, String
         .cloned()
         .collect())
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn open_agent_kit_dir(app: tauri::AppHandle) -> Result<(), String> {
     let dir = kit_dir(&app)?;
     if !dir.is_dir() {
@@ -80,13 +80,13 @@ pub fn open_agent_kit_dir(app: tauri::AppHandle) -> Result<(), String> {
     Ok(())
 }
 
-#[tauri::command]
+#[tauri::command(async)]
 pub fn clear_agent_records(api: State<Arc<AgentApi>>) -> Result<u64, String> {
     api.db
         .clear_agent_records()
         .map_err(|_| "无法清除 Agent 记录".into())
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_agent_summary(api: State<Arc<AgentApi>>, date: String) -> Result<Value, String> {
     let day = crate::http::api_v1::date(&date).map_err(|_| "日期格式无效")?;
     let end = day.succ_opt().ok_or("日期格式无效")?;
@@ -98,7 +98,7 @@ pub fn get_agent_summary(api: State<Arc<AgentApi>>, date: String) -> Result<Valu
         )
         .map_err(|_| "无法读取 Agent 记录".into())
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_agent_summary_range(
     api: State<Arc<AgentApi>>,
     start_date: String,
@@ -125,7 +125,7 @@ pub async fn run_agent_worklog_sync(api: State<'_, Arc<AgentApi>>) -> Result<Val
         .await
         .map_err(|_| "同步线程失败".to_string())?
 }
-#[tauri::command]
+#[tauri::command(async)]
 pub fn get_agent_worklog_sync_status(api: State<Arc<AgentApi>>) -> Value {
     super::sync::status(&api)
 }
