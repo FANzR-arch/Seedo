@@ -60,6 +60,10 @@ npm run build --workspace=seedo-landing-page
 cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
 ```
 
+- `cargo tauri dev` fails with "no such command" because the Tauri CLI is an npm dependency here; run `npm run dev` (= `dev:desktop`) from the repo root.
+- If port 3000 is busy, a Vite process from an earlier run is still alive; stop it first.
+- The browser preview (`dev:web`) has no desktop backend, so all numbers are 0. That is expected.
+
 ## Documentation Guide
 
 - `项目说明.md`: current project overview, functionality guide, usage guide, data paths, and known limitations
